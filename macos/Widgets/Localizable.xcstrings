@@ -1,0 +1,236 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "Both dates, the tithi, and the sun over your place.": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दुवै मिति, तिथि र तपाईंको ठाउँको घाम।"
+          }
+        }
+      }
+    },
+    "Days left until the next festival or holiday.": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आउने चाड वा बिदासम्म बाँकी दिन।"
+          }
+        }
+      }
+    },
+    "English": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        }
+      }
+    },
+    "First place": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पहिलो ठाउँ"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाषा"
+          }
+        }
+      }
+    },
+    "Month": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "महिना"
+          }
+        }
+      }
+    },
+    "Moon": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चन्द्रमा"
+          }
+        }
+      }
+    },
+    "Next holiday": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आउने बिदा"
+          }
+        }
+      }
+    },
+    "Patro": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पात्रो"
+          }
+        }
+      }
+    },
+    "Place": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ठाउँ"
+          }
+        }
+      }
+    },
+    "Second place": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दोस्रो ठाउँ"
+          }
+        }
+      }
+    },
+    "The moon tonight, and when its tithi ends.": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आजको चन्द्रमा र तिथि सकिने समय।"
+          }
+        }
+      }
+    },
+    "The time in Nepal and two other places.": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नेपाल र अरू दुई ठाउँको समय।"
+          }
+        }
+      }
+    },
+    "The time where you are and in Nepal.": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तपाईं भएको ठाउँ र नेपालको समय।"
+          }
+        }
+      }
+    },
+    "The whole month with tithis and holidays.": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तिथि र बिदासहित पूरै महिना।"
+          }
+        }
+      }
+    },
+    "Third place": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तेस्रो ठाउँ"
+          }
+        }
+      }
+    },
+    "This week, and the next holiday.": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यो हप्ता र आउने बिदा।"
+          }
+        }
+      }
+    },
+    "Three places": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तीन ठाउँ"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज"
+          }
+        }
+      }
+    },
+    "Two clocks": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दुई घडी"
+          }
+        }
+      }
+    },
+    "Week": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हप्ता"
+          }
+        }
+      }
+    },
+    "Where this Mac is, unless you pick another place.": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अर्को ठाउँ नछानेसम्म यो Mac भएको ठाउँ।"
+          }
+        }
+      }
+    },
+    "नेपाली": {
+      "localizations": {
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नेपाली"
+          }
+        }
+      }
+    }
+  }
+}

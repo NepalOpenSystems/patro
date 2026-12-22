@@ -1,0 +1,70 @@
+import AppKit
+import PatroUI
+import SwiftUI
+
+/// The settings window. It is made when first opened and resizes to fit each pane.
+@MainActor
+final class SettingsWindow: NSWindow, NSWindowDelegate {
+    private let model: SettingsModel
+    private var clock: Timer?
+
+    init(model: SettingsModel) {
+        self.model = model
+        super.init(
+            contentRect: CGRect(x: 0, y: 0, width: SettingsPane.width, height: model.pane.height),
+            styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: true)
+        titlebarAppearsTransparent = true
+        titleVisibility = .hidden
+        isMovableByWindowBackground = true
+        isReleasedWhenClosed = false
+        collectionBehavior = [.moveToActiveSpace, .fullScreenNone]
+        delegate = self
+        // An empty toolbar gives the title bar the design's height.
+        toolbar = NSToolbar()
+        toolbarStyle = .unifiedCompact
+        titlebarSeparatorStyle = .none
+        let host = NSHostingView(rootView: SettingsView(model: model))
+        host.sizingOptions = []
+        host.safeAreaRegions = []
+        contentView = host
+        model.paneChanged = { [weak self] in self?.fit($0) }
+        fit(model.pane, animated: false)
+        center()
+    }
+
+    func show() {
+        title = model.preferences.language("पात्रो सेटिङ", "Patro Settings")
+        model.refresh()
+        NSApp.activate()
+        makeKeyAndOrderFront(nil)
+        clock?.invalidate()
+        let clock = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.model.refresh() }
+        }
+        clock.tolerance = 2
+        RunLoop.main.add(clock, forMode: .common)
+        self.clock = clock
+    }
+
+    /// The top edge stays where it is.
+    private func fit(_ pane: SettingsPane, animated: Bool = true) {
+        var frame = frame
+        frame.origin.y += frame.height - pane.height
+        frame.size = CGSize(width: SettingsPane.width, height: pane.height)
+        guard animated, isVisible, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            return setFrame(frame, display: true)
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.34
+            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.3, 1, 0.4, 1)
+            animator().setFrame(frame, display: true)
+        }
+    }
+
+    func windowDidResignKey(_ notification: Notification) { model.stopRecording() }
+
+    func windowWillClose(_ notification: Notification) {
+        model.stopRecording()
+        clock?.invalidate()
+    }
+}

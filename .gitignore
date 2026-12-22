@@ -9,3 +9,9 @@ local.properties
 *.keystore
 keystore.properties
 captures/
+
+# Xcode and Swift packages
+.build/
+DerivedData/
+xcuserdata/
+macos/Config/Local.xcconfig

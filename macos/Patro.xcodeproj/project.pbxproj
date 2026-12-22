@@ -1,0 +1,390 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1E971488090CD34CCC82DFEE /* mukta_semibold.ttf */ = {isa = PBXBuildFile; fileRef = 2FCDF7CA0E040395A7173B69 /* mukta_semibold.ttf */; };
+		5DED795B7AEAEE24BE65CD7D /* mukta_bold.ttf */ = {isa = PBXBuildFile; fileRef = 22A45C19B2CDAFF8209D86FC /* mukta_bold.ttf */; };
+		659D3075020161E8863BF30D /* PatroWidgets.appex */ = {isa = PBXBuildFile; fileRef = 5864A44F7ADE74963C047D35 /* PatroWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		76E101531A027E94017FF8A2 /* baloo_2.ttf */ = {isa = PBXBuildFile; fileRef = 72C0EB9B4D296D3B04FFD1E6 /* baloo_2.ttf */; };
+		8C31B1D3FB85BA8730738377 /* noto_sans_devanagari.ttf */ = {isa = PBXBuildFile; fileRef = B19EDB0C1B51B1FCDCCF103A /* noto_sans_devanagari.ttf */; };
+		944A4E90258D3EE184E373A4 /* mukta_medium.ttf */ = {isa = PBXBuildFile; fileRef = 5C198766FFAB0B99737471AE /* mukta_medium.ttf */; };
+		A8E34E9058CEC3D04ABD30A1 /* anek_devanagari.ttf */ = {isa = PBXBuildFile; fileRef = B9A8094293F5DA2A98D44D20 /* anek_devanagari.ttf */; };
+		C4C960718C8141F22120ED4D /* PatroDesktop */ = {isa = PBXBuildFile; productRef = 6315D46053E35BD9866A1B92 /* PatroDesktop */; };
+		C536D35DC964EED1485ACE88 /* mukta_regular.ttf */ = {isa = PBXBuildFile; fileRef = 3447C173DB6FE1F23F03F6DB /* mukta_regular.ttf */; };
+		D6565AD6C27038A4B7D378F8 /* PatroWidgetViews */ = {isa = PBXBuildFile; productRef = 86D11112A9BD49BD3F585456 /* PatroWidgetViews */; };
+		EFAC5A710E792B9F5DEA9BB7 /* anek_devanagari.ttf */ = {isa = PBXBuildFile; fileRef = B9A8094293F5DA2A98D44D20 /* anek_devanagari.ttf */; };
+		884911D9A1CD942E117EAA66 /* licenses */ = {isa = PBXBuildFile; fileRef = 9BCF1049543ECFE4E23D163D /* licenses */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		2B97693A8E335F1B242B5EA3 /* PatroWidgets */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 57E67AB2EB30128727FE04FE /* Patro */;
+			proxyType = 1;
+			remoteGlobalIDString = D63153F7C2E98FE53CE7619C;
+			remoteInfo = PatroWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		6EA3253B4502FBBCBDFC0026 /* Embed Widgets */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				659D3075020161E8863BF30D /* PatroWidgets.appex */,
+			);
+			name = "Embed Widgets";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		22A45C19B2CDAFF8209D86FC /* mukta_bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = mukta_bold.ttf; sourceTree = "<group>"; };
+		2BD7EACDEC9CA7CA3424C40F /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		2FCDF7CA0E040395A7173B69 /* mukta_semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = mukta_semibold.ttf; sourceTree = "<group>"; };
+		3447C173DB6FE1F23F03F6DB /* mukta_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = mukta_regular.ttf; sourceTree = "<group>"; };
+		45D253154DC7B665A2330BC0 /* Patro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Patro.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5864A44F7ADE74963C047D35 /* PatroWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PatroWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5C198766FFAB0B99737471AE /* mukta_medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = mukta_medium.ttf; sourceTree = "<group>"; };
+		72C0EB9B4D296D3B04FFD1E6 /* baloo_2.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = baloo_2.ttf; sourceTree = "<group>"; };
+		B19EDB0C1B51B1FCDCCF103A /* noto_sans_devanagari.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = noto_sans_devanagari.ttf; sourceTree = "<group>"; };
+		B9A8094293F5DA2A98D44D20 /* anek_devanagari.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = anek_devanagari.ttf; sourceTree = "<group>"; };
+		BC19795A35DFDBCD4AF11CBC /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		D42360E5A3A27A50218D9C4E /* Widgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgets-Info.plist"; sourceTree = "<group>"; };
+		E000682B91508FBE54F01E35 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		9BCF1049543ECFE4E23D163D /* licenses */ = {isa = PBXFileReference; lastKnownFileType = folder; name = licenses; path = ../android/licenses; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		54CCE3F94A53101CD668FB9D /* Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		8EC31238F498ED8B2D8DEE0E /* Patro */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Patro;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		46F2369BC20149FA93B737F8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C4C960718C8141F22120ED4D /* PatroDesktop */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8C13E2650984F229DF79C712 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D6565AD6C27038A4B7D378F8 /* PatroWidgetViews */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2FBB9230232EC7B5C626C1E6 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				2BD7EACDEC9CA7CA3424C40F /* Base.xcconfig */,
+				E000682B91508FBE54F01E35 /* Debug.xcconfig */,
+				BC19795A35DFDBCD4AF11CBC /* Release.xcconfig */,
+				D42360E5A3A27A50218D9C4E /* Widgets-Info.plist */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		437630229553212F1EAE5BF6 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				B9A8094293F5DA2A98D44D20 /* anek_devanagari.ttf */,
+				3447C173DB6FE1F23F03F6DB /* mukta_regular.ttf */,
+				5C198766FFAB0B99737471AE /* mukta_medium.ttf */,
+				2FCDF7CA0E040395A7173B69 /* mukta_semibold.ttf */,
+				22A45C19B2CDAFF8209D86FC /* mukta_bold.ttf */,
+				B19EDB0C1B51B1FCDCCF103A /* noto_sans_devanagari.ttf */,
+				72C0EB9B4D296D3B04FFD1E6 /* baloo_2.ttf */,
+				9BCF1049543ECFE4E23D163D /* licenses */,
+			);
+			name = Fonts;
+			path = ../android/app/src/main/res/font;
+			sourceTree = "<group>";
+		};
+		713DDEF3A03C8A373A3333F3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				45D253154DC7B665A2330BC0 /* Patro.app */,
+				5864A44F7ADE74963C047D35 /* PatroWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CA80EE04257A74CD60F08228 /* Root */ = {
+			isa = PBXGroup;
+			children = (
+				8EC31238F498ED8B2D8DEE0E /* Patro */,
+				54CCE3F94A53101CD668FB9D /* Widgets */,
+				2FBB9230232EC7B5C626C1E6 /* Config */,
+				437630229553212F1EAE5BF6 /* Fonts */,
+				713DDEF3A03C8A373A3333F3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		690FFF170F045D8A6F6907BE /* Patro */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EB3CF693958FE3AC054305E1 /* Configs */;
+			buildPhases = (
+				CF5E1B62BB444C61DE23A3BD /* Sources */,
+				46F2369BC20149FA93B737F8 /* Frameworks */,
+				EE0BB1EA77820FC5C55A12AC /* Resources */,
+				6EA3253B4502FBBCBDFC0026 /* Embed Widgets */,
+			);
+			buildRules = ();
+			dependencies = (
+				07557C2C20B4EBF727A33F6F /* PatroWidgets */,
+			);
+			fileSystemSynchronizedGroups = (
+				8EC31238F498ED8B2D8DEE0E /* Patro */,
+			);
+			name = Patro;
+			packageProductDependencies = (
+				6315D46053E35BD9866A1B92 /* PatroDesktop */,
+			);
+			productName = Patro;
+			productReference = 45D253154DC7B665A2330BC0 /* Patro.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D63153F7C2E98FE53CE7619C /* PatroWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0B624BFE787D632107DE81EC /* Configs */;
+			buildPhases = (
+				7DBD838EA2AB8FA5E760879E /* Sources */,
+				8C13E2650984F229DF79C712 /* Frameworks */,
+				844A678751D6AB36C60A7041 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (
+				54CCE3F94A53101CD668FB9D /* Widgets */,
+			);
+			name = PatroWidgets;
+			packageProductDependencies = (
+				86D11112A9BD49BD3F585456 /* PatroWidgetViews */,
+			);
+			productName = PatroWidgets;
+			productReference = 5864A44F7ADE74963C047D35 /* PatroWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		57E67AB2EB30128727FE04FE /* Patro */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = B78985EE42421D88AC4E0595 /* Configs */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				ne,
+				Base,
+			);
+			mainGroup = CA80EE04257A74CD60F08228 /* Root */;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				C73AB053A51E2A61A948C746 /* PatroKit */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 713DDEF3A03C8A373A3333F3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				690FFF170F045D8A6F6907BE /* Patro */,
+				D63153F7C2E98FE53CE7619C /* PatroWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		844A678751D6AB36C60A7041 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A8E34E9058CEC3D04ABD30A1 /* anek_devanagari.ttf */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE0BB1EA77820FC5C55A12AC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EFAC5A710E792B9F5DEA9BB7 /* anek_devanagari.ttf */,
+				C536D35DC964EED1485ACE88 /* mukta_regular.ttf */,
+				944A4E90258D3EE184E373A4 /* mukta_medium.ttf */,
+				1E971488090CD34CCC82DFEE /* mukta_semibold.ttf */,
+				5DED795B7AEAEE24BE65CD7D /* mukta_bold.ttf */,
+				8C31B1D3FB85BA8730738377 /* noto_sans_devanagari.ttf */,
+				76E101531A027E94017FF8A2 /* baloo_2.ttf */,
+				884911D9A1CD942E117EAA66 /* licenses */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7DBD838EA2AB8FA5E760879E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CF5E1B62BB444C61DE23A3BD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		07557C2C20B4EBF727A33F6F /* PatroWidgets */ = {
+			isa = PBXTargetDependency;
+			target = D63153F7C2E98FE53CE7619C /* PatroWidgets */;
+			targetProxy = 2B97693A8E335F1B242B5EA3 /* PatroWidgets */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		65023173F1F544AA851DEB8D /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BC19795A35DFDBCD4AF11CBC /* Release.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+		7FA7ED89E6E5E3BCAB22BB9F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = E000682B91508FBE54F01E35 /* Debug.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		97018444F596BECE117B90D4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nepalopensystems.patro.widgets;
+				PRODUCT_NAME = PatroWidgets;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		B57796EE100FB49A467CBC6B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nepalopensystems.patro.widgets;
+				PRODUCT_NAME = PatroWidgets;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		E3335C610880933CA009651F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nepalopensystems.patro;
+				PRODUCT_NAME = Patro;
+			};
+			name = Debug;
+		};
+		E71159C45F43DB7519F023A4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.nepalopensystems.patro;
+				PRODUCT_NAME = Patro;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0B624BFE787D632107DE81EC /* Configs */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B57796EE100FB49A467CBC6B /* Debug */,
+				97018444F596BECE117B90D4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B78985EE42421D88AC4E0595 /* Configs */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7FA7ED89E6E5E3BCAB22BB9F /* Debug */,
+				65023173F1F544AA851DEB8D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EB3CF693958FE3AC054305E1 /* Configs */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E3335C610880933CA009651F /* Debug */,
+				E71159C45F43DB7519F023A4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		C73AB053A51E2A61A948C746 /* PatroKit */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = PatroKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6315D46053E35BD9866A1B92 /* PatroDesktop */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PatroDesktop;
+		};
+		86D11112A9BD49BD3F585456 /* PatroWidgetViews */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PatroWidgetViews;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 57E67AB2EB30128727FE04FE /* Project object */;
+}
