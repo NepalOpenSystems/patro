@@ -1,4 +1,4 @@
-<p align="center"><img src="brand/app-icon-rounded.svg" width="96" alt=""></p>
+<p align="center"><img src="brand/patro-icon-rounded.svg" width="96" alt=""></p>
 <h1 align="center">Patro · पात्रो</h1>
 <p align="center">A Nepali calendar that shows both dates clearly, the tithi, and where the sun is right now.</p>
 
