@@ -279,7 +279,9 @@ function TimeAndLanguage() {
 export function SettingsPanel() {
   return (
     <>
-      <WeekPreview />
+      <div class="preview-stay">
+        <WeekPreview />
+      </div>
       <AccountCard />
       <Group title={text("रङ र अक्षर", "Theme and font")}>
         <ThemeChoice />
