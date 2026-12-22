@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import PatroCalendar
+import PatroSync
 import PatroUI
 
 public enum Look: String, CaseIterable, Sendable {
@@ -38,28 +39,55 @@ public final class Preferences {
     public var opensWithOther: Bool { didSet { store.set(opensWithOther, forKey: "opensWithOther") } }
     private var otherID: String? { didSet { store.set(otherID, forKey: "otherPlace") } }
 
-    /// Where this Mac is, from its time zone.
-    public var home: Place
+    /// Whether the calendar shows the place this Mac is in. Asked on the first opening away from Nepal.
+    private(set) var usesHere: Bool { didSet { store.set(usesHere, forKey: "usesMacPlace") } }
+    /// The place that was offered and not wanted.
+    private var declinedID: String? { didSet { store.set(declinedID, forKey: "declinedPlace") } }
 
-    /// The place for the second clock.
-    public var other: Place {
-        get {
-            if let place = otherID.flatMap(Place.byID), place != home { return place }
-            return home == .kathmandu ? .sydney : .kathmandu
-        }
-        set { otherID = newValue.id }
+    public let themes: Themes
+
+    /// Where this Mac is, from its time zone.
+    public var here: Place
+
+    /// The first clock: Nepal, until someone abroad adds their own place.
+    public var home: Place { usesHere ? here : .kathmandu }
+
+    /// The place for the second clock. Nepal has none until one is picked.
+    public var other: Place? {
+        if let place = otherID.flatMap(place), place != home { return place }
+        return home == .kathmandu ? nil : .kathmandu
+    }
+
+    func setOther(_ place: Place?) {
+        otherID = place?.id
+        guard place == nil, home == .kathmandu else { return }
+        opensWithOther = false
+        if barText == .time { barText = .date }
+    }
+
+    /// The Mac's own place may not be on the list.
+    private func place(_ id: String) -> Place? { id == here.id ? here : Place.byID(id) }
+
+    /// The place to offer, when the person has not answered for it yet.
+    var offeredPlace: Place? { usesHere || here == .kathmandu || here.id == declinedID ? nil : here }
+
+    func answerOffer(_ isWanted: Bool) {
+        if isWanted { usesHere = true } else { declinedID = here.id }
     }
 
     /// An icon always shows when there is no text, so that there is something to click.
     var shownIcon: BarIcon { barText == .none && barIcon == .none ? .day : barIcon }
 
-    public init(store: UserDefaults = .standard, home: Place = .forZone(.current)) {
+    public init(store: UserDefaults = .standard, here: Place = .forZone(.current), themeFolder: URL? = nil) {
         func value<T: RawRepresentable<String> & Sendable>(_ key: String, _ fallback: T) -> T {
             store.string(forKey: key).flatMap(T.init) ?? fallback
         }
         func flag(_ key: String, _ fallback: Bool) -> Bool { store.object(forKey: key) as? Bool ?? fallback }
         self.store = store
-        self.home = home
+        self.here = here
+        themes = Themes(store: store, folder: themeFolder)
+        usesHere = flag("usesMacPlace", false)
+        declinedID = store.string(forKey: "declinedPlace")
         language = value("language", .nepali)
         look = value("look", .auto)
         typeface = value("typeface", .anek)
@@ -76,4 +104,63 @@ public final class Preferences {
 
     /// Red in the calendar: Saturdays always, and holidays when they are shown.
     func isRed(_ day: PatroDay) -> Bool { showsHolidays ? day.isDayOff : day.weekday == 6 }
+
+    // MARK: Shared with the person's other devices
+
+    static let sharedFields: Set = [
+        "language", "look", "font", "theme", "showTithi", "showHolidays", "showSecondDate", "showSecondClock",
+        "openWithOther", "otherPlace",
+    ]
+
+    /// The settings that the account keeps, by its names. What the person never chose is left out.
+    var shared: Merge.Settings {
+        // Every property is read, so that watching this sees each change.
+        let all: [(field: String, key: String, value: Value?)] = [
+            ("language", "language", .string(language.rawValue)),
+            ("look", "look", .string(look.rawValue)),
+            ("font", "typeface", .string(typeface.rawValue)),
+            ("theme", "theme", themes.chosen.map(Value.string)),
+            ("showTithi", "showsTithi", .bool(showsTithi)),
+            ("showHolidays", "showsHolidays", .bool(showsHolidays)),
+            ("showSecondDate", "showsSecondDate", .bool(showsSecondDate)),
+            ("showSecondClock", "showsSecondClock", .bool(showsSecondClock)),
+            ("openWithOther", "opensWithOther", .bool(opensWithOther)),
+            // A place that is not on the list is where this Mac is, which is nobody else's business.
+            ("otherPlace", "otherPlace", otherID.flatMap(Place.byID).map { .string($0.id) }),
+        ]
+        return Dictionary(
+            uniqueKeysWithValues: all.compactMap { item in
+                store.object(forKey: item.key) == nil ? nil : item.value.map { (item.field, $0) }
+            })
+    }
+
+    /// Takes over settings from the account. Unknown values change nothing.
+    func take(_ settings: Merge.Settings) {
+        let now = shared
+        func take<T: Equatable>(
+            _ path: ReferenceWritableKeyPath<Preferences, T>, _ field: String, _ key: String, _ fallback: T,
+            _ read: (Value) -> T?
+        ) {
+            guard settings[field] != now[field] else { return }
+            if let value = settings[field] {
+                if let value = read(value) { self[keyPath: path] = value }
+            } else {
+                self[keyPath: path] = fallback
+                store.removeObject(forKey: key)
+            }
+        }
+        take(\.language, "language", "language", .nepali) { $0.string.flatMap(Language.init) }
+        take(\.look, "look", "look", .auto) { $0.string.flatMap(Look.init) }
+        take(\.typeface, "font", "typeface", .anek) { $0.string.flatMap(Typeface.init) }
+        take(\.showsTithi, "showTithi", "showsTithi", true, \.bool)
+        take(\.showsHolidays, "showHolidays", "showsHolidays", true, \.bool)
+        take(\.showsSecondDate, "showSecondDate", "showsSecondDate", true, \.bool)
+        take(\.showsSecondClock, "showSecondClock", "showsSecondClock", true, \.bool)
+        if settings["otherPlace"] != now["otherPlace"] {
+            let place = settings["otherPlace"]?.string.flatMap(Place.byID)
+            if place != nil || settings["otherPlace"] == nil { setOther(place) }
+        }
+        take(\.opensWithOther, "openWithOther", "opensWithOther", false, \.bool)
+        if settings["theme"] != now["theme"] { themes.take(chosen: settings["theme"]?.string) }
+    }
 }

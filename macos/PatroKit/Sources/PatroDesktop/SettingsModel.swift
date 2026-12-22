@@ -9,14 +9,14 @@ enum SettingsPane: String, CaseIterable {
 
     static let width = 580.0
 
-    /// The window's height, title bar included.
-    var height: Double {
+    /// The window's height, title bar included. General grows by the sign-up card.
+    func height(withSync: Bool) -> Double {
         switch self {
-        case .general: 418
+        case .general: withSync ? 707 : 599
         case .bar: 489
         case .calendar: 409
         case .places: 532
-        case .about: 462
+        case .about: 578
         }
     }
 
@@ -41,24 +41,36 @@ enum SettingsPane: String, CaseIterable {
     }
 }
 
+/// The pages that open in a window of their own.
+enum Page: CaseIterable { case themes, devices, openSource, account }
+
 @MainActor @Observable
 public final class SettingsModel {
     let preferences: Preferences
-    var pane = SettingsPane.general { didSet { paneChanged(pane) } }
+    var pane = SettingsPane.general { didSet { paneChanged() } }
     private(set) var now: Date
     private(set) var opensAtLogin = false
     private(set) var isRecording = false
     private(set) var isShortcutTaken = false
 
-    @ObservationIgnored var paneChanged: (SettingsPane) -> Void = { _ in }
+    let account: Account?
+    /// Nil without a server to sign in to.
+    var isSignedIn: Bool? { account?.isSignedIn }
+    var height: Double { pane.height(withSync: isSignedIn != nil) }
+
+    @ObservationIgnored var openPage: (Page) -> Void = { _ in }
+    @ObservationIgnored var paneChanged: () -> Void = {}
     /// Turns the global shortcut on or off and says whether the system took it.
     @ObservationIgnored var setShortcut: (Shortcut?) -> Bool = { _ in true }
     @ObservationIgnored private var keys: Any?
 
-    public init(preferences: Preferences, now: Date = .now) {
+    init(preferences: Preferences, account: Account? = nil, now: Date = .now) {
         self.preferences = preferences
+        self.account = account
         self.now = now
     }
+
+    func signUp() { openPage(.account) }
 
     func refresh(_ date: Date = .now) {
         now = date

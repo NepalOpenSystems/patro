@@ -18,11 +18,15 @@ public final class PopoverModel {
     var isMenuOpen = false
     public var isOpen = false
 
-    @ObservationIgnored public var openSettings: () -> Void = {}
+    @ObservationIgnored var openSettings: (SettingsPane?) -> Void = { _ in }
+    let invitation: Invitation?
+    @ObservationIgnored var signUp: () -> Void = {}
+    @ObservationIgnored var opened: () -> Void = {}
     @ObservationIgnored public var quit: () -> Void = {}
 
-    public init(preferences: Preferences, now: Date = .now) {
+    init(preferences: Preferences, invitation: Invitation? = nil, now: Date = .now) {
         self.preferences = preferences
+        self.invitation = invitation
         self.now = now.timeIntervalSince1970 / 60
     }
 
@@ -34,9 +38,18 @@ public final class PopoverModel {
 
     public func tick(_ date: Date = .now) { now = date.timeIntervalSince1970 / 60 }
 
-    var opening: Place { preferences.opensWithOther ? preferences.other : preferences.home }
+    var opening: Place { preferences.opensWithOther ? preferences.other ?? preferences.home : preferences.home }
 
-    var places: [Place] { preferences.showsSecondClock ? [preferences.home, preferences.other] : [opening] }
+    var places: [Place] {
+        guard preferences.showsSecondClock, let other = preferences.other else { return [opening] }
+        return [preferences.home, other]
+    }
+
+    /// Answers the question of the first opening.
+    func answerOffer(_ isWanted: Bool) {
+        preferences.answerOffer(isWanted)
+        (chosenPlace, chosenDay, chosenMonth) = (nil, nil, nil)
+    }
 
     var place: Place {
         if let chosenPlace, places.contains(chosenPlace) { return chosenPlace }

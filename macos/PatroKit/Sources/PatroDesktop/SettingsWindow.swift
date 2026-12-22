@@ -5,13 +5,14 @@ import SwiftUI
 /// The settings window. It is made when first opened and resizes to fit each pane.
 @MainActor
 final class SettingsWindow: NSWindow, NSWindowDelegate {
-    private let model: SettingsModel
+    let model: SettingsModel
     private var clock: Timer?
+    var closed: () -> Void = {}
 
     init(model: SettingsModel) {
         self.model = model
         super.init(
-            contentRect: CGRect(x: 0, y: 0, width: SettingsPane.width, height: model.pane.height),
+            contentRect: CGRect(x: 0, y: 0, width: SettingsPane.width, height: model.height),
             styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: true)
         titlebarAppearsTransparent = true
         titleVisibility = .hidden
@@ -27,8 +28,8 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         host.sizingOptions = []
         host.safeAreaRegions = []
         contentView = host
-        model.paneChanged = { [weak self] in self?.fit($0) }
-        fit(model.pane, animated: false)
+        model.paneChanged = { [weak self] in self?.fit() }
+        fit(animated: false)
         center()
     }
 
@@ -47,10 +48,10 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
     }
 
     /// The top edge stays where it is.
-    private func fit(_ pane: SettingsPane, animated: Bool = true) {
+    private func fit(animated: Bool = true) {
         var frame = frame
-        frame.origin.y += frame.height - pane.height
-        frame.size = CGSize(width: SettingsPane.width, height: pane.height)
+        frame.origin.y += frame.height - model.height
+        frame.size = CGSize(width: SettingsPane.width, height: model.height)
         guard animated, isVisible, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             return setFrame(frame, display: true)
         }
@@ -66,5 +67,6 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         model.stopRecording()
         clock?.invalidate()
+        closed()
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension Path {
-    /// Reads the drawing commands the design uses: M, L, H, V, C, S and Z, in both cases.
+    /// Reads the drawing commands the design uses: M, L, H, V, C, S, A and Z, in both cases.
     package init(svg: String) {
         self.init()
         var scanner = SVGScanner(svg)
@@ -41,6 +41,13 @@ extension Path {
                 let (b, end) = (point(), point())
                 addCurve(to: end, control1: mirrored, control2: b)
                 (at, control) = (end, b)
+            case UInt8(ascii: "a"):
+                let (rx, ry, turn) = (scanner.number(), scanner.number(), scanner.number())
+                let (isLarge, isClockwise) = (scanner.number() != 0, scanner.number() != 0)
+                let end = point()
+                assert(turn == 0, "Turned arcs are not used")
+                addArc(from: at, to: end, rx, ry, isLarge: isLarge, isClockwise: isClockwise)
+                at = end
             case UInt8(ascii: "z"):
                 closeSubpath()
                 at = start
@@ -49,6 +56,29 @@ extension Path {
                 return
             }
         }
+    }
+}
+
+extension Path {
+    /// The arc of an ellipse between two points, as SVG describes it.
+    private mutating func addArc(
+        from a: CGPoint, to b: CGPoint, _ rx: Double, _ ry: Double, isLarge: Bool, isClockwise: Bool
+    ) {
+        guard a != b, rx > 0, ry > 0 else { return addLine(to: b) }
+        // On a circle of radius 1, the centre lies on the line through the middle of the two points.
+        let half = CGPoint(x: (a.x - b.x) / 2 / rx, y: (a.y - b.y) / 2 / ry)
+        let length = hypot(half.x, half.y)
+        let grow = max(length, 1)
+        let away = (max(0, grow * grow - length * length)).squareRoot() / length * (isLarge == isClockwise ? -1 : 1)
+        let centre = CGPoint(
+            x: (a.x + b.x) / 2 + away * half.y * rx, y: (a.y + b.y) / 2 - away * half.x * ry)
+        func angle(_ p: CGPoint) -> Double { atan2((p.y - centre.y) / ry, (p.x - centre.x) / rx) }
+        var sweep = angle(b) - angle(a)
+        if isClockwise, sweep < 0 { sweep += 2 * .pi }
+        if !isClockwise, sweep > 0 { sweep -= 2 * .pi }
+        addRelativeArc(
+            center: .zero, radius: 1, startAngle: .radians(angle(a)), delta: .radians(sweep),
+            transform: CGAffineTransform(a: rx * grow, b: 0, c: 0, d: ry * grow, tx: centre.x, ty: centre.y))
     }
 }
 

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The sky over a place. Set `onScrub` to let a drag move the sun through the day.
 public struct SkyView: View {
-    private struct Scene: Equatable {
+    private struct Moment: Equatable {
         let serial: Int
         let place: Place
     }
@@ -12,6 +12,7 @@ public struct SkyView: View {
     let minute: Double
     let now: Double?
     let place: Place
+    let theme: SkyTheme
     let language: Language
     let style: SkyStyle
     let showsTithi: Bool
@@ -20,19 +21,21 @@ public struct SkyView: View {
 
     @Environment(\.typeface) private var typeface
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var oldSkyline: Skyline?
+    @State private var oldLook: SkyLook?
     @State private var arrival = 1.0
     @State private var bounce = MoonBounce()
     @State private var showsTip = false
 
     public init(
-        serial: Int, minute: Double, now: Double? = nil, place: Place, language: Language, style: SkyStyle,
-        showsTithi: Bool = true, isLive: Bool = false, onScrub: ((Double) -> Void)? = nil
+        serial: Int, minute: Double, now: Double? = nil, place: Place, theme: SkyTheme = .himal,
+        language: Language, style: SkyStyle, showsTithi: Bool = true, isLive: Bool = false,
+        onScrub: ((Double) -> Void)? = nil
     ) {
         self.serial = serial
         self.minute = minute
         self.now = now
         self.place = place
+        self.theme = theme
         self.language = language
         self.style = style
         self.showsTithi = showsTithi
@@ -42,26 +45,32 @@ public struct SkyView: View {
 
     public var body: some View {
         let day = SkyDay(serial: serial, place: place)
-        let moon = day.moon(minute, style: style)
+        let look = SkyLook(theme: theme, skyline: place.skyline)
+        let moon = day.moon(minute, over: look.scene, style: style)
         let picture = SkyPicture(
             minute: minute, moon: moon, arrival: arrival, day: day, now: now,
-            oldSkyline: oldSkyline ?? place.skyline, language: language, typeface: typeface, style: style,
+            look: look,
+            oldLook: oldLook ?? look, language: language, typeface: typeface, style: style,
             isLive: isLive, bounce: bounce)
         if isLive {
             picture
                 .animation(
                     reduceMotion ? nil : .timingCurve(0.22, 0.8, 0.36, 1, duration: 0.75),
-                    value: Scene(serial: serial, place: place)
+                    value: Moment(serial: serial, place: place)
                 )
                 .overlay { if onScrub != nil { controls(day, moon) } }
-                .onChange(of: place.skyline) { old, _ in
-                    oldSkyline = old
-                    guard !reduceMotion else { return }
+                .onChange(of: look) { old, new in
+                    // A picture being moved about follows the hand at once.
+                    guard !reduceMotion, old.theme.theme.id != new.theme.theme.id || old.skyline != new.skyline else {
+                        oldLook = nil
+                        return
+                    }
+                    oldLook = old
                     arrival = 0
                     withAnimation(.easeOut(duration: 0.7)) { arrival = 1 }
                 }
                 .onChange(of: moon.isSeen, initial: true) { _, seen in if seen { jump(pop: true) } }
-                .onChange(of: Scene(serial: serial, place: place)) { if moon.isSeen { jump(pop: false) } }
+                .onChange(of: Moment(serial: serial, place: place)) { if moon.isSeen { jump(pop: false) } }
         } else {
             picture
         }

@@ -9,6 +9,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItem?
     private var panel: PopoverPanel?
     private var settings: SettingsWindow?
+    private var pages: Pages?
+    private lazy var account = Account(preferences: preferences)
+    private lazy var invitation = Invitation()
+    private lazy var settingsModel = SettingsModel(preferences: preferences, account: account)
     private var shortcut: GlobalShortcut?
 
     /// Starts the app. It never returns.
@@ -31,6 +35,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         Task(priority: .background) {
             try? await Task.sleep(for: .seconds(3), tolerance: .seconds(2))
             makePanel().prepare()
+            await account.resume()
         }
         let center = NotificationCenter.default
         for name in [NSNotification.Name.NSSystemClockDidChange, .NSSystemTimeZoneDidChange, .NSCalendarDayChanged] {
@@ -51,8 +56,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private nonisolated func clockChanged() {
         Task { @MainActor in
             TimeZone.ReferenceType.resetSystemTimeZone()
-            let home = Place.forZone(.current)
-            if home != preferences.home { preferences.home = home }
+            let here = Place.forZone(.current)
+            if here != preferences.here { preferences.here = here }
             statusItem?.update()
         }
     }
@@ -61,22 +66,44 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makePanel() -> PopoverPanel {
         if let panel { return panel }
-        let model = PopoverModel(preferences: preferences)
-        model.openSettings = { [weak self] in self?.showSettings() }
+        let model = PopoverModel(preferences: preferences, invitation: invitation)
+        model.opened = { [weak self] in self?.account.refresh() }
+        model.signUp = { [weak self] in
+            self?.panel?.dismiss()
+            self?.openPage(.account)
+        }
+        model.openSettings = { [weak self] in self?.showSettings($0) }
         model.quit = { NSApp.terminate(nil) }
         let panel = PopoverPanel(model: model)
         self.panel = panel
         return panel
     }
 
-    @objc private func showSettings() {
+    @objc private func settingsChosen() { showSettings() }
+
+    private func showSettings(_ pane: SettingsPane? = nil) {
         panel?.dismiss()
         if settings == nil {
-            let model = SettingsModel(preferences: preferences)
+            let model = settingsModel
             model.setShortcut = { [weak self] in self?.shortcut?.set($0) ?? false }
-            settings = SettingsWindow(model: model)
+            model.openPage = { [weak self] in self?.openPage($0) }
+            let window = SettingsWindow(model: model)
+            window.closed = { [weak self] in
+                guard let self else { return }
+                invitation.settingsClosed(preferences, isSignedIn: account.isSignedIn)
+            }
+            settings = window
         }
+        if let pane { settings?.model.pane = pane }
+        invitation.settingsOpened(preferences)
+        account.refresh()
         settings?.show()
+    }
+
+    private func openPage(_ page: Page) {
+        let pages = pages ?? Pages(settings: settingsModel)
+        self.pages = pages
+        pages.open(page)
     }
 
     private func followLook() {
@@ -90,7 +117,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Never seen, but its keys work in the settings window.
     private func mainMenu() -> NSMenu {
         let app = NSMenu()
-        app.addItem(withTitle: "Settings", action: #selector(showSettings), keyEquivalent: ",").target = self
+        app.addItem(withTitle: "Settings", action: #selector(settingsChosen), keyEquivalent: ",").target = self
         app.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
         app.addItem(withTitle: "Quit Patro", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         let edit = NSMenu(title: "Edit")

@@ -15,7 +15,8 @@ SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES
 SWIFT_EMIT_LOC_STRINGS = YES
 LOCALIZATION_PREFERS_STRING_CATALOGS = YES
 
-// Everything works offline, so the sandbox opens nothing.
+// The app works offline. Its sandbox opens the network for the account, and pictures picked for a theme. The widgets
+// have their own file, which opens nothing.
 CODE_SIGN_ENTITLEMENTS = Config/Patro.entitlements
 ENABLE_HARDENED_RUNTIME = YES
 ENABLE_USER_SCRIPT_SANDBOXING = YES

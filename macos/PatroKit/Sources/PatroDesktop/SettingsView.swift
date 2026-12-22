@@ -9,7 +9,7 @@ public struct SettingsView: View {
     public init(model: SettingsModel) { self.model = model }
 
     public var body: some View {
-        let palette = scheme == .dark ? SettingsPalette.dark : .light
+        let palette = SettingsPalette.of(scheme, model.preferences.themes.current)
         let language = model.preferences.language
         VStack(spacing: 0) {
             Text(model.pane.title(language)).type(16, .bold).padding(.top, 3).frame(height: 46)
@@ -18,10 +18,10 @@ public struct SettingsView: View {
             Group {
                 switch model.pane {
                 case .general: GeneralPane(model: model, preferences: model.preferences)
-                case .bar: BarPane(preferences: model.preferences, now: model.now)
+                case .bar: BarPane(model: model, preferences: model.preferences)
                 case .calendar: CalendarPane(preferences: model.preferences, now: model.now)
                 case .places: PlacesPane(preferences: model.preferences, now: model.now)
-                case .about: AboutPane(language: language)
+                case .about: AboutPane(language: language, openPage: model.openPage)
                 }
             }
             .padding(.horizontal, 24)
@@ -53,7 +53,7 @@ public struct SettingsView: View {
                             LineIcon(pane.icon, box: pane == .general ? 24 : 22).frame(width: 22, height: 22)
                             Text(pane.title(language)).type(13.5, isOn ? .bold : .medium, line: 17)
                         }
-                        .foregroundStyle(isOn ? palette.red : palette.mute)
+                        .foregroundStyle(isOn ? palette.hot : palette.mute)
                         .frame(width: 90, height: 54)
                         .contentShape(.rect)
                     }
@@ -77,15 +77,21 @@ private struct GeneralPane: View {
     var body: some View {
         let language = preferences.language
         VStack(spacing: 16) {
+            if let isSignedIn = model.isSignedIn {
+                SyncCard(
+                    preferences: preferences, isSignedIn: isSignedIn, isWaiting: model.account?.isWaiting == true,
+                    action: model.signUp)
+            }
             SettingsBox {
-                let languageTitle = language("भाषा", "Language")
-                SettingsRow(title: languageTitle) {
+                ThemePicker(preferences: preferences) { model.openPage(.themes) }
+                let font = language("अक्षर", "Font")
+                SettingsRow(title: font) {
                     SegmentedChoice(
-                        title: languageTitle, width: 200,
-                        options: [.init(value: .nepali, label: "नेपाली"), .init(value: .english, label: "English")],
-                        selection: $preferences.language)
+                        title: font, width: 340,
+                        options: Typeface.allCases.map { .init(value: $0, label: $0.label, typeface: $0) },
+                        selection: $preferences.typeface)
                 }
-                let look = language("रूप", "Look")
+                let look = language("उज्यालो वा अँध्यारो", "Light or dark")
                 SettingsRow(title: look) {
                     SegmentedChoice(
                         title: look, width: 270,
@@ -95,15 +101,15 @@ private struct GeneralPane: View {
                             .init(value: .dark, label: language("अँध्यारो", "Dark")),
                         ], selection: $preferences.look)
                 }
-                let font = language("अक्षर", "Font")
-                SettingsRow(title: font) {
-                    SegmentedChoice(
-                        title: font, width: 340,
-                        options: Typeface.allCases.map { .init(value: $0, label: $0.label, typeface: $0) },
-                        selection: $preferences.typeface)
-                }
             }
             SettingsBox {
+                let languageTitle = language("भाषा", "Language")
+                SettingsRow(title: languageTitle) {
+                    SegmentedChoice(
+                        title: languageTitle, width: 200,
+                        options: [.init(value: .nepali, label: "नेपाली"), .init(value: .english, label: "English")],
+                        selection: $preferences.language)
+                }
                 SwitchRow(
                     title: language("Mac खोल्दा आफैँ सुरु हुने", "Open at login"),
                     isOn: Binding(get: { model.opensAtLogin }, set: { model.setOpensAtLogin($0) }))
@@ -134,7 +140,7 @@ private struct GeneralPane: View {
             .background(palette.well, in: .rect(cornerRadius: 9))
             .overlay {
                 if model.isRecording {
-                    RoundedRectangle(cornerRadius: 9).inset(by: -1).stroke(palette.red, lineWidth: 2)
+                    RoundedRectangle(cornerRadius: 9).inset(by: -1).stroke(palette.hot, lineWidth: 2)
                 }
             }
             .contentShape(.rect)
@@ -146,8 +152,9 @@ private struct GeneralPane: View {
 }
 
 private struct BarPane: View {
+    let model: SettingsModel
     @Bindable var preferences: Preferences
-    let now: Date
+    private var now: Date { model.now }
     @Environment(\.settingsPalette) private var palette
 
     var body: some View {
@@ -217,10 +224,11 @@ private struct BarPane: View {
         let isOn = preferences.barText == text
         let (title, sample) = describe(text, language)
         return Button {
-            preferences.barText = text
+            // A time needs a place first.
+            if text == .time, preferences.other == nil { model.pane = .places } else { preferences.barText = text }
         } label: {
             HStack(spacing: 12) {
-                Circle().strokeBorder(isOn ? .simrik : palette.off, lineWidth: isOn ? 6 : 2)
+                Circle().strokeBorder(isOn ? palette.accent : palette.off, lineWidth: isOn ? 6 : 2)
                     .frame(width: 18, height: 18)
                     .animation(.easeInOut(duration: 0.18), value: isOn)
                 Text(title).type(16, .medium).padding(.top, 2)
@@ -248,7 +256,8 @@ private struct BarPane: View {
         case .time:
             return (
                 language("अर्को ठाउँको समय", "Time in another place"),
-                BarContent.time(preferences.other, instant, language)
+                preferences.other.map { BarContent.time($0, instant, language) }
+                    ?? language("पहिले ठाउँ छान्नुहोस्", "Pick a place first")
             )
         case .none: return (language("आइकन मात्र", "Icon only"), language("सबैभन्दा कम ठाउँ", "Takes the least room"))
         }
@@ -317,7 +326,7 @@ private struct CalendarPane: View {
         .frame(maxWidth: .infinity)
         .frame(height: 62, alignment: .top)
         .foregroundStyle(isToday ? .white : preferences.isRed(day) ? palette.red : palette.ink)
-        .background(isToday ? .simrik : .clear, in: .rect(cornerRadius: 12))
+        .background(isToday ? palette.accent : .clear, in: .rect(cornerRadius: 12))
     }
 }
 
@@ -336,14 +345,16 @@ private struct PlacesPane: View {
                     note: language(
                         "तल छानेको ठाउँको समय पनि देखाउने", "Also show the time in the place picked below"),
                     isOn: $preferences.showsSecondClock)
-                let title = language("खोल्दा देखिने ठाउँ", "Open with")
-                SettingsRow(title: title) {
-                    SegmentedChoice(
-                        title: title, width: 230,
-                        options: [
-                            .init(value: false, label: preferences.home.clockName(language)),
-                            .init(value: true, label: preferences.other.clockName(language)),
-                        ], selection: $preferences.opensWithOther)
+                if let other = preferences.other {
+                    let title = language("खोल्दा देखिने ठाउँ", "Open with")
+                    SettingsRow(title: title) {
+                        SegmentedChoice(
+                            title: title, width: 230,
+                            options: [
+                                .init(value: false, label: preferences.home.clockName(language)),
+                                .init(value: true, label: other.clockName(language)),
+                            ], selection: $preferences.opensWithOther)
+                    }
                 }
             }
             SettingsBox {
@@ -368,24 +379,35 @@ private struct PlacesPane: View {
     }
 
     private func list(_ language: Language) -> some View {
-        let places = Self.places(matching: query, without: preferences.home)
+        let places = Self.places(matching: query, here: preferences.here, without: preferences.home)
         return ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(places) { row($0, language) }
             }
             if places.isEmpty {
-                Text(language("यो नामको ठाउँ भेटिएन", "No place with that name")).type(15)
-                    .foregroundStyle(palette.mute)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 34)
+                VStack(spacing: 10) {
+                    Text(language("यो नामको ठाउँ भेटिएन", "No place with that name")).type(15)
+                        .foregroundStyle(palette.mute)
+                    if let ask = Links.ask(forPlace: query) {
+                        Link(destination: ask) {
+                            Text(language("यो ठाउँ थप्न भन्नुहोस्", "Ask us to add it")).type(15, .bold).padding(.top, 3)
+                                .padding(.horizontal, 16)
+                                .frame(height: 34)
+                                .background(palette.well, in: .rect(cornerRadius: 10))
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 34)
             }
         }
         .frame(height: 220)
     }
 
-    static func places(matching query: String, without home: Place) -> [Place] {
+    static func places(matching query: String, here: Place, without home: Place) -> [Place] {
         let query = query.trimmingCharacters(in: .whitespaces)
-        return Place.all.filter { place in
+        return ((Place.all.contains(here) ? [] : [here]) + Place.all).filter { place in
             place != home
                 && (query.isEmpty
                     || [place.ne, place.en, place.countryNe, place.countryEn].contains {
@@ -397,7 +419,8 @@ private struct PlacesPane: View {
     private func row(_ place: Place, _ language: Language) -> some View {
         let isOn = place == preferences.other
         return Button {
-            preferences.other = place
+            // Nepal can stand alone, so its second place can be let go.
+            preferences.setOther(isOn && preferences.home == .kathmandu ? nil : place)
         } label: {
             HStack(spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -406,7 +429,7 @@ private struct PlacesPane: View {
                 }
                 Spacer()
                 Text(Names.clock(place.local(now).minute, language)).type(15)
-                LineIcon(.check, box: 18, width: 2.3).foregroundStyle(palette.red).opacity(isOn ? 1 : 0)
+                LineIcon(.check, box: 18, width: 2.3).foregroundStyle(palette.hot).opacity(isOn ? 1 : 0)
             }
             .padding(.horizontal, 14)
             .padding(.top, 3)
@@ -421,9 +444,8 @@ private struct PlacesPane: View {
 
 private struct AboutPane: View {
     let language: Language
+    let openPage: (Page) -> Void
     @Environment(\.settingsPalette) private var palette
-
-    private static let source = URL(string: "https://github.com/NepalOpenSystems/patro")
 
     var body: some View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -436,17 +458,44 @@ private struct AboutPane: View {
             Text(language("सबैका लागि खुला र निःशुल्क नेपाली पात्रो", "A free and open source Nepali calendar"))
                 .type(15.5, line: 20)
                 .padding(.top, 8)
-            if let source = Self.source {
-                SettingsBox {
-                    link(language("सोर्स कोड", "Source code"), source)
-                    link(
-                        language("समस्या वा सुझाव पठाउनुहोस्", "Report a problem or an idea"),
-                        source.appending(path: "issues"))
-                }
-                .padding(.top, 20)
+            SettingsBox {
+                page(
+                    .devices,
+                    "M5 4.5h12A1.5 1.5 0 0 1 18.5 6v2M3.5 13V6A1.5 1.5 0 0 1 5 4.5M1.5 16.5h11M16 11h4.5a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H16a1.5 1.5 0 0 1-1.5-1.5v-6.5A1.5 1.5 0 0 1 16 11z",
+                    language("अरू उपकरणमा पात्रो", "Patro on your other devices"),
+                    language("फोन, Mac, वेब। राख्ने तरिका हेर्नुहोस्", "Phone, Mac or web. See how to add it"))
+                page(
+                    .openSource,
+                    "M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5c0 6.2-8.5 11.2-8.5 11.2zM9.8 10.2 8 12l1.8 1.8M14.2 10.2 16 12l-1.8 1.8",
+                    language("पात्रो खुला स्रोत हो", "Patro is open source"),
+                    language("खुला स्रोत। तपाईं पनि बनाउन सक्नुहुन्छ", "Why it matters, and how to help"))
+                link(language("सोर्स कोड", "Source code"), Links.source)
+                link(language("समस्या वा सुझाव पठाउनुहोस्", "Report a problem or an idea"), Links.issues)
             }
+            .padding(.top, 20)
         }
         .padding(.top, 8)
+    }
+
+    private func page(_ page: Page, _ icon: String, _ title: String, _ note: String) -> some View {
+        Button {
+            openPage(page)
+        } label: {
+            HStack(spacing: 14) {
+                LineIcon(icon, box: 24, width: 1.9).foregroundStyle(palette.hot)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).type(16, .medium, line: 20)
+                    Text(note).type(13.5, line: 17).foregroundStyle(palette.mute)
+                }
+                Spacer(minLength: 0)
+                LineIcon("M6 3l5 5-5 5", box: 16, width: 1.9).foregroundStyle(palette.mute)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 2)
+            .frame(height: 58)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private func link(_ title: String, _ url: URL) -> some View {

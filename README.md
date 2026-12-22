@@ -49,7 +49,8 @@ Each app keeps its own build tool. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - Dates cover 1975 to 2100 BS. Month lengths for coming years are forecasts until the official patro is published.
 - The day's tithi is the one running at sunrise in Kathmandu.
-- Everything is calculated on the device. The app needs no network.
+- Everything is calculated on the device. The app needs no network and no account. With an account, it keeps your
+  settings and themes the same on your devices.
 
 Found a wrong date? Please open an issue with the date and your source.
 

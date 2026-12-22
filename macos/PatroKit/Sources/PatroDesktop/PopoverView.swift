@@ -11,14 +11,21 @@ public struct PopoverView: View {
     public init(model: PopoverModel) { self.model = model }
 
     public var body: some View {
-        let palette = Palette.of(scheme)
+        let palette = Palette.of(scheme, model.preferences.themes.current)
         VStack(spacing: 0) {
             PopoverSky(model: model).frame(height: 284)
             MonthView(model: model, palette: palette).padding(.horizontal, 16).padding(.top, 6)
             Spacer(minLength: 0)
-            FooterView(model: model, palette: palette)
+            if model.invitation?.isShown == true {
+                InvitationCard(model: model, palette: palette)
+            } else {
+                FooterView(model: model, palette: palette)
+            }
         }
-        .overlay(alignment: .bottomTrailing) { MoreMenu(model: model, palette: palette) }
+        .overlay(alignment: .bottomTrailing) {
+            if model.invitation?.isShown != true { MoreMenu(model: model, palette: palette) }
+        }
+        .overlay(alignment: .bottom) { PlaceOffer(model: model, palette: palette) }
         .frame(width: Self.size.width, height: Self.size.height)
         .foregroundStyle(palette.ink)
         .background(palette.background)
@@ -43,10 +50,13 @@ private struct PopoverSky: View {
         let preferences = model.preferences
         let language = preferences.language
         let place = model.place
-        SkyView(
+        var style = SkyStyle(crop: CGRect(x: 0, y: 59, width: 390, height: 326))
+        style.pillTop = 186
+        return SkyView(
             serial: model.selected, minute: place.local(at: model.instant).minute,
             now: model.selected == model.today ? place.local(at: model.now).minute : nil, place: place,
-            language: language, style: SkyStyle(crop: CGRect(x: 0, y: 59, width: 390, height: 326)),
+            theme: preferences.themes.current, language: language,
+            style: style,
             showsTithi: preferences.showsTithi, isLive: true, onScrub: model.scrub
         )
         .overlay(alignment: .top) {
@@ -64,7 +74,8 @@ private struct PopoverSky: View {
     }
 
     private func chip(_ place: Place, _ language: Language) -> some View {
-        let isOn = place == model.place
+        // A single place is not a choice.
+        let isOn = place == model.place && model.places.count > 1
         return Button {
             model.pick(place: place)
         } label: {
@@ -209,7 +220,7 @@ private struct DayCell: View, @MainActor Equatable {
         a.day == b.day && a.isInMonth == b.isInMonth && a.isToday == b.isToday && a.isSelected == b.isSelected
             && a.isRed == b.isRed && a.language == b.language && a.showsTithi == b.showsTithi
             && a.showsHolidays == b.showsHolidays && a.showsSecond == b.showsSecond && a.height == b.height
-            && a.palette.background == b.palette.background
+            && a.palette == b.palette
     }
 
     var body: some View {
@@ -241,7 +252,7 @@ private struct DayCell: View, @MainActor Equatable {
             .fixedSize()
             .foregroundStyle(ink)
             .frame(width: 44, height: height)
-            .background(isFilled ? .simrik : isSelected ? palette.selected : .clear, in: .rect(cornerRadius: 11))
+            .background(isFilled ? palette.accent : isSelected ? palette.selected : .clear, in: .rect(cornerRadius: 11))
             .overlay {
                 if isToday, !isSelected { RoundedRectangle(cornerRadius: 11).strokeBorder(palette.red, lineWidth: 2) }
             }
@@ -327,7 +338,7 @@ private struct MoreMenu: View {
                 Color.clear.contentShape(.rect).onTapGesture { model.isMenuOpen = false }.accessibilityHidden(true)
             }
             VStack(spacing: 0) {
-                item(language("सेटिङ", "Settings"), "⌘ ,", model.openSettings)
+                item(language("सेटिङ", "Settings"), "⌘ ,") { model.openSettings(nil) }
                 item(language("पात्रो बन्द गर्नुहोस्", "Quit Patro"), "⌘ Q", model.quit)
             }
             .padding(5)
