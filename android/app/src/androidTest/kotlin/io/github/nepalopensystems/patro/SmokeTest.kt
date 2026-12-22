@@ -39,7 +39,10 @@ class SmokeTest {
     private fun pickEnglish() {
         if (exists(englishChoice)) {
             compose.onNode(englishChoice).performClick()
-            compose.waitUntil(TIMEOUT_MILLIS) { !exists(englishChoice) }
+            // Then Patro asks about the person's place. Nepal alone will do.
+            waitFor(hasText("Not now"))
+            compose.onNode(hasText("Not now")).performClick()
+            compose.waitUntil(TIMEOUT_MILLIS) { !exists(hasText("Not now")) }
         } else if (exists(hasContentDescription("Switch to English"))) {
             compose.onNode(hasContentDescription("Switch to English")).performClick()
         }

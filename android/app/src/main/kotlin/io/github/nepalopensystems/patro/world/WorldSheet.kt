@@ -53,7 +53,6 @@ import io.github.nepalopensystems.patro.ui.LocalColors
 import io.github.nepalopensystems.patro.ui.LocalMetrics
 import io.github.nepalopensystems.patro.ui.LocalReduceMotion
 import io.github.nepalopensystems.patro.ui.PillButton
-import io.github.nepalopensystems.patro.ui.Simrik
 import io.github.nepalopensystems.patro.ui.ambientFrames
 import io.github.nepalopensystems.patro.ui.pressable
 import io.github.nepalopensystems.patro.ui.sheetRoom
@@ -240,7 +239,7 @@ private fun TimeButtons(state: PatroState, steps: HourSteps) {
         }
         val colors = LocalColors.current
         val shifted = state.isShifted
-        val fill = animateColorAsState(if (shifted) Simrik else colors.bar, tween(250), label = "back to now")
+        val fill = animateColorAsState(if (shifted) colors.button else colors.bar, tween(250), label = "back to now")
         Box(
             Modifier
                 .weight(1f)

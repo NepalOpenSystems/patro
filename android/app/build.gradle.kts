@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.baselineprofile)
 }
 
@@ -39,7 +40,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            val emulators = providers.gradleProperty("firebaseEmulators").getOrElse("")
+            buildConfigField("String", "FIREBASE_EMULATORS", "\"$emulators\"")
+        }
         release {
+            buildConfigField("String", "FIREBASE_EMULATORS", "\"\"")
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -55,7 +61,10 @@ android {
     // The fonts every platform shares.
     sourceSets.named("main") { res.directories.add("../../fonts/res") }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     lint {
         warningsAsErrors = true
@@ -94,10 +103,20 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(libs.splashscreen)
+    implementation(libs.serialization.json)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.datastore)
     implementation(libs.coroutines.android)
+    implementation(libs.coroutines.play.services)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services)
+    implementation(libs.googleid)
+    implementation(libs.play.review)
+    implementation(libs.exifinterface)
     implementation(libs.profileinstaller)
     debugImplementation(libs.compose.tooling)
     baselineProfile(project(":baselineprofile"))

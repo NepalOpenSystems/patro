@@ -8,9 +8,7 @@ public data class SkyColors(val top: Int, val low: Int, val land: Int, val stars
 private const val OPAQUE = 0xFF000000.toInt()
 
 private class Key(val minute: Int, top: Int, low: Int, land: Int) {
-    val top = OPAQUE or top
-    val low = OPAQUE or low
-    val land = OPAQUE or land
+    val tone = SkyTones.Moment(top, low, land)
 }
 
 // Minutes from sunrise (first half of the day) or to sunset (second half).
@@ -29,17 +27,32 @@ private val DUSK = arrayOf(
     Key(200, 0x1762B0, 0xA9D8F2, 0x1D4F78),
 )
 
+/** A theme's own sky at each of [Sky]'s five moments: night, first light, sunrise, morning, day. */
+public class SkyTones(moments: List<Moment>) {
+    public class Moment(public val top: Int, public val low: Int, public val land: Int)
+
+    internal val moments = moments.toTypedArray()
+
+    /** The sky at its brightest. */
+    public val day: Moment get() = moments.last()
+
+    init {
+        require(moments.size == DAWN.size) { "A sky has ${DAWN.size} moments" }
+    }
+}
+
 public object Sky {
-    public fun colors(sun: SunDay, minute: Double): SkyColors {
+    /** The sky's colours at a minute of the day. A theme passes its own [tones]. */
+    public fun colors(sun: SunDay, minute: Double, tones: SkyTones? = null): SkyColors {
         val morning = minute < sun.noon
         val keys = if (morning) DAWN else DUSK
         val x = (if (morning) minute - sun.rise else sun.set - minute)
             .coerceIn(keys.first().minute.toDouble(), keys.last().minute.toDouble())
         var i = 0
         while (i < keys.size - 2 && x > keys[i + 1].minute) i++
-        val from = keys[i]
-        val to = keys[i + 1]
-        val t = (x - from.minute) / (to.minute - from.minute)
+        val t = (x - keys[i].minute) / (keys[i + 1].minute - keys[i].minute)
+        val from = tones?.moments?.get(i) ?: keys[i].tone
+        val to = tones?.moments?.get(i + 1) ?: keys[i + 1].tone
         return SkyColors(
             top = mix(from.top, to.top, t),
             low = mix(from.low, to.low, t),

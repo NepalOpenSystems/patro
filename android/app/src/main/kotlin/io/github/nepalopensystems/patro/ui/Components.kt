@@ -1,11 +1,17 @@
 package io.github.nepalopensystems.patro.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -133,5 +139,35 @@ fun MoonIcon(elongation: Double, size: Dp, modifier: Modifier = Modifier, crater
         }
         drawCircle(colors.moonRim, r, Offset.Zero, style = Stroke(1.dp.toPx()))
         drawContext.transform.translate(-center.x, -center.y)
+    }
+}
+
+/** The one main action of a card or page. */
+@Composable
+fun MainButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    height: Dp = 54.dp,
+    size: TextUnit = 18.sp,
+    background: Color = LocalColors.current.button,
+    color: Color = Color.White,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier
+            .height(height)
+            .pressable(dip = 0.97f, onClick = onClick)
+            .background(background, RoundedCornerShape(minOf(height / 3, 24.dp)))
+            .padding(horizontal = 22.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Label(
+            text,
+            size = size,
+            weight = FontWeight.SemiBold,
+            color = color,
+            align = TextAlign.Center,
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = size),
+        )
     }
 }

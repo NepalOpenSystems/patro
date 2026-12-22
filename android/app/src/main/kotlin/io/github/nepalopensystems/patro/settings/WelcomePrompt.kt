@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.nepalopensystems.patro.PatroState
@@ -52,7 +54,6 @@ import io.github.nepalopensystems.patro.ui.Label
 import io.github.nepalopensystems.patro.ui.LineIcon
 import io.github.nepalopensystems.patro.ui.LocalColors
 import io.github.nepalopensystems.patro.ui.LocalMetrics
-import io.github.nepalopensystems.patro.ui.Simrik
 import io.github.nepalopensystems.patro.ui.fontFamily
 import io.github.nepalopensystems.patro.ui.pressable
 import kotlinx.coroutines.delay
@@ -65,24 +66,39 @@ private val EnterEasing = CubicBezierEasing(0.2f, 1.2f, 0.3f, 1f)
 private val DropEasing = CubicBezierEasing(0.5f, 0f, 0.8f, 0.4f)
 private val FadeEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 
-/** Asks for the language on first open, showing today's date the way each choice will write it. */
+/**
+ * The two questions of the first open: the language, showing today's date the way each choice will write it, and then
+ * the place. Nothing is saved as answered until both are.
+ */
 @Composable
 fun WelcomePrompt(state: PatroState, modifier: Modifier = Modifier) {
     var picked by rememberSaveable { mutableStateOf<Language?>(null) }
+    var askPlace by rememberSaveable { mutableStateOf(false) }
+    var done by remember { mutableStateOf(false) }
     val enter = remember { Animatable(0f) }
     val leave = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(600, delayMillis = 350, easing = EnterEasing)) }
+    val arrive = remember { Animatable(0f) }
     LaunchedEffect(picked) {
         val language = picked ?: return@LaunchedEffect
-        delay(PICK_MILLIS)
-        state.setLanguage(language)
+        if (!askPlace) {
+            delay(PICK_MILLIS)
+            state.setLanguage(language)
+            leave.animateTo(1f, tween(LEAVE_MILLIS, easing = LinearEasing))
+            askPlace = true
+        }
+        leave.snapTo(0f)
+        arrive.animateTo(1f, tween(500, easing = EnterEasing))
+    }
+    LaunchedEffect(done) {
+        if (!done) return@LaunchedEffect
         leave.animateTo(1f, tween(LEAVE_MILLIS, easing = LinearEasing))
         state.update { it.copy(welcomed = true) }
     }
     Box(
         modifier
             .drawBehind {
-                val faded = (leave.value * LEAVE_MILLIS / SCRIM_MILLIS).coerceAtMost(1f)
+                val faded = if (done) (leave.value * LEAVE_MILLIS / SCRIM_MILLIS).coerceAtMost(1f) else 0f
                 drawRect(Scrim, alpha = 1f - FadeEasing.transform(faded))
             }
             .pointerInput(Unit) { detectTapGestures { } },
@@ -93,19 +109,24 @@ fun WelcomePrompt(state: PatroState, modifier: Modifier = Modifier) {
                 .padding(start = 12.dp, end = 12.dp, bottom = LocalMetrics.current.bottom + 12.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            Card(
-                state,
-                picked,
-                onPick = { if (picked == null) picked = it },
-                modifier = Modifier.graphicsLayer {
-                    val arrived = enter.value
-                    val scale = 0.96f + 0.04f * arrived
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = arrived.coerceIn(0f, 1f)
-                    translationY = (1 - arrived) * 60.dp.toPx() + DropEasing.transform(leave.value) * 520.dp.toPx()
-                },
-            )
+            fun Modifier.dropping(entrance: Animatable<Float, *>, drop: Dp) = graphicsLayer {
+                val arrived = entrance.value
+                val scale = 0.96f + 0.04f * arrived
+                scaleX = scale
+                scaleY = scale
+                alpha = arrived.coerceIn(0f, 1f)
+                translationY = (1 - arrived) * 60.dp.toPx() + DropEasing.transform(leave.value) * drop.toPx()
+            }
+            if (askPlace) {
+                PlaceQuestion(state, Modifier.imePadding().dropping(arrive, 780.dp)) { places ->
+                    if (!done) {
+                        state.startWith(places)
+                        done = true
+                    }
+                }
+            } else {
+                Card(state, picked, { if (picked == null) picked = it }, Modifier.dropping(enter, 520.dp))
+            }
         }
     }
 }
@@ -163,7 +184,8 @@ private fun Choice(language: Language, today: PatroDay, chosen: Boolean, onPick:
     } else {
         "${Names.weekdayShort(today.weekday, language)}, $englishDay ${Names.adMonth(today.adMonth)}"
     }
-    val accent = animateColorAsState(if (chosen) Simrik else Simrik.copy(alpha = 0f), tween(200), label = "picked")
+    val accent =
+        animateColorAsState(if (chosen) colors.accent else colors.accent.copy(alpha = 0f), tween(200), label = "picked")
     Row(
         Modifier
             .fillMaxWidth()
@@ -182,7 +204,7 @@ private fun Choice(language: Language, today: PatroDay, chosen: Boolean, onPick:
         Row(
             Modifier
                 .size(72.dp)
-                .background(Simrik, RoundedCornerShape(20.dp))
+                .background(colors.button, RoundedCornerShape(20.dp))
                 .clearAndSetSemantics { },
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,

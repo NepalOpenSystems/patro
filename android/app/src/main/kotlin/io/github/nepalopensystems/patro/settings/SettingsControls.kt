@@ -2,6 +2,7 @@ package io.github.nepalopensystems.patro.settings
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -52,54 +54,15 @@ import io.github.nepalopensystems.patro.ui.patroSpring
 import io.github.nepalopensystems.patro.ui.pressable
 
 @Composable
-internal fun Toggles(state: PatroState, modifier: Modifier = Modifier) {
-    val settings = state.settings
-    fun flip(change: (Settings) -> Settings): () -> Unit = { state.update(change) }
-    Column(modifier) {
-        ToggleRow(
-            state.text("तिथि", "Tithi"),
-            state.text("सप्तमी, अष्टमी, एकादशी र चन्द्रमा", "Saptami, Ashtami, Ekadashi and the moon"),
-            settings.showTithi,
-            flip { it.copy(showTithi = !it.showTithi) },
-        )
-        ToggleRow(
-            state.text("चाडपर्व र बिदा", "Festivals and holidays"),
-            state.text("रातो रङ र पर्वको नाम", "Red days and festival names"),
-            settings.showHolidays,
-            flip { it.copy(showHolidays = !it.showHolidays) },
-        )
-        ToggleRow(
-            state.text("अङ्ग्रेजी मिति", "Nepali date"),
-            state.text("नेपाली मितिको छेउमा", "Beside the English date"),
-            settings.showSecondDate,
-            flip { it.copy(showSecondDate = !it.showSecondDate) },
-        )
-        ToggleRow(
-            state.text("दोस्रो घडी", "Second clock"),
-            state.text("अर्को ठाउँको समय माथि देखाउने", "Another place’s time at the top"),
-            settings.showSecondClock,
-            flip { it.copy(showSecondClock = !it.showSecondClock) },
-        )
-    }
-}
-
-@Composable
-private fun ToggleRow(title: String, detail: String, on: Boolean, onFlip: () -> Unit) {
+internal fun ToggleRow(title: String, detail: String, on: Boolean, divided: Boolean = true, onFlip: () -> Unit) {
     val colors = LocalColors.current
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 58.dp)
+            .heightIn(min = 62.dp)
             .pressable(role = Role.Switch, dip = 0.98f, onClick = onFlip)
             .semantics { toggleableState = ToggleableState(on) }
-            .drawBehind {
-                val line = 1.dp.toPx()
-                drawRect(
-                    colors.line,
-                    topLeft = center.copy(x = 0f, y = size.height - line),
-                    size = size.copy(height = line),
-                )
-            },
+            .dividerAbove(divided, colors.line),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -112,9 +75,9 @@ private fun ToggleRow(title: String, detail: String, on: Boolean, onFlip: () -> 
 }
 
 @Composable
-private fun Switch(on: Boolean) {
+internal fun Switch(on: Boolean) {
     val colors = LocalColors.current
-    val track = animateColorAsState(if (on) colors.switchOn else colors.switchOff, tween(250), label = "track")
+    val track = animateColorAsState(if (on) colors.accent else colors.switchOff, tween(250), label = "track")
     val x = animateDpAsState(if (on) 20.dp else 0.dp, patroSpring(), label = "knob")
     Box(
         Modifier
@@ -156,7 +119,7 @@ internal fun FontCards(state: PatroState, modifier: Modifier = Modifier) {
                 small = if (state.isNepali) english else nepali,
                 chosen = choice == state.settings.font,
                 modifier = Modifier.weight(1f),
-            ) { state.update { it.copy(font = choice) } }
+            ) { state.choose { it.copy(font = choice) } }
         }
     }
 }
@@ -172,7 +135,11 @@ private fun FontCard(
 ) {
     val colors = LocalColors.current
     val family = fontFamily(choice)
-    val ring = animateColorAsState(if (chosen) colors.red else colors.red.copy(alpha = 0f), tween(250), label = "ring")
+    val ring = animateColorAsState(
+        if (chosen) colors.accent else colors.accent.copy(alpha = 0f),
+        tween(250),
+        label = "ring",
+    )
     Column(
         modifier
             .height(70.dp)
@@ -181,7 +148,7 @@ private fun FontCard(
                 selected = chosen
                 contentDescription = choice.label
             }
-            .background(colors.bar, RoundedCornerShape(16.dp))
+            .background(colors.field, RoundedCornerShape(16.dp))
             .ring(ring, 2.dp, 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -208,53 +175,79 @@ private fun FontCard(
     }
 }
 
-/** A title and a segmented control whose thumb slides to the chosen option. */
+/** A title with a segmented control at its end. */
 @Composable
-internal fun SegmentRow(title: String, width: Dp, options: List<String>, chosen: Int, onPick: (Int) -> Unit) {
-    val colors = LocalColors.current
-    val segment = (width - 8.dp) / options.size
-    val x = animateDpAsState(segment * chosen, patroSpring(), label = "thumb")
+internal fun SegmentRow(
+    title: String,
+    options: List<String>,
+    chosen: Int,
+    divided: Boolean = true,
+    onPick: (Int) -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().height(52.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        Modifier.fillMaxWidth().height(62.dp).dividerAbove(divided, LocalColors.current.line),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Label(title, Modifier.weight(1f), size = 17.sp, weight = FontWeight.SemiBold)
-        Box(
+        Label(
+            title,
+            Modifier.weight(1f),
+            size = 17.sp,
+            weight = FontWeight.SemiBold,
+            autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 17.sp),
+        )
+        Segments(title, options, chosen, Modifier.width(180.dp), onPick = onPick)
+    }
+}
+
+/** A choice of a few words, with a thumb that slides to the chosen one. */
+@Composable
+internal fun Segments(
+    title: String,
+    options: List<String>,
+    chosen: Int,
+    modifier: Modifier = Modifier,
+    height: Dp = 44.dp,
+    background: Color = LocalColors.current.field,
+    onPick: (Int) -> Unit,
+) {
+    val colors = LocalColors.current
+    val at = animateFloatAsState(chosen.toFloat(), patroSpring(), label = "thumb")
+    Box(
+        modifier
+            .height(height)
+            .background(background, RoundedCornerShape(height * 0.34f))
+            .semantics {
+                contentDescription = title
+                isTraversalGroup = true
+            }
+            .padding(4.dp),
+    ) {
+        Spacer(
             Modifier
-                .width(width)
-                .height(44.dp)
-                .background(colors.bar, RoundedCornerShape(15.dp))
-                .semantics {
-                    contentDescription = title
-                    isTraversalGroup = true
-                }
-                .padding(4.dp),
-        ) {
-            Spacer(
-                Modifier
-                    .size(segment, 36.dp)
-                    .offset { IntOffset(x.value.roundToPx(), 0) }
-                    .background(colors.thumb, RoundedCornerShape(12.dp)),
-            )
-            Row {
-                options.forEachIndexed { index, option ->
-                    Box(
-                        Modifier
-                            .size(segment, 36.dp)
-                            .pressable { onPick(index) }
-                            .semantics { selected = index == chosen }
-                            .padding(start = 3.dp, end = 3.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Label(
-                            option,
-                            size = 15.5.sp,
-                            weight = FontWeight.SemiBold,
-                            align = TextAlign.Center,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 15.5.sp),
-                        )
-                    }
+                .fillMaxHeight()
+                .fillMaxWidth(1f / options.size)
+                .graphicsLayer { translationX = at.value * size.width }
+                .background(colors.thumb, RoundedCornerShape(height * 0.34f - 3.dp)),
+        )
+        Row {
+            options.forEachIndexed { index, option ->
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .pressable { onPick(index) }
+                        .semantics { selected = index == chosen }
+                        .padding(horizontal = 3.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Label(
+                        option,
+                        size = 15.5.sp,
+                        weight = FontWeight.SemiBold,
+                        align = TextAlign.Center,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 15.5.sp),
+                    )
                 }
             }
         }

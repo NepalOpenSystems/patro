@@ -123,9 +123,43 @@ class PatroStateTest {
     @Test
     fun `toggling a place saves the list`() {
         state.togglePlace(Places.Sydney)
+        assertEquals(listOf(Places.Kathmandu.id, Places.Sydney.id), saved.last().places)
 
+        state.togglePlace(Places.Sydney)
         assertFalse(Places.Sydney in state.places)
         assertEquals(listOf(Places.Kathmandu.id), saved.last().places)
+    }
+
+    @Test
+    fun `the second clock picked on another device is followed until its place is removed`() {
+        state.receive(Settings(places = listOf("ktm", "syd"), otherPlace = "lon"))
+        assertEquals("lon", state.other?.id)
+        assertEquals(listOf("ktm", "syd", "lon"), state.places.map { it.id })
+
+        state.togglePlace(checkNotNull(state.other))
+        assertEquals(Places.Sydney, state.other)
+        assertEquals(null, saved.last().otherPlace)
+        assertEquals(listOf("ktm", "syd"), saved.last().places)
+    }
+
+    @Test
+    fun `where the phone is stays a guess until it is added`() {
+        val abroad = PatroState(Settings(), Places.Sydney, now, CoroutineScope(Dispatchers.Unconfined)) { }
+        assertEquals(Places.Kathmandu, abroad.home)
+
+        abroad.startWith(listOf(Places.Sydney))
+        assertEquals(Places.Sydney, abroad.home)
+        assertEquals(listOf(Places.Sydney, Places.Kathmandu), abroad.places)
+    }
+
+    @Test
+    fun `places that only a newer Patro knows are kept but not shown`() {
+        val settings = Settings(places = listOf("moonbase"), welcomed = true)
+        val old = PatroState(settings, Places.Sydney, now, CoroutineScope(Dispatchers.Unconfined)) { saved += it }
+        assertEquals(listOf(Places.Kathmandu), old.places)
+
+        old.togglePlace(Places.Sydney)
+        assertEquals(listOf("moonbase", Places.Sydney.id), saved.last().places)
     }
 
     @Test

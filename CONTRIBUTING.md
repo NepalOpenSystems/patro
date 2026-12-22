@@ -61,6 +61,14 @@ For the web app, `moon run web:test-browser` opens it in Google Chrome: every fo
 accessibility and offline use. The tests of accounts need the emulators in `firebase/` and are skipped without them:
 start them with `npm run emulators`, then run `VITE_FIREBASE_EMULATOR=1 npx playwright test account` in `web/`.
 
+To try accounts in the Android app without the real server, start the same emulators and point a debug build at them, from
+`android/`:
+
+```bash
+adb reverse tcp:9099 tcp:9099 && adb reverse tcp:8080 tcp:8080
+./gradlew :app:installDebug -PfirebaseEmulators=127.0.0.1
+```
+
 For the Mac app, to look at every view, set `PATRO_SNAPSHOTS` to a folder and run the tests: they write a picture of each.
 
 ## The test vector rule

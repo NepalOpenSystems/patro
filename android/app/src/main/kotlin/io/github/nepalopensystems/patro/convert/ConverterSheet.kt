@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.nepalopensystems.patro.FeedbackKind
 import io.github.nepalopensystems.patro.PatroState
 import io.github.nepalopensystems.patro.Screen
 import io.github.nepalopensystems.patro.calendar.Language
@@ -31,7 +33,6 @@ import io.github.nepalopensystems.patro.ui.LocalColors
 import io.github.nepalopensystems.patro.ui.LocalMetrics
 import io.github.nepalopensystems.patro.ui.MoonIcon
 import io.github.nepalopensystems.patro.ui.PillButton
-import io.github.nepalopensystems.patro.ui.Simrik
 import io.github.nepalopensystems.patro.ui.pressable
 import io.github.nepalopensystems.patro.ui.sheetRoom
 import java.util.Locale
@@ -68,6 +69,7 @@ fun ConverterSheet(state: PatroState, modifier: Modifier = Modifier) {
                 NepaliGroup(state, hand)
             }
             Summary(state)
+            if (state.day.year > LAST_OFFICIAL_YEAR) Forecast(state)
             Box(
                 Modifier
                     .padding(top = 16.dp)
@@ -75,9 +77,9 @@ fun ConverterSheet(state: PatroState, modifier: Modifier = Modifier) {
                     .height(50.dp)
                     .pressable {
                         focus.clearFocus()
-                        state.goTo(Screen.MONTH)
+                        state.openConverted()
                     }
-                    .background(Simrik, RoundedCornerShape(17.dp)),
+                    .background(LocalColors.current.button, RoundedCornerShape(17.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Label(
@@ -150,6 +152,37 @@ private fun WheelGroup(
                 Wheel(state, year.first, year.second, hand, Modifier.width(112.dp))
             }
         }
+    }
+}
+
+/** The last year with an official calendar. Move it once the next one is out. */
+private const val LAST_OFFICIAL_YEAR = 2083
+
+/** One quiet line under a date that is still a calculation. The date goes along with the message. */
+@Composable
+private fun Forecast(state: PatroState) {
+    val colors = LocalColors.current
+    val day = state.day
+    val about = "${day.day} ${Names.month(day.month, Language.ENGLISH)} ${day.year} BS = " +
+        "${day.adDay} ${Names.adMonthShort(day.adMonth)} ${day.adYear}"
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .pressable(dip = 0.98f) { state.giveFeedback(FeedbackKind.WRONG_DATE, about) }
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Label(
+            state.text("आधिकारिक पात्रो नआउँदासम्म यो अनुमान हो।", "A forecast until the official calendar is out."),
+            Modifier.weight(1f),
+            size = 14.5.sp,
+            lineHeight = 19.sp,
+            color = colors.mute,
+            maxLines = 2,
+        )
+        Label(state.text("मिलेन?", "Looks wrong?"), size = 14.5.sp, weight = FontWeight.SemiBold, color = colors.accent)
     }
 }
 

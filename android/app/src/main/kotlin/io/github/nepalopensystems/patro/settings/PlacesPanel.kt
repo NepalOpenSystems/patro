@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.nepalopensystems.patro.FeedbackKind
 import io.github.nepalopensystems.patro.PatroState
 import io.github.nepalopensystems.patro.calendar.Names
 import io.github.nepalopensystems.patro.calendar.Place
@@ -53,34 +56,23 @@ import io.github.nepalopensystems.patro.ui.LineIcon
 import io.github.nepalopensystems.patro.ui.LocalColors
 import io.github.nepalopensystems.patro.ui.LocalFonts
 import io.github.nepalopensystems.patro.ui.LocalMetrics
-import io.github.nepalopensystems.patro.ui.Simrik
+import io.github.nepalopensystems.patro.ui.MainButton
 import io.github.nepalopensystems.patro.ui.pressable
 
 @Composable
 fun PlacesPanel(state: PatroState, modifier: Modifier = Modifier) {
     val query = rememberTextFieldState()
-    val all = remember(state.home) {
-        if (state.home in Places.all) Places.all else listOf(state.home) + Places.all
-    }
+    val all = remember(state.here) { state.allPlaces }
     val found by remember(all) {
         derivedStateOf {
             val wanted = query.text.toString().trim()
-            all.filter { place ->
-                listOf(place.ne, place.en, place.countryNe, place.countryEn).any {
-                    it.contains(wanted, ignoreCase = true)
-                }
-            }
+            all.filter { it.matches(wanted) }
         }
     }
     Column(modifier.imePadding()) {
         SearchField(query, state.text("सहर वा देश खोज्नुहोस्", "Find a city or country"), Modifier.padding(top = 12.dp))
         if (found.isEmpty()) {
-            Label(
-                state.text("भेटिएन", "No match"),
-                Modifier.fillMaxWidth().padding(top = 24.dp),
-                color = LocalColors.current.mute,
-                align = TextAlign.Center,
-            )
+            MissingPlace(state, query.text.toString().trim())
         }
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp),
@@ -91,8 +83,49 @@ fun PlacesPanel(state: PatroState, modifier: Modifier = Modifier) {
     }
 }
 
+/** Every place there is, with the stand-in for where the person is if it is none of them. */
+internal val PatroState.allPlaces: List<Place>
+    get() = if (here in Places.all) Places.all else listOf(here) + Places.all
+
+internal fun Place.matches(query: String): Boolean =
+    listOf(ne, en, countryNe, countryEn).any { it.contains(query, ignoreCase = true) }
+
 @Composable
-private fun SearchField(query: TextFieldState, hint: String, modifier: Modifier = Modifier) {
+private fun MissingPlace(state: PatroState, name: String) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 34.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Label(
+            state.text("“$name” भेटिएन", "“$name” is not here yet"),
+            size = 18.sp,
+            weight = FontWeight.SemiBold,
+            maxLines = 2,
+            align = TextAlign.Center,
+        )
+        Label(
+            state.text("भन्नुहोस्, हामी थप्छौँ।", "Tell us and we will add it."),
+            Modifier.padding(top = 2.dp),
+            size = 15.5.sp,
+            lineHeight = 21.sp,
+            color = LocalColors.current.mute,
+        )
+        MainButton(
+            state.text("यो ठाउँ थपिदिनुहोस्", "Ask for this place"),
+            Modifier.padding(top = 16.dp),
+            height = 48.dp,
+            size = 16.5.sp,
+        ) { state.giveFeedback(FeedbackKind.WISH, name) }
+    }
+}
+
+@Composable
+internal fun SearchField(
+    query: TextFieldState,
+    hint: String,
+    modifier: Modifier = Modifier,
+    focus: FocusRequester? = null,
+) {
     val colors = LocalColors.current
     val family = LocalFonts.current.text
     val style = remember(colors.ink, family) {
@@ -100,7 +133,11 @@ private fun SearchField(query: TextFieldState, hint: String, modifier: Modifier 
     }
     BasicTextField(
         state = query,
-        modifier = modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = hint },
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .then(if (focus == null) Modifier else Modifier.focusRequester(focus))
+            .semantics { contentDescription = hint },
         textStyle = style,
         lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(colors.ink),
@@ -153,7 +190,7 @@ private fun PlaceRow(state: PatroState, place: Place) {
 @Composable
 private fun Check(on: Boolean, locked: Boolean) {
     val colors = LocalColors.current
-    val accent = if (locked) colors.switchOff else Simrik
+    val accent = if (locked) colors.switchOff else colors.button
     val fill = animateColorAsState(if (on) accent else accent.copy(alpha = 0f), tween(200), label = "fill")
     val rim = animateColorAsState(if (on) accent else colors.grab, tween(200), label = "rim")
     val tick = animateFloatAsState(if (on) 1f else 0f, tween(200), label = "tick")

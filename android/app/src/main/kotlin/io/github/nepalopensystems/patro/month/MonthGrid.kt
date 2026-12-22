@@ -49,7 +49,6 @@ import io.github.nepalopensystems.patro.ui.Label
 import io.github.nepalopensystems.patro.ui.LocalColors
 import io.github.nepalopensystems.patro.ui.LocalFonts
 import io.github.nepalopensystems.patro.ui.SettleEasing
-import io.github.nepalopensystems.patro.ui.Simrik
 import io.github.nepalopensystems.patro.ui.patroSpring
 import io.github.nepalopensystems.patro.ui.pressable
 import kotlin.math.roundToInt
@@ -126,7 +125,7 @@ private fun Highlight(cells: MonthCells, open: State<Float>) {
     val column = animateFloatAsState(cells.selectedWeekday.toFloat(), patroSpring(), label = "column")
     val row = animateFloatAsState(cells.selectedWeek.toFloat(), patroSpring(), label = "row")
     val color = animateColorAsState(
-        if (cells.selectedIsToday) Simrik else LocalColors.current.selected,
+        if (cells.selectedIsToday) LocalColors.current.button else LocalColors.current.selected,
         tween(300),
         label = "highlight",
     )

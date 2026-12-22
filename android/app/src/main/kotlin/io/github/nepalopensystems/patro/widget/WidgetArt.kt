@@ -38,6 +38,7 @@ import io.github.nepalopensystems.patro.sky.SkyDay
 import io.github.nepalopensystems.patro.sky.SkyFrame
 import io.github.nepalopensystems.patro.sky.SkyLand
 import io.github.nepalopensystems.patro.sky.SkyMoon
+import io.github.nepalopensystems.patro.sky.StillSky
 import io.github.nepalopensystems.patro.sky.SunPath
 import io.github.nepalopensystems.patro.sky.design
 import io.github.nepalopensystems.patro.sky.moonPose
@@ -172,22 +173,12 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
         val room = minOf(sighted.x - 172f, sighted.y - ceiling - 26f, 250f - sighted.x)
         val pose = sighted.copy(o = sighted.o * (room / 10f).coerceIn(0f, 1f))
         val frame = SkyFrame(day, minute, Double.NaN, pose, pose, percent)
-        val ball = SkyMoon()
         val path = SunPath()
         val size = Size(area.width * unit, (BOTTOM - ceiling) * density)
         CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, canvas, size) {
-            with(BrushBackdrop(ceiling)) { draw(frame, 0f) }
-            if (frame.moonOn) {
-                design {
-                    val alpha = Paint().apply { alpha = pose.o.coerceIn(0f, 1f) }
-                    canvas.saveLayer(Rect(Offset(pose.x, pose.y), 30f), alpha)
-                    translate(pose.x, pose.y) { with(ball) { ball(frame, pose) } }
-                    canvas.restore()
-                }
-            }
-            with(SkyLand()) { draw(frame, day.place.skyline, 1f) }
+            val litMoon = with(StillSky(ceiling)) { draw(frame) }
             design {
-                with(path) { dayPath(frame, ball.litShape(pose.e)) }
+                with(path) { dayPath(frame, litMoon) }
                 if (frame.isDay) {
                     drawCircle(Color(GOLD), 22f, Offset(frame.sunX, frame.sunY), 0.28f)
                     with(path) { sun(frame) }

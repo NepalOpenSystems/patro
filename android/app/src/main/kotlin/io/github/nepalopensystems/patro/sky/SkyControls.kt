@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
 private const val LAST_MINUTE = 1439.0
 
 /** Moves the time so that the clock in the place reads [minute], staying within the shown day. */
-private fun PatroState.scrubTo(minute: Double) {
+internal fun PatroState.scrubTo(minute: Double) {
     dragShift(shift + minute.coerceIn(0.0, LAST_MINUTE) - this.minute)
 }
 

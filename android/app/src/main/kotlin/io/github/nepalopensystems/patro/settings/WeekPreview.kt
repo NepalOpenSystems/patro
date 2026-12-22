@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,7 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,17 +51,43 @@ import io.github.nepalopensystems.patro.calendar.PatroCalendar
 import io.github.nepalopensystems.patro.calendar.PatroDay
 import io.github.nepalopensystems.patro.calendar.Place
 import io.github.nepalopensystems.patro.calendar.local
+import io.github.nepalopensystems.patro.sky.SkyCrop
+import io.github.nepalopensystems.patro.sky.SkyPicture
 import io.github.nepalopensystems.patro.ui.BaseText
 import io.github.nepalopensystems.patro.ui.FoldEasing
 import io.github.nepalopensystems.patro.ui.Label
 import io.github.nepalopensystems.patro.ui.LocalColors
 import io.github.nepalopensystems.patro.ui.LocalFonts
-import io.github.nepalopensystems.patro.ui.Simrik
+import io.github.nepalopensystems.patro.ui.LocalTheme
 import kotlin.math.roundToInt
 
 private const val FOLD_MILLIS = 420
 private const val STAGGER_MILLIS = 28
 private val InkEasing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
+
+private val PreviewCrop = SkyCrop(0f, 226f, 390f, 98f)
+
+/** Darkens the sky behind the clocks. */
+private val PreviewShade = Brush.verticalGradient(
+    0f to Color(0x940A1024),
+    0.45f to Color(0x800A1024),
+    1f to Color(0x000A1024),
+)
+
+/** The sky over home right now, in the theme being worn. */
+@Composable
+internal fun HomeSky(
+    state: PatroState,
+    crop: SkyCrop,
+    modifier: Modifier = Modifier,
+    showMoon: Boolean = false,
+    minute: Double? = null,
+) {
+    val home = state.home
+    val now = remember(home, minute) { { minute ?: home.local(state.now).minute } }
+    val today = home.local(state.now).serial
+    SkyPicture(LocalTheme.current, home, today, crop, now, modifier, showMoon)
+}
 
 /** This week as the calendar will show it. What a toggle turns off folds away, one day after the other. */
 @Composable
@@ -73,8 +103,9 @@ internal fun WeekPreview(state: PatroState, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .bleed(11.dp)
-            .background(colors.bar, RoundedCornerShape(20.dp))
-            .padding(top = 8.dp, bottom = 6.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(colors.card)
+            .padding(bottom = 6.dp)
             .clearAndSetSemantics { }
             .graphicsLayer {
                 alpha = ink.value
@@ -82,8 +113,12 @@ internal fun WeekPreview(state: PatroState, modifier: Modifier = Modifier) {
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Clocks(state)
-        Row {
+        Box(Modifier.fillMaxWidth().height(92.dp), contentAlignment = Alignment.TopCenter) {
+            HomeSky(state, PreviewCrop, Modifier.fillMaxSize(), showMoon = true)
+            Spacer(Modifier.fillMaxWidth().height(56.dp).background(PreviewShade))
+            Clocks(state, Modifier.padding(top = 6.dp))
+        }
+        Row(Modifier.padding(top = 6.dp)) {
             week.forEachIndexed { index, day ->
                 PreviewDay(state, day, index, isToday = day.serial == state.todaySerial)
             }
@@ -106,24 +141,25 @@ private fun inkIn(key: Any): State<Float> {
 }
 
 @Composable
-private fun Clocks(state: PatroState) {
-    val second = fold(state.settings.showSecondClock, 0)
-    Row {
-        Clock(state, state.home, LocalColors.current.ink)
-        Box(Modifier.foldWidth(170.dp, second)) {
-            Clock(state, state.other, LocalColors.current.mute, Modifier.padding(start = 18.dp))
+private fun Clocks(state: PatroState, modifier: Modifier = Modifier) {
+    val other = state.other
+    val second = fold(state.settings.showSecondClock && other != null, 0)
+    Row(modifier) {
+        Clock(state, state.home)
+        if (other != null) {
+            Box(Modifier.foldWidth(170.dp, second)) { Clock(state, other, Modifier.padding(start = 18.dp)) }
         }
     }
 }
 
 @Composable
-private fun Clock(state: PatroState, place: Place, color: Color, modifier: Modifier = Modifier) {
+private fun Clock(state: PatroState, place: Place, modifier: Modifier = Modifier) {
     val time by remember(state, place) {
         derivedStateOf { Names.clock(place.local(state.now).minute, state.language) }
     }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Label(state.placeName(place), size = 14.sp, lineHeight = 22.sp, color = color)
-        Label(time, size = 14.sp, lineHeight = 22.sp, weight = FontWeight.Bold, color = color)
+        Label(state.placeName(place), size = 14.sp, lineHeight = 22.sp, color = Color.White)
+        Label(time, size = 14.sp, lineHeight = 22.sp, weight = FontWeight.Bold, color = Color.White)
     }
 }
 
@@ -152,7 +188,7 @@ private fun PreviewDay(state: PatroState, day: PatroDay, index: Int, isToday: Bo
     Box(
         Modifier
             .size(52.dp, 56.dp)
-            .then(if (isToday) Modifier.background(Simrik, RoundedCornerShape(17.dp)) else Modifier),
+            .then(if (isToday) Modifier.background(colors.button, RoundedCornerShape(17.dp)) else Modifier),
     ) {
         Column(
             Modifier.align(Alignment.Center),
@@ -257,12 +293,4 @@ private fun Modifier.foldHeight(full: Dp, fraction: State<Float>): Modifier = la
             translationY = (fraction.value - 1) * 6.dp.toPx()
         }
     }
-}
-
-/** Reaches [by] past the panel's padding on both sides. */
-private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
-    val extra = by.roundToPx()
-    val width = constraints.maxWidth + 2 * extra
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
 }
