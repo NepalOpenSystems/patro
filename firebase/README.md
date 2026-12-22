@@ -23,5 +23,8 @@ npx firebase login
 npx firebase deploy --only firestore,auth --project patro-7481f
 ```
 
+Google sign-in is on too, but not in `firebase.json`, because it needs a support address that is kept out of this
+repository. Publishing `auth` as above leaves it on.
+
 An app's settings for the project come from `npx firebase apps:sdkconfig`. The API key in them only names the project and
 is not a secret: the rules are what protect the data. A service account key is a secret, and never belongs here.
