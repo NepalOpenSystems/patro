@@ -8,10 +8,12 @@ final class PopoverPanel: NSPanel {
     /// Room around the popover for its shadow.
     private static let margin = NSEdgeInsets(top: 6, left: 48, bottom: 70, right: 48)
 
-    private let model: PopoverModel
+    let model: PopoverModel
     private let anchor = PanelAnchor()
     private var outsideClicks: Any?
     private var clock: Timer?
+    /// When it last closed because another window took over.
+    private var lostKeys = Date.distantPast
     private weak var button: NSStatusBarButton?
 
     init(model: PopoverModel) {
@@ -32,6 +34,8 @@ final class PopoverPanel: NSPanel {
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
         title = "Patro"
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appLeft), name: NSApplication.didResignActiveNotification, object: nil)
         let host = NSHostingView(rootView: PanelContent(model: model, anchor: anchor, margin: margin))
         host.sizingOptions = []
         host.safeAreaRegions = []
@@ -47,7 +51,19 @@ final class PopoverPanel: NSPanel {
         displayIfNeeded()
     }
 
-    func toggle(under button: NSStatusBarButton?) { model.isOpen ? dismiss() : open(under: button) }
+    func toggle(under button: NSStatusBarButton?) {
+        if model.isOpen { return dismiss() }
+        // The click on the menu bar already took the keyboard away, which closed it.
+        if Date.now.timeIntervalSince(lostKeys) < 0.3 { return }
+        open(under: button)
+    }
+
+    /// Whether the pointer is on the menu bar item. A click there is the item's own to answer.
+    private var isOnItem: Bool {
+        guard let button, let window = button.window else { return false }
+        return window.convertToScreen(button.convert(button.bounds, to: nil)).insetBy(dx: 0, dy: -4)
+            .contains(NSEvent.mouseLocation)
+    }
 
     func open(under button: NSStatusBarButton?) {
         guard let button, let window = button.window, let screen = window.screen ?? NSScreen.main, !model.isOpen
@@ -71,7 +87,10 @@ final class PopoverPanel: NSPanel {
         }
         outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
             [weak self] _ in
-            MainActor.assumeIsolated { self?.dismiss() }
+            MainActor.assumeIsolated {
+                guard let self, !self.isOnItem else { return }
+                self.dismiss()
+            }
         }
         let nextMinute = Date(timeIntervalSince1970: (Date.now.timeIntervalSince1970 / 60).rounded(.down) * 60 + 60)
         let clock = Timer(fire: nextMinute, interval: 60, repeats: true) { [weak self] _ in
@@ -99,7 +118,26 @@ final class PopoverPanel: NSPanel {
 
     override func resignKey() {
         super.resignKey()
+        // The next window gets the keys right after this one lost them.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !isKeyWindow, !(NSApp.keyWindow is SettingsWindow) else { return }
+            yield()
+        }
+    }
+
+    @objc private func appLeft() { if !isKeyWindow { yield() } }
+
+    private func yield() {
+        guard model.isOpen else { return }
+        if isOnItem { lostKeys = .now }
         dismiss()
+    }
+
+    /// Without the room for the shadow.
+    var popoverFrame: CGRect {
+        CGRect(
+            origin: CGPoint(x: frame.minX + Self.margin.left, y: frame.minY + Self.margin.bottom),
+            size: PopoverView.size)
     }
 
     override func cancelOperation(_ sender: Any?) {

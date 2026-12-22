@@ -89,8 +89,9 @@ struct AccountPage: View {
         switch screen {
         case .signUp:
             language(
-                "थिम, ठाउँ र सेटिङ तपाईंका सबै फोन र Mac मा पुग्छ। तपाईं कहाँ हुनुहुन्छ भन्ने कहिल्यै राखिँदैन।",
-                "Your themes, places and settings follow you to every phone and Mac. Where you are is never saved.")
+                "थिम, ठाउँ र सेटिङ तपाईंका सबै फोन र Mac मा पुग्छ। तपाईंको ठ्याक्कै स्थान कहिल्यै राखिँदैन।",
+                "Your themes, places and settings follow you to every phone and Mac. Your exact location is never saved."
+            )
         case .signIn:
             account.mustSignInAgain
                 ? language("मिलाइराख्न फेरि साइन इन गर्नुहोस्।", "Sign in again to keep your devices in sync.")

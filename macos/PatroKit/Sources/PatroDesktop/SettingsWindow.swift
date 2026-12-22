@@ -33,7 +33,17 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
         center()
     }
 
-    func show() {
+    /// The popover stays open, so that each choice shows in it at once. The window keeps out of its way.
+    func show(beside popover: CGRect? = nil) {
+        if let popover, let room = (screen ?? NSScreen.main)?.visibleFrame, frame.intersects(popover) || !isVisible {
+            let left = popover.minX - 14 - frame.width
+            let right = popover.maxX + 14
+            if left >= room.minX {
+                setFrameOrigin(CGPoint(x: left, y: popover.maxY - 14 - frame.height))
+            } else if right + frame.width <= room.maxX {
+                setFrameOrigin(CGPoint(x: right, y: popover.maxY - 14 - frame.height))
+            }
+        }
         title = model.preferences.language("पात्रो सेटिङ", "Patro Settings")
         model.refresh()
         NSApp.activate()

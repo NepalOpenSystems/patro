@@ -23,6 +23,32 @@ struct MergeTests {
         #expect(merged == ["font": .string("noto"), "look": .string("light")])
     }
 
+    @Test func listsKeepWhatEitherSideDid() {
+        #expect(Merge.list(["a", "b", "c"], ["a", "b"], ["a", "b", "d"]) == ["a", "b", "d", "c"])
+        #expect(Merge.list(["b"], ["a", "b"], ["a", "b", "c"]) == ["b", "c"])
+        #expect(Merge.list(["a", "b"], ["a", "b"], ["b", "a"]) == ["b", "a"])
+        #expect(Merge.list(["b", "a"], ["a", "b"], ["a", "b"]) == ["b", "a"])
+        #expect(Merge.list(["c"], nil, ["a"]) == ["a", "c"])
+        #expect(Merge.list(nil, nil, ["a"]) == ["a"])
+        #expect(Merge.list(nil, ["a"], ["a"]) == nil)
+        #expect(Merge.listChange(from: ["a"], to: ["a", "b"]) == .append(["b"]))
+        #expect(Merge.listChange(from: ["a", "b"], to: ["b"]) == .remove(["a"]))
+        #expect(Merge.listChange(from: ["a", "b"], to: ["b", "a"]) == nil)
+        #expect(Merge.listChange(from: nil, to: ["a"]) == nil)
+    }
+
+    @Test func theStreamIsCutByLettersAndNotBytes() {
+        var chunks = Chunks()
+        // Counted as JavaScript does: क is one, 😀 is two.
+        let found = Array("5\n[\"क\"]6\n[\"😀\"]2\n[]".utf8).compactMap { chunks.add($0) }
+        #expect(found.map { String(decoding: $0, as: UTF8.self) } == ["[\"क\"]", "[\"😀\"]", "[]"])
+    }
+
+    @Test func timesCompareWithAnyNumberOfDigits() {
+        #expect(ServerTime("2026-12-22T12:29:32.9Z") > ServerTime("2026-12-22T12:29:32.872Z"))
+        #expect(ServerTime("2026-12-22T12:29:33Z") > ServerTime("2026-12-22T12:29:32.872918Z"))
+    }
+
     @Test func onlyWhatChangedIsSent() {
         let changes = Merge.changes(
             from: ["look": .string("dark"), "font": .string("anek")], to: ["look": .string("dark")])

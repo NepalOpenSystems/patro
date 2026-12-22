@@ -56,5 +56,9 @@ public protocol Cloud: Sendable {
     /// Paths are below the person's own document. Nil when there is no such document.
     func read(_ path: String, _ session: Session) async throws(CloudError) -> Document?
     func list(_ path: String, _ session: Session) async throws(CloudError) -> [Document]
-    func commit(_ writes: [Write], _ session: Session) async throws(CloudError)
+    /// Says when the server took them.
+    @discardableResult func commit(_ writes: [Write], _ session: Session) async throws(CloudError) -> ServerTime?
+    /// What the account holds now, and again after every change, until it ends with an error. `last` is where an
+    /// earlier one stopped.
+    func listen(_ session: Session, from last: Snapshot?) -> AsyncThrowingStream<Snapshot, any Error>
 }

@@ -19,6 +19,8 @@ public struct SkyStyle: Sendable {
     public var isFlat = false
     /// Widgets: no town, for small sizes.
     public var isSmall = false
+    /// As high as the moon climbs. A view that writes over the sky lowers it.
+    public var moonTop = 127.0
     /// Widgets keep the moon clear of their text: it fades outside this left, top and right.
     public var moonZone: (left: Double, top: Double, right: Double)?
 
@@ -114,7 +116,7 @@ struct SkyDay {
         let gap = min(moon.elongation, 360 - moon.elongation)
         let base = scene.hasMountains ? 268.0 : 288.0
         let x = Self.x(sun.noon + moon.hourAngle * 4)
-        let y = up > 0 ? base - (base - 127) * pow(up, 0.7) : base - moon.altitude * 5
+        let y = up > 0 ? base - (base - style.moonTop) * pow(up, 0.7) : base - moon.altitude * 5
         var opacity = moon.lit < 0.012 || style.isCalm || !style.showsMoon ? 0 : max(night, gap > 50 ? 0.85 : 0)
         opacity *= Scenery.moonClearance(x: x, y: y, over: scene)
         if let zone = style.moonZone {

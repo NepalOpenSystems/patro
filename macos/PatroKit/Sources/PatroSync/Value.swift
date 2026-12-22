@@ -8,13 +8,16 @@ public indirect enum Value: Hashable, Sendable {
     case bool(Bool)
     case bytes(Data)
     case map([String: Value])
-    /// Read by nothing here, such as times and lists.
+    case list([Value])
+    /// Read by nothing here, such as times.
     case other
 
     public var string: String? { if case .string(let value) = self { value } else { nil } }
     public var bool: Bool? { if case .bool(let value) = self { value } else { nil } }
     public var bytes: Data? { if case .bytes(let value) = self { value } else { nil } }
     public var map: [String: Value]? { if case .map(let value) = self { value } else { nil } }
+    public var strings: [String]? { if case .list(let value) = self { value.compactMap(\.string) } else { nil } }
+    public static func strings(_ values: [String]) -> Value { .list(values.map(Value.string)) }
     public var number: Double? {
         switch self {
         case .int(let value): Double(value)
@@ -26,8 +29,9 @@ public indirect enum Value: Hashable, Sendable {
 
 extension Value: Codable {
     private enum Kind: String, CodingKey {
-        case stringValue, integerValue, doubleValue, booleanValue, bytesValue, mapValue
+        case stringValue, integerValue, doubleValue, booleanValue, bytesValue, mapValue, arrayValue
     }
+    private struct Items: Codable { var values: [Value]? }
     private struct Fields: Codable { var fields: [String: Value]? }
 
     public init(from decoder: any Decoder) throws {
@@ -41,6 +45,7 @@ extension Value: Codable {
             case .booleanValue: .bool(try box.decode(Bool.self, forKey: .booleanValue))
             case .bytesValue: .bytes(try box.decode(Data.self, forKey: .bytesValue))
             case .mapValue: .map(try box.decode(Fields.self, forKey: .mapValue).fields ?? [:])
+            case .arrayValue: .list(try box.decode(Items.self, forKey: .arrayValue).values ?? [])
             case nil: .other
             }
     }
@@ -54,6 +59,7 @@ extension Value: Codable {
         case .bool(let value): try box.encode(value, forKey: .booleanValue)
         case .bytes(let value): try box.encode(value, forKey: .bytesValue)
         case .map(let value): try box.encode(Fields(fields: value), forKey: .mapValue)
+        case .list(let value): try box.encode(Items(values: value), forKey: .arrayValue)
         case .other: break
         }
     }
@@ -62,6 +68,12 @@ extension Value: Codable {
 public struct Document: Sendable {
     public let id: String
     public let fields: [String: Value]
+}
+
+/// How a list changes, so that what two devices add at the same time both stays.
+public enum ListChange: Hashable, Sendable {
+    case append([String])
+    case remove([String])
 }
 
 /// One change. All changes sent together succeed or fail together.
@@ -76,6 +88,7 @@ public struct Write: Sendable {
     let mask: [String]?
     /// Fields that take the server's time.
     let stamps: [String]
+    var lists: [String: ListChange] = [:]
 
     private init(
         _ kind: Kind, _ path: String, _ fields: [String: Value] = [:], mask: [String]? = nil, stamps: [String] = []
@@ -96,8 +109,11 @@ public struct Write: Sendable {
     }
 
     /// Makes the document if it is missing.
-    public static func merge(_ path: String, _ changes: [String: Value?]) -> Write {
-        Write(.set, path, changes.compactMapValues { $0 }, mask: changes.keys.sorted(), stamps: ["updatedAt"])
+    public static func merge(_ path: String, _ changes: [String: Value?], lists: [String: ListChange] = [:]) -> Write {
+        var write = Write(
+            .set, path, changes.compactMapValues { $0 }, mask: changes.keys.sorted(), stamps: ["updatedAt"])
+        write.lists = lists
+        return write
     }
 
     /// Fails if the document is gone.
