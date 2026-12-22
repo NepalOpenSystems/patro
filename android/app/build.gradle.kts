@@ -7,6 +7,10 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
+// A release passes its version, such as 1.2.0, and the signing key. Without a key the release build is left unsigned.
+val patroVersion = providers.gradleProperty("patroVersion").getOrElse("0.1.0")
+val keystore = providers.environmentVariable("PATRO_KEYSTORE").orNull
+
 android {
     namespace = "io.github.nepalopensystems.patro"
     // 37.2 is the newest stable platform; Compose needs at least 37.1.
@@ -18,9 +22,21 @@ android {
         applicationId = "io.github.nepalopensystems.patro"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionName = patroVersion
+        // 1.2.3 is 10203, so a newer version always has a higher code.
+        versionCode = patroVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = providers.environmentVariable("PATRO_KEYSTORE_PASSWORD").get()
+                keyAlias = "patro"
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
@@ -30,6 +46,7 @@ android {
         }
         release {
             buildConfigField("String", "FIREBASE_EMULATORS", "\"\"")
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

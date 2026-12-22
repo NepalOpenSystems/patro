@@ -9,6 +9,7 @@ Patro is open source and native on every platform. One repository holds them all
 | [`android/`](android) | Android app, Kotlin and Jetpack Compose                      | In progress |
 | `ios/`                | iPhone and iPad app                                          | Planned     |
 | [`macos/`](macos)     | Mac menu bar app and widgets, Swift and SwiftUI              | In progress |
+| [`web/`](web)         | Web app for phones and desktops, TypeScript and Preact       | In progress |
 | `windows/`, `linux/`  | Tray and top bar apps                                        | Maybe later |
 | [`core/`](core)       | Calendar reference and the test vectors every app must match | Ready       |
 | [`fonts/`](fonts)     | The fonts every app ships, and their licences                |             |
@@ -39,6 +40,25 @@ swift test --package-path PatroKit                # check the calendar and the v
 
 Or open `macos/Patro.xcodeproj` and press Run. `PatroKit` holds the code: `PatroCalendar` is plain Swift for the
 calendar, `PatroUI` draws the sky and moon, `PatroDesktop` is the menu bar app and `PatroWidgetViews` the widgets.
+
+## Web
+
+You need Node 26. The app runs in current versions of Chrome, Edge, Firefox and Safari, and offline after the first visit.
+
+```bash
+cd web
+npm ci
+npm run dev            # open the address it prints
+npm test               # check the calendar against core/test-vectors
+npm run test:browser   # check the app itself, in Google Chrome
+```
+
+`src/calendar` is plain TypeScript for the calendar, sun and moon. The rest of `src` has one folder for each part of the
+screen. The sky is one WebGL shader.
+
+An account is optional and keeps the theme, places and settings the same on every device. Firebase loads only for people
+who have one. To try accounts without the real project, start the emulators in `firebase/` and run
+`VITE_FIREBASE_EMULATOR=1 npm run dev`.
 
 ## Checks
 

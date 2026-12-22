@@ -37,11 +37,12 @@ Each app's `moon.yml` lists its checks. They call the app's own tools, which you
 | ---------- | ----------------------------------------- | ----------------------------------------------- | ------------------------------- |
 | `android/` | ktlint, through Spotless                  | Android lint                                    | JUnit                           |
 | `macos/`   | swift-format                              | Swift warnings as errors                        | Swift Testing                   |
+| `web/`     | Biome                                     | Biome and TypeScript                            | Vitest                          |
 | `core/`    |                                           |                                                 | The vectors match the reference |
 | The rest   | dprint, for JSON, Markdown, TOML and YAML | actionlint and zizmor, for the GitHub workflows |                                 |
 
-To fix formatting: `./gradlew spotlessApply` in `android/`, `xcrun swift-format format -i -r .` in `macos/PatroKit`, and
-`dprint fmt` at the top. Warnings fail the build in Kotlin and in Swift.
+To fix formatting: `./gradlew spotlessApply` in `android/`, `xcrun swift-format format -i -r .` in `macos/PatroKit`,
+`npx biome check --write .` in `web/`, and `dprint fmt` at the top. Warnings fail the build in Kotlin and in Swift.
 
 `moon sync vcs-hooks` adds a Git hook that checks the formatting of what you are about to commit.
 
@@ -55,13 +56,45 @@ With a phone or emulator connected, from `android/`:
 ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest  # startup and frame times, on a real phone
 ```
 
-For the Mac app, to look at
-every view, set `PATRO_SNAPSHOTS` to a folder and run the tests: they write a picture of each.
+For the web app, `moon run web:test-browser` opens it in Google Chrome: every font, language and window size, both looks,
+accessibility and offline use. The tests of accounts need the emulators in `firebase/` and are skipped without them:
+start them with `npm run emulators`, then run `VITE_FIREBASE_EMULATOR=1 npx playwright test account` in `web/`.
+
+To try accounts in the Android app without the real server, start the same emulators and point a debug build at them, from
+`android/`:
+
+```bash
+adb reverse tcp:9099 tcp:9099 && adb reverse tcp:8080 tcp:8080
+./gradlew :app:installDebug -PfirebaseEmulators=127.0.0.1
+```
+
+For the Mac app, to look at every view, set `PATRO_SNAPSHOTS` to a folder and run the tests: they write a picture of each.
 
 ## The test vector rule
 
 Every app must give the same answers as `core/test-vectors`. If a calculation changes, change the reference in
 `core/reference`, generate the vectors again and commit both. Never edit a vector by hand to make a test pass.
+
+## Releasing
+
+Push a version tag from `main`. GitHub builds every app at that version and makes a draft release with the files, for you
+to look over and publish.
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The Android app needs the project's signing key, once. Phones only accept an update signed with the same key, so keep the
+file and its password somewhere safe, outside the repository. `keytool` asks you to choose the password:
+
+```bash
+keytool -genkeypair -keystore patro.jks -alias patro -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Patro"
+base64 -i patro.jks | gh secret set ANDROID_KEYSTORE --env release
+gh secret set ANDROID_KEYSTORE_PASSWORD --env release
+```
+
+The Mac app is not notarised, which needs a paid Apple Developer account. Until then macOS blocks it the first time:
+open it once, then choose Open Anyway in System Settings, Privacy & Security.
 
 ## Reporting a wrong date
 

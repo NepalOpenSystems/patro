@@ -1,0 +1,121 @@
+/* Made from the shared fonts by scripts/fonts.mjs. The browser fetches only the files that the page shows. */
+
+@font-face {
+  font-family: "Anek Devanagari";
+  src: url("../.fonts/anek-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+}
+
+@font-face {
+  font-family: "Anek Devanagari";
+  src: url("../.fonts/anek-devanagari.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+
+@font-face {
+  font-family: "Anek Narrow";
+  src: url("../.fonts/anek-narrow.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("../.fonts/mukta-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("../.fonts/mukta-400-devanagari.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("../.fonts/mukta-500-latin.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("../.fonts/mukta-500-devanagari.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("../.fonts/mukta-600-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("../.fonts/mukta-600-devanagari.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("../.fonts/mukta-700-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("../.fonts/mukta-700-devanagari.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("../.fonts/noto-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("../.fonts/noto-devanagari.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+200C-200D;
+}
+
+@font-face {
+  font-family: "Baloo 2";
+  src: url("../.fonts/baloo-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+}
+
+@font-face {
+  font-family: "Baloo 2";
+  src: url("../.fonts/baloo-devanagari.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+200C-200D;
+}

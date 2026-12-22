@@ -1,0 +1,35 @@
+{
+  "name": "patro-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "node scripts/fonts.mjs && vite",
+    "build": "node scripts/fonts.mjs && vite build",
+    "preview": "vite preview",
+    "format": "biome format .",
+    "lint": "biome lint --error-on-warnings . && tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@preact/signals": "2.12.0",
+    "firebase": "13.5.1",
+    "idb-keyval": "6.3.0",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
+    "subset-font": "2.10.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.3",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.2"
+  }
+}

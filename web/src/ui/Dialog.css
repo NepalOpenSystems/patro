@@ -1,0 +1,133 @@
+.dialog {
+  width: 100%;
+  max-width: 480px;
+  height: calc(100% - 36px);
+  max-height: none;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--bg);
+  color: var(--ink);
+  overscroll-behavior: contain;
+  transition:
+    translate 0.42s cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 0.25s,
+    overlay 0.42s allow-discrete,
+    display 0.42s allow-discrete;
+
+  &::backdrop {
+    background: #0a1024;
+    opacity: 0;
+    transition:
+      opacity 0.42s,
+      overlay 0.42s allow-discrete,
+      display 0.42s allow-discrete;
+  }
+
+  &:not([open]) {
+    translate: 0 100%;
+  }
+
+  &[open]::backdrop {
+    opacity: 0.5;
+  }
+
+  @starting-style {
+    &[open] {
+      translate: 0 100%;
+    }
+
+    &[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+@media (min-width: 640px) and (min-height: 541px) {
+  .dialog {
+    height: min(780px, 100% - 64px);
+    margin: auto;
+    border-radius: 28px;
+
+    &:not([open]) {
+      translate: 0 40px;
+      opacity: 0;
+    }
+
+    @starting-style {
+      &[open] {
+        translate: 0 40px;
+        opacity: 0;
+      }
+    }
+  }
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: 16px;
+
+  & > .screen-head {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    padding: 0 24px;
+  }
+}
+
+.dialog-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 24px 24px;
+}
+
+/* Settings is a page of grouped cards. */
+.dialog[data-name="settings"] {
+  background: var(--page);
+
+  & > .dialog-body > .screen-head .pill {
+    background: var(--card);
+  }
+
+  & .dialog-scroll {
+    padding: 0 13px 40px;
+  }
+}
+
+/* A page fills a phone and comes from the side. */
+.dialog[data-page="true"] {
+  height: 100%;
+  border-radius: 0;
+  overflow: hidden;
+
+  &:not([open]) {
+    translate: 100%;
+  }
+
+  @starting-style {
+    &[open] {
+      translate: 100%;
+    }
+  }
+}
+
+@media (min-width: 640px) and (min-height: 541px) {
+  .dialog[data-page="true"] {
+    height: min(844px, 100% - 48px);
+    border-radius: 28px;
+
+    &:not([open]) {
+      translate: 60px;
+    }
+
+    @starting-style {
+      &[open] {
+        translate: 60px;
+      }
+    }
+  }
+}

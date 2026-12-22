@@ -1,0 +1,103 @@
+.top-bar {
+  position: absolute;
+  inset: 6px 8px auto 14px;
+  display: flex;
+  align-items: center;
+
+  .app[data-wide="true"] & {
+    inset: 20px 20px auto 24px;
+  }
+}
+
+.chips {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chip {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: #0a143647;
+  text-align: left;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    scale 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  @media (width < 360px) {
+    padding: 0 9px;
+  }
+
+  &[aria-pressed="true"] {
+    background: #fffffff2;
+    color: #16213e;
+  }
+
+  & span {
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 20px;
+
+    @media (width < 360px) {
+      font-size: 0.8125rem;
+    }
+
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & strong {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 21px;
+    white-space: nowrap;
+  }
+}
+
+.chip-add {
+  align-items: center;
+  width: 48px;
+  padding: 0;
+}
+
+.language {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+/* Bright, so that they are seen on any sky. */
+.scene :focus-visible {
+  outline-color: #fff;
+}
+
+.other-clocks {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 32px;
+  font-size: 0.90625rem;
+  white-space: nowrap;
+  translate: -50%;
+  transition:
+    opacity 0.3s,
+    scale 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  &[data-shown="false"] {
+    opacity: 0;
+  }
+
+  & strong {
+    font-weight: 700;
+  }
+}
