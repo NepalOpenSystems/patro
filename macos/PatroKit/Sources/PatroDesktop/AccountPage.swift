@@ -18,6 +18,8 @@ struct AccountPage: View {
     @State private var news: String?
     @State private var isBusy = false
     @State private var willLose = false
+    /// Google's page is open in the browser.
+    @State private var google: GoogleSignIn?
     @FocusState private var focus: Field?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.typeface) private var typeface
@@ -50,7 +52,8 @@ struct AccountPage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     text(title, 27, .bold).accessibilityAddTraits(.isHeader)
                     text(detail, 16).foregroundStyle(palette.mute).padding(.top, 4)
-                    Group { if screen == .account { signedIn } else { form } }.padding(.top, 18)
+                    Group { if google != nil { waiting } else if screen == .account { signedIn } else { form } }
+                        .padding(.top, 18)
                 }
                 .padding(EdgeInsets(top: 8, leading: 26, bottom: 24, trailing: 26))
             }
@@ -60,6 +63,7 @@ struct AccountPage: View {
         .foregroundStyle(palette.ink)
         .background(palette.background)
         .disabled(isBusy)
+        .onDisappear { google?.cancel() }
         .onChange(of: account.isSignedIn) { _, isSignedIn in
             // Signed out by itself, such as when the account was deleted on another device.
             if !isSignedIn, screen == .account || screen == .delete { go(.signIn) }
@@ -90,7 +94,7 @@ struct AccountPage: View {
         case .signIn:
             account.mustSignInAgain
                 ? language("मिलाइराख्न फेरि साइन इन गर्नुहोस्।", "Sign in again to keep your devices in sync.")
-                : language("आफ्नो इमेल र पासवर्ड लेख्नुहोस्।", "Enter your email and password.")
+                : language("Google वा इमेलबाट साइन इन गर्नुहोस्।", "Use Google, or your email and password.")
         case .forgot:
             language("नयाँ पासवर्ड राख्ने लिङ्क इमेलमा पठाउँछौँ।", "We will email you a link to set a new one.")
         case .account: account.email ?? ""
@@ -105,12 +109,22 @@ struct AccountPage: View {
 
     private var form: some View {
         VStack(spacing: 10) {
+            if screen == .signUp || screen == .signIn {
+                googleButton(language("Google बाट जारी राख्नुहोस्", "Continue with Google"))
+                HStack(spacing: 12) {
+                    palette.line.frame(height: 1)
+                    Text(language("वा इमेलबाट", "or with email")).type(14.5).padding(.top, 2).fixedSize()
+                    palette.line.frame(height: 1)
+                }
+                .foregroundStyle(palette.mute)
+                .frame(height: 24)
+            }
             if screen != .delete {
                 field(language("इमेल", "Email")) { TextField("", text: $email, prompt: $0) }
                     .textContentType(.username)
                     .focused($focus, equals: .email)
             }
-            if screen != .forgot {
+            if screen != .forgot, !confirmsWithGoogle {
                 field(
                     screen == .signUp
                         ? language("पासवर्ड, कम्तीमा ८ अक्षर", "Password, at least 8 characters")
@@ -120,9 +134,13 @@ struct AccountPage: View {
                 .focused($focus, equals: .password)
             }
             message
-            button(action, palette.accent, .white, isMain: true) { submit() }
-                .disabled(!isFilled)
-                .opacity(isFilled ? 1 : 0.55)
+            if confirmsWithGoogle {
+                googleButton(language("Google बाट पुष्टि गरेर मेटाउनुहोस्", "Confirm with Google and delete"))
+            } else {
+                button(action, palette.accent, .white, isMain: true) { submit() }
+                    .disabled(!isFilled)
+                    .opacity(isFilled ? 1 : 0.55)
+            }
             switch screen {
             case .signUp:
                 link(language("खाता छ? साइन इन गर्नुहोस्", "Have an account? Sign in")) { go(.signIn) }
@@ -135,7 +153,62 @@ struct AccountPage: View {
             }
         }
         .onSubmit { if isFilled { submit() } }
-        .onAppear { focus = screen == .delete ? .password : .email }
+        .onAppear { focus = screen == .delete || !email.isEmpty ? .password : .email }
+    }
+
+    private var confirmsWithGoogle: Bool { screen == .delete && account.usesGoogle }
+
+    private var waiting: some View {
+        VStack(spacing: 10) {
+            text(language("ब्राउजरमा खुलेको Google को पानामा पूरा गर्नुहोस्।", "Finish on Google's page in your browser."), 16)
+            link(language("रद्द गर्नुहोस्", "Cancel")) { google?.cancel() }
+        }
+    }
+
+    private func googleButton(_ title: String) -> some View {
+        Button(action: useGoogle) {
+            HStack(spacing: 10) {
+                GoogleMark()
+                Text(title).type(17, .semibold).minimumScaleFactor(0.8).padding(.top, 4)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .foregroundStyle(Color(hex: 0x1F1F1F))
+            .background(.white, in: .rect(cornerRadius: 17))
+            .overlay { RoundedRectangle(cornerRadius: 17).strokeBorder(Color(hex: 0x747775), lineWidth: 1) }
+        }
+        .buttonStyle(PagePressStyle())
+    }
+
+    private func useGoogle() {
+        guard google == nil, !isBusy else { return }
+        let signIn = GoogleSignIn()
+        (google, problem, news) = (signIn, nil, nil)
+        let isDeleting = screen == .delete
+        Task {
+            var token: GoogleToken?
+            do throws(CloudError) {
+                token = try await signIn.token(language: language, email: isDeleting ? account.email : nil)
+            } catch { problem = explain(error) }
+            google = nil
+            guard let token else { return }
+            NSApp.activate()
+            work { () async throws(CloudError) in
+                if isDeleting {
+                    try await account.delete(google: token)
+                    return close()
+                }
+                do throws(CloudError) {
+                    try await account.signIn(google: token)
+                } catch .needsPassword(let address) {
+                    go(.signIn)
+                    email = address
+                    throw .needsPassword(email: address)
+                }
+                go(.account)
+            }
+        }
     }
 
     private func field(_ title: String, _ input: (Text) -> some View) -> some View {
@@ -251,7 +324,15 @@ struct AccountPage: View {
         switch error {
         case .wrongPassword: language("इमेल वा पासवर्ड मिलेन।", "The email or password is not right.")
         case .emailTaken:
-            language("यो इमेलको खाता पहिल्यै छ। साइन इन गर्नुहोस्।", "This email already has an account. Sign in instead.")
+            language(
+                "यो इमेलको खाता पहिल्यै छ। साइन इन गर्नुहोस्, वा Google चलाउनुहोस्।",
+                "This email already has an account. Sign in instead, or continue with Google.")
+        case .needsPassword:
+            language(
+                "यो इमेलको खाता पहिल्यै छ। Google जोड्न एक पटक त्यसको पासवर्ड लेख्नुहोस्।",
+                "This email already has an account. Enter its password once to connect Google.")
+        case .otherAccount:
+            language("यो अर्कै Google खाता हो।", "That is a different Google account.")
         case .badEmail: language("इमेल ठेगाना मिलेन।", "That email address is not right.")
         case .weakPassword: language("अझ बलियो पासवर्ड राख्नुहोस्।", "Choose a stronger password.")
         case .tooManyTries:

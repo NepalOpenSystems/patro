@@ -165,7 +165,7 @@ final class PageWindow: NSWindow, NSWindowDelegate {
         switch page {
         case .themes: 780
         case .devices, .openSource: 844
-        case .account: 560
+        case .account: 660
         }
     }
 

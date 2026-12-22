@@ -23,12 +23,17 @@ public final class Account {
     /// The session ended by itself, such as after a new password.
     private(set) var mustSignInAgain = false
 
+    /// How the person signed in, which is how they confirm a deletion.
+    private(set) var usesGoogle = false
+
     var isSignedIn: Bool { email != nil }
 
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let cloud: any Cloud
     @ObservationIgnored private let sessions: any SessionStore
     @ObservationIgnored private let defaults: UserDefaults
+    /// Waits for the password of the account it belongs to.
+    @ObservationIgnored private var unlinked: (email: String, token: GoogleToken)?
     @ObservationIgnored private var session: Session?
     @ObservationIgnored private var agreed: Agreed? {
         didSet { defaults.set(try? JSONEncoder().encode(agreed), forKey: "accountAgreed") }
@@ -53,6 +58,7 @@ public final class Account {
         agreed = store.data(forKey: "accountAgreed").flatMap { try? JSONDecoder().decode(Agreed.self, from: $0) }
         // Known without the keychain, so that Settings never shows the wrong card first.
         email = store.string(forKey: "accountEmail")
+        usesGoogle = store.bool(forKey: "accountGoogle")
         mustSignInAgain = store.bool(forKey: "accountEnded")
     }
 
@@ -92,20 +98,38 @@ public final class Account {
     }
 
     func signIn(email: String, password: String) async throws(CloudError) {
-        try await enter(cloud.signIn(email: email, password: password))
+        let session = try await cloud.signIn(email: email, password: password)
+        if let unlinked, unlinked.email.lowercased() == session.email.lowercased() {
+            // If this fails, the password still works.
+            _ = try? await cloud.signIn(google: unlinked.token, linking: session)
+        }
+        try await enter(session)
+    }
+
+    /// The first time, this makes the account.
+    func signIn(google token: GoogleToken) async throws(CloudError) {
+        do {
+            try await enter(cloud.signIn(google: token, linking: nil), usesGoogle: true)
+        } catch .needsPassword(let email) {
+            unlinked = (email, token)
+            throw .needsPassword(email: email)
+        }
     }
 
     func sendReset(email: String) async throws(CloudError) {
         try await cloud.sendReset(email: email, locale: preferences.language.rawValue)
     }
 
-    private func enter(_ session: Session) async throws(CloudError) {
+    private func enter(_ session: Session, usesGoogle: Bool = false) async throws(CloudError) {
         // Only here, just after signing in, may the account's document be made.
         if try await cloud.read("", session) == nil {
             try await cloud.commit([.create("", [:], stamps: ["createdAt"])], session)
         }
         if agreed?.uid != session.uid { agreed = Agreed(uid: session.uid) }
         themes.keep { $0.owner == nil || $0.owner == session.uid }
+        unlinked = nil
+        self.usesGoogle = usesGoogle
+        defaults.set(usesGoogle, forKey: "accountGoogle")
         remember(session)
         follow()
         await sync(reading: true)
@@ -150,8 +174,11 @@ public final class Account {
         session = nil
         email = nil
         isWaiting = false
+        usesGoogle = false
         mustSignInAgain = false
-        for key in ["accountEmail", "accountEnded", "accountDeleting"] { defaults.removeObject(forKey: key) }
+        for key in ["accountEmail", "accountEnded", "accountDeleting", "accountGoogle"] {
+            defaults.removeObject(forKey: key)
+        }
         store { $0.remove() }
     }
 
@@ -169,7 +196,18 @@ public final class Account {
     func delete(password: String) async throws(CloudError) {
         guard let email else { return }
         // The server only deletes an account just after signing in.
-        let fresh = try await cloud.signIn(email: email, password: password)
+        try await delete(cloud.signIn(email: email, password: password))
+    }
+
+    func delete(google token: GoogleToken) async throws(CloudError) {
+        // Asked before signing in, which would make an account for a new address.
+        guard let email, token.email?.lowercased() == email.lowercased() else { throw .otherAccount }
+        let fresh = try await cloud.signIn(google: token, linking: nil)
+        guard fresh.uid == agreed?.uid else { throw .otherAccount }
+        try await delete(fresh)
+    }
+
+    private func delete(_ fresh: Session) async throws(CloudError) {
         for task in [watch, next] { task?.cancel() }
         remember(fresh)
         defaults.set(true, forKey: "accountDeleting")

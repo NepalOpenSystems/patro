@@ -46,6 +46,35 @@ public struct Firebase: Cloud {
         try await enter("signInWithPassword", email, password)
     }
 
+    public func signIn(google: GoogleToken, linking session: Session?) async throws(CloudError) -> Session {
+        struct Body: Encodable {
+            let postBody: String
+            let idToken: String?
+            // Asked for, but unused without a web page.
+            var requestUri = "http://localhost"
+            var returnSecureToken = true
+        }
+        struct Answer: Decodable {
+            let localId: String?
+            let email: String?
+            let idToken: String?
+            let refreshToken: String?
+            let expiresIn: String?
+            let needConfirmation: Bool?
+        }
+        let body = Body(
+            postBody: Google.form(["id_token": google.text, "providerId": "google.com"]), idToken: session?.token)
+        let answer: Answer = try await account("signInWithIdp", body)
+        if answer.needConfirmation == true { throw .needsPassword(email: answer.email ?? google.email ?? "") }
+        guard let uid = answer.localId, let token = answer.idToken, let refresh = answer.refreshToken else {
+            throw .refused
+        }
+        var session = Session(uid: uid, email: answer.email ?? google.email ?? "", refresh: refresh)
+        session.token = token
+        session.expires = Self.expiry(answer.expiresIn ?? "")
+        return session
+    }
+
     private func enter(_ call: String, _ email: String, _ password: String) async throws(CloudError) -> Session {
         struct Body: Encodable {
             let email: String
@@ -210,7 +239,7 @@ public struct Firebase: Cloud {
         switch message.prefix(while: { $0.isUppercase || $0 == "_" }) {
         case "INVALID_LOGIN_CREDENTIALS", "INVALID_PASSWORD", "EMAIL_NOT_FOUND", "MISSING_PASSWORD":
             return .wrongPassword
-        case "EMAIL_EXISTS": return .emailTaken
+        case "EMAIL_EXISTS", "FEDERATED_USER_ID_ALREADY_LINKED": return .emailTaken
         case "INVALID_EMAIL", "MISSING_EMAIL": return .badEmail
         case "WEAK_PASSWORD", "PASSWORD_DOES_NOT_MEET_REQUIREMENTS": return .weakPassword
         case "TOO_MANY_ATTEMPTS_TRY_LATER", "RESET_PASSWORD_EXCEED_LIMIT": return .tooManyTries

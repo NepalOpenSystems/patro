@@ -32,6 +32,10 @@ public enum CloudError: Error, Hashable, Sendable {
 
     case wrongPassword
     case emailTaken
+    /// The address has an account with a password. Signing in with that links Google to it.
+    case needsPassword(email: String)
+    /// Another Google account than the one that is signed in.
+    case otherAccount
     case badEmail
     case weakPassword
     case tooManyTries
@@ -42,6 +46,8 @@ public enum CloudError: Error, Hashable, Sendable {
 public protocol Cloud: Sendable {
     func signUp(email: String, password: String) async throws(CloudError) -> Session
     func signIn(email: String, password: String) async throws(CloudError) -> Session
+    /// `linking` adds Google to the account that is signed in.
+    func signIn(google: GoogleToken, linking session: Session?) async throws(CloudError) -> Session
     func renew(_ session: Session) async throws(CloudError) -> Session
     func sendReset(email: String, locale: String) async throws(CloudError)
     func sendConfirmation(_ session: Session, locale: String) async throws(CloudError)

@@ -79,3 +79,21 @@ struct MergeTests {
         #expect(Firebase.problem(status, body) == problem)
     }
 }
+
+struct GoogleTests {
+    @Test func onlyItsOwnAnswerCounts() throws {
+        let google = Google()
+        #expect(google.verifier.count == 43 && google.verifier != Google().verifier)
+        func answer(_ query: String) throws -> URL {
+            try #require(URL(string: Google.scheme + ":/oauth2redirect?" + query))
+        }
+        #expect(try google.code(in: answer("state=\(google.state)&code=4%2Fabc")) == "4/abc")
+        #expect(try google.code(in: answer("state=\(google.state)&error=access_denied")) == nil)
+        #expect(throws: CloudError.refused) { try google.code(in: answer("state=other&code=4")) }
+        #expect(throws: CloudError.refused) { try google.code(in: answer("code=4")) }
+    }
+
+    @Test func theFormKeepsEveryCharacter() {
+        #expect(Google.form(["b": "a+b&c=d", "a": "x y"]) == "a=x%20y&b=a%2Bb%26c%3Dd")
+    }
+}

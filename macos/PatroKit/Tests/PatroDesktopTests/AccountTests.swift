@@ -14,6 +14,7 @@ private final class MemoryCloud: Cloud {
     struct State {
         var users: [String: (password: String, uid: String)] = [:]
         var documents: [String: [String: Value]] = [:]
+        var google: Set<String> = []
         var isDown = false
         var stopsAfterCommit = false
     }
@@ -34,6 +35,21 @@ private final class MemoryCloud: Cloud {
     func signIn(email: String, password: String) async throws(CloudError) -> Session {
         guard let user = state.withLock({ $0.users[email] }), user.password == password else { throw .wrongPassword }
         return try await renew(Session(uid: user.uid, email: email, refresh: "refresh"))
+    }
+
+    /// Like Firebase: an address with a confirmed Google account takes over, any other needs its password first.
+    func signIn(google: GoogleToken, linking session: Session?) async throws(CloudError) -> Session {
+        guard let email = google.email else { throw .refused }
+        if let session { return session }
+        if state.withLock({ $0.users[email] != nil && !$0.google.contains(email) }) {
+            throw .needsPassword(email: email)
+        }
+        state.withLock { state in
+            state.google.insert(email)
+            if state.users[email] == nil { state.users[email] = (UUID().uuidString, UUID().uuidString) }
+        }
+        let uid = state.withLock { $0.users[email]?.uid } ?? ""
+        return try await renew(Session(uid: uid, email: email, refresh: "refresh"))
     }
 
     func renew(_ session: Session) async throws(CloudError) -> Session {
@@ -103,9 +119,10 @@ private final class MemorySessions: SessionStore {
 
 /// An account that never reaches a server, for pictures.
 @MainActor
-func account(_ preferences: Preferences, isSignedIn: Bool) throws -> Account {
+func account(_ preferences: Preferences, isSignedIn: Bool, usesGoogle: Bool = false) throws -> Account {
     let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
     if isSignedIn { store.set("asmita@example.com", forKey: "accountEmail") }
+    if usesGoogle { store.set(true, forKey: "accountGoogle") }
     return Account(preferences: preferences, cloud: MemoryCloud(), sessions: MemorySessions(), store: store)
 }
 
@@ -262,6 +279,50 @@ struct AccountTests {
         #expect(other.isSignedIn)
     }
 
+    /// Unsigned, which only the emulator takes.
+    private func google(_ email: String) -> GoogleToken {
+        func part(_ json: String) -> String {
+            Data(json.utf8).base64EncodedString().replacing("+", with: "-").replacing("/", with: "_")
+                .replacing("=", with: "")
+        }
+        let claims =
+            #"{"iss":"https://accounts.google.com","sub":"\#(email)","email":"\#(email)","email_verified":true}"#
+        return GoogleToken([part(#"{"alg":"none","typ":"JWT"}"#), part(claims), "x"].joined(separator: "."))
+    }
+
+    @Test func googleMakesAnAccountAndConfirmsItsDeletion() async throws {
+        let (first, account) = try device()
+        first.look = .dark
+        try await account.signIn(google: google(email))
+        #expect(account.isSignedIn && account.usesGoogle && account.email == email && !account.hasUnsent)
+        let (second, other) = try device()
+        try await other.signIn(google: google(email))
+        #expect(second.look == .dark)
+        await #expect(throws: CloudError.emailTaken) {
+            try await other.signUp(email: email, password: password)
+        }
+
+        await #expect(throws: CloudError.otherAccount) {
+            try await account.delete(google: google("someone-else@example.com"))
+        }
+        #expect(account.isSignedIn)
+        try await account.delete(google: google(email))
+        #expect(!account.isSignedIn && !account.usesGoogle)
+    }
+
+    @Test func googleAsksForThePasswordOfAnOlderAccount() async throws {
+        guard Self.emulator == nil else { return }
+        let (_, account) = try device()
+        try await account.signUp(email: email, password: password)
+        let (_, other) = try device()
+        await #expect(throws: CloudError.needsPassword(email: email)) {
+            try await other.signIn(google: google(email))
+        }
+        #expect(!other.isSignedIn)
+        try await other.signIn(email: email, password: password)
+        #expect(other.isSignedIn && !other.usesGoogle)
+    }
+
     @Test func theSessionOutlivesARestart() async throws {
         let preferences = try preferences()
         let cloud: any Cloud =
@@ -321,9 +382,15 @@ struct AccountTests {
                 for screen in [AccountPage.Screen.signUp, .signIn, .forgot, .account, .delete] {
                     let account = try account(preferences, isSignedIn: screen == .account || screen == .delete)
                     let page = AccountPage(account: account, preferences: preferences, screen: screen)
-                        .environment(\.typeface, face).frame(height: 560)
+                        .environment(\.typeface, face).frame(height: 660)
                     try render(page, dark: dark, to: "account-\(screen)-\(language.rawValue)-\(face.rawValue)")
                 }
+                let google = AccountPage(
+                    account: try account(preferences, isSignedIn: true, usesGoogle: true), preferences: preferences,
+                    screen: .delete)
+                try render(
+                    google.environment(\.typeface, face).frame(height: 660), dark: dark,
+                    to: "account-google-\(language.rawValue)-\(face.rawValue)")
                 let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
                 store.set("shown", forKey: "accountInvitation")
                 let model = PopoverModel(preferences: preferences, invitation: Invitation(store: store))
