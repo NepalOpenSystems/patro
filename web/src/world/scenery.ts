@@ -1,0 +1,29 @@
+import type { Skyline } from "../calendar/places.ts";
+
+export const HILLS = "M0 46V41c26-7 48 2 74-1s44-7 70-1 46-6 74-2 40 5 62 0 40-4 62 1v8z";
+export const HIMALAYA =
+  "M0 46V36l16-7 14 6 20-15 13 9 11-5 19 14 24-6 18-12 9 6 22 10 25-9 20-15 12 8 7-4 18 16 26 3 24-14 18 12 26-5v18z";
+export const FAR_HILLS = "M0 46V38c40-8 70 0 110-4s70-5 120 0 80-3 112 1v11z";
+
+/** The two ends of one 390 wide skyline. */
+export const MARKS: Record<Skyline, string> = {
+  kathmandu:
+    "M20 324v-10h52v10zM27 314v-9h38v9zM18 306l12-9h32l12 9zM33 298v-8h26v8zM25 291l11-8h20l11 8zM38 284v-7h16v7z" +
+    "M31 278l9-7h12l9 7zM45 272v-11h2v11zM318 324v-7h58v7zM325 317c0-22 44-22 44 0zM339 301v-9h16v9z" +
+    "M340 292l7-22 7 22zM346 271v-9h2v9z",
+  sydney:
+    "M250 324C276 254 356 254 382 324h-7C351 264 281 264 257 324zM240 307h150v5H240zM246 294h9v32h-9z" +
+    "M377 294h9v32h-9zM8 324v-9h84v9zM14 316c1-16 9-27 22-33 3 13 1 25-6 33z" +
+    "M32 316c2-23 14-37 31-43 3 18 0 33-10 43zM56 316c2-17 10-27 23-32 3 13 1 24-6 32z",
+  gulf:
+    "M24 324v-30c18 3 27 14 29 30zM22 324v-52h2.5v52zM58 324v-22h12v22zM74 324v-34h9v34zM322 324v-14l4-4v-20l4-5v-19" +
+    "l3-5v-17l1.5-14 1.5 14v17l3 5v19l4 5v20l4 4v14zM356 324v-26h11v26zM371 324v-16h12v16zM304 324v-15h11v15z",
+  city:
+    "M8 324v-22h12v22zM23 324v-38h13v38zM39 324v-29l7-8 7 8v29zM56 324v-19h14v19zM73 324v-30h9v30zM312 324v-20h12v20z" +
+    "M327 324v-36h11v36zM341 324v-48h4v-8h2v8h4v48zM355 324v-31h12v31zM370 324v-18h13v18z",
+};
+
+export const CLOUD = "M-13 5a4 4 0 0 1 1-8 6.5 6.5 0 0 1 12-2 5 5 0 0 1 9 2 4 4 0 0 1 1 8z";
+export const SMALL_CLOUD = "M-9 4a3 3 0 0 1 1-6 5 5 0 0 1 9-1 3.6 3.6 0 0 1 6 1.5 3 3 0 0 1 1 5.5z";
+export const RAYS =
+  "M0-10.5V-13M0 10.5V13M10.5 0H13M-10.5 0H-13M7.4-7.4 9.2-9.2M-7.4 7.4-9.2 9.2M7.4 7.4 9.2 9.2M-7.4-7.4-9.2-9.2";

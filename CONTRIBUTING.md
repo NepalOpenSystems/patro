@@ -37,11 +37,12 @@ Each app's `moon.yml` lists its checks. They call the app's own tools, which you
 | ---------- | ----------------------------------------- | ----------------------------------------------- | ------------------------------- |
 | `android/` | ktlint, through Spotless                  | Android lint                                    | JUnit                           |
 | `macos/`   | swift-format                              | Swift warnings as errors                        | Swift Testing                   |
+| `web/`     | Biome                                     | Biome and TypeScript                            | Vitest                          |
 | `core/`    |                                           |                                                 | The vectors match the reference |
 | The rest   | dprint, for JSON, Markdown, TOML and YAML | actionlint and zizmor, for the GitHub workflows |                                 |
 
-To fix formatting: `./gradlew spotlessApply` in `android/`, `xcrun swift-format format -i -r .` in `macos/PatroKit`, and
-`dprint fmt` at the top. Warnings fail the build in Kotlin and in Swift.
+To fix formatting: `./gradlew spotlessApply` in `android/`, `xcrun swift-format format -i -r .` in `macos/PatroKit`,
+`npx biome check --write .` in `web/`, and `dprint fmt` at the top. Warnings fail the build in Kotlin and in Swift.
 
 `moon sync vcs-hooks` adds a Git hook that checks the formatting of what you are about to commit.
 
@@ -55,8 +56,10 @@ With a phone or emulator connected, from `android/`:
 ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest  # startup and frame times, on a real phone
 ```
 
-For the Mac app, to look at
-every view, set `PATRO_SNAPSHOTS` to a folder and run the tests: they write a picture of each.
+For the web app, `moon run web:test-browser` opens it in Google Chrome: every font, language and window size, both looks,
+accessibility and offline use.
+
+For the Mac app, to look at every view, set `PATRO_SNAPSHOTS` to a folder and run the tests: they write a picture of each.
 
 ## The test vector rule
 

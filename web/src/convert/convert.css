@@ -1,0 +1,203 @@
+.convert {
+  container-type: inline-size;
+}
+
+.convert-page {
+  padding: 18px clamp(12px, 9cqi - 11px, 24px) 16px;
+}
+
+.wheel-group {
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 10px 12px 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--bar);
+
+  & > p {
+    padding: 0 4px 4px;
+    color: var(--mute);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+}
+
+.wheels {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(52px, 22%, 82px) minmax(0, 1fr) clamp(80px, 30%, 112px);
+
+  /* The band behind the chosen row. */
+  &::before {
+    position: absolute;
+    inset: 44px 0 auto;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--thumb);
+    content: "";
+  }
+}
+
+.wheel {
+  position: relative;
+  /* How much the middle row is larger than the others: 27px typed numbers, 22px month names. */
+  --peak: 1.16;
+
+  &[data-typeable="true"] {
+    --peak: 1.42;
+  }
+
+  &:has(.wheel-scroll:focus-visible)::after {
+    position: absolute;
+    inset: 44px 0 auto;
+    height: 44px;
+    border: 2px solid light-dark(#2f7fd0, #8fc2ff);
+    border-radius: 12px;
+    content: "";
+    pointer-events: none;
+  }
+}
+
+.wheel-scroll {
+  height: 132px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+/* A row of room above and below, so the first and last values can reach the middle. */
+.wheel-list {
+  padding: 44px 0;
+}
+
+.wheel-item {
+  display: block;
+  width: 100%;
+  height: 44px;
+  scroll-snap-align: center;
+  color: var(--mute);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 44px;
+  text-align: center;
+  white-space: nowrap;
+
+  & span {
+    display: block;
+    opacity: 0.68;
+  }
+
+  &[data-current="true"] {
+    color: var(--ink);
+    font-weight: 700;
+
+    & span {
+      opacity: 1;
+      scale: var(--peak);
+    }
+  }
+}
+
+/* Where the browser can tie an animation to the scroll, rows grow and clear as they reach the middle. */
+@supports (animation-timeline: view()) {
+  .wheel-item span,
+  .wheel-item[data-current="true"] span {
+    opacity: 1;
+    scale: none;
+    animation: wheel-row linear both;
+    animation-timeline: view();
+  }
+}
+
+@keyframes wheel-row {
+  0%,
+  100% {
+    opacity: 0.36;
+    scale: 1;
+  }
+
+  25%,
+  75% {
+    opacity: 0.68;
+    scale: 1;
+  }
+
+  50% {
+    opacity: 1;
+    scale: var(--peak);
+  }
+}
+
+.wheel-input {
+  position: sticky;
+  top: 44px;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: -44px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  font-size: 1.6875rem;
+  font-weight: 700;
+  text-align: center;
+
+  &:focus,
+  &:focus-visible {
+    border-color: light-dark(#2f7fd0, #8fc2ff);
+    outline: none;
+  }
+}
+
+/* At rest the field shows the value in place of the row under it; rolling, the rows show through. */
+.wheel[data-typeable="true"]:not([data-moving]) .wheel-item[data-current="true"] {
+  visibility: hidden;
+}
+
+.wheel[data-moving] .wheel-input {
+  opacity: 0;
+}
+
+.convert-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 18px 4px 0;
+}
+
+.convert-week {
+  font-size: 1.4375rem;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.convert-distance {
+  color: var(--mute);
+}
+
+.convert-tithi {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.convert-see {
+  width: 100%;
+  height: 50px;
+  margin-top: 16px;
+  border-radius: 17px;
+  background: var(--simrik);
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}

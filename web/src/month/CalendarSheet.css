@@ -1,0 +1,416 @@
+.calendar {
+  --cell: 56px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 13px;
+
+  .app[data-wide="true"] & {
+    height: auto;
+    padding: 4px 20px 20px;
+
+    @media (min-height: 860px) {
+      --cell: 64px;
+    }
+  }
+}
+
+.calendar-top {
+  flex: none;
+  /* Every drag on it is ours: sideways turns the calendar, upright opens or folds it. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+
+  .app[data-wide="true"] & {
+    touch-action: pan-y;
+  }
+}
+
+.handle {
+  display: block;
+  width: 100%;
+  height: 26px;
+
+  &::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 3px;
+    background: var(--grab);
+  }
+
+  &:focus-visible {
+    outline-offset: -4px;
+    border-radius: 13px;
+  }
+}
+
+.month-head {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-left: 11px;
+
+  /* The English months go under the name when they do not fit beside it. */
+  & h2 {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+    min-width: 0;
+    padding-bottom: 3px;
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 25px;
+    white-space: nowrap;
+  }
+
+  & small {
+    color: var(--mute);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 19px;
+  }
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  height: 24px;
+  color: var(--mute);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 19px;
+  text-align: center;
+
+  & :last-child {
+    color: var(--red);
+  }
+}
+
+.weeks {
+  position: relative;
+  container-type: inline-size;
+  height: calc(var(--rows) * var(--cell));
+  outline: none;
+}
+
+.week {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  height: var(--cell);
+  transition:
+    translate var(--spring-time) var(--spring),
+    opacity 0.25s;
+
+  .weeks[data-open="true"] & {
+    translate: 0 calc(100% * var(--row));
+  }
+
+  &[inert] {
+    opacity: 0;
+    transition-duration: var(--spring-time), 0.15s;
+  }
+}
+
+/* The colour under the chosen day. */
+.day-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / 7);
+  height: var(--cell);
+  translate: calc(100% * var(--column)) calc(100% * var(--row));
+  transition: translate var(--spring-time) var(--spring);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: 16px;
+    background: var(--selected);
+    transition: background 0.3s;
+  }
+
+  &[data-today="true"]::before {
+    background: var(--simrik);
+  }
+}
+
+.day {
+  --main: var(--ink);
+  --second: var(--mute);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  border-radius: 17px;
+  color: var(--main);
+  touch-action: inherit;
+
+  &[data-off="true"] {
+    --main: var(--red);
+    --second: var(--red);
+  }
+
+  &[data-outside="true"] {
+    opacity: 0.38;
+  }
+
+  &[aria-current="date"] {
+    box-shadow: inset 0 0 0 2px var(--red);
+  }
+
+  &[aria-current="date"][aria-selected="true"] {
+    --main: #fff;
+    --second: #fff;
+    box-shadow: none;
+  }
+
+  &[data-holiday="true"]::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &:focus-visible {
+    z-index: 1;
+  }
+
+  @media (hover: hover) {
+    &:hover:not([aria-selected="true"]) {
+      background: color-mix(in srgb, var(--selected) 45%, transparent);
+    }
+  }
+}
+
+.day-dates {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 32px;
+  padding-top: 4px;
+}
+
+.day-big {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 28px;
+
+  .day-dates:last-child > & {
+    font-size: 1.5625rem;
+  }
+
+  @container (width < 330px) {
+    font-size: 1.1875rem;
+  }
+}
+
+.day-small {
+  color: var(--second);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 11px;
+  text-align: left;
+
+  @container (width < 330px) {
+    font-size: 0.6875rem;
+  }
+
+  & b {
+    display: block;
+    font-size: 0.65625rem;
+    font-weight: 700;
+  }
+}
+
+.day-tithi {
+  color: var(--second);
+  font-size: 0.71875rem;
+  line-height: 16px;
+  white-space: nowrap;
+
+  .week:lang(en) & {
+    font-family: var(--font-narrow);
+  }
+
+  @container (width < 330px) {
+    font-size: 0.65625rem;
+  }
+
+  @container (width >= 480px) {
+    .week:lang(en) & {
+      font-family: inherit;
+    }
+  }
+
+  &[data-key="true"] {
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .day[data-off="true"] &:not([data-key="true"]) {
+    color: var(--mute);
+  }
+
+  .day[aria-current="date"][aria-selected="true"] & {
+    color: #fff;
+  }
+}
+
+.below {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 11px 0;
+  overflow: hidden auto;
+  container-type: size;
+
+  .app[data-wide="true"] & {
+    overflow: visible;
+    container-type: normal;
+  }
+
+  & > section {
+    border-top: 1px solid var(--line);
+  }
+}
+
+.tithi {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 0 12px;
+
+  & h3 {
+    margin: 0;
+    font-size: 1.5625rem;
+    font-weight: 700;
+    line-height: 30px;
+  }
+
+  & small {
+    margin-left: 3px;
+    color: var(--mute);
+    font-size: 0.875rem;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  & p {
+    color: var(--mute);
+    font-size: 0.9375rem;
+  }
+
+  & .holiday-name {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.below .holiday-name {
+  color: var(--red);
+}
+
+.moon-orb {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  transition: scale 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+
+  & svg {
+    display: block;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      scale: 1.06;
+    }
+  }
+
+  &:active {
+    scale: 0.9;
+  }
+}
+
+.below > .upcoming {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border: 0;
+
+  /* It gives way whole, rather than being cut, when a small phone has no room for it. */
+  @container (height < 11.5rem) {
+    display: none;
+  }
+
+  & button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 64px;
+    color: var(--mute);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    text-align: left;
+  }
+
+  & strong {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .app[data-wide="true"] & {
+    padding-bottom: 12px;
+  }
+}
+
+.holidays {
+  padding-top: 11px;
+
+  & h3 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  & button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    color: var(--mute);
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  & strong {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  & .holiday-days {
+    grid-area: 1 / 2 / 3 / 3;
+    font-size: 0.9375rem;
+  }
+}

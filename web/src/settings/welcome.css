@@ -1,0 +1,166 @@
+/* Asked in both languages at once, always in Anek. */
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  overflow: auto;
+  padding: 12px;
+  font-family: "Anek Devanagari", "Mukta", sans-serif;
+
+  &::before {
+    position: fixed;
+    inset: 0;
+    background: rgb(10 16 36 / 62%);
+    content: "";
+    transition: opacity 0.35s ease;
+  }
+}
+
+.welcome-card {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 366px;
+  margin: auto auto 0;
+  padding: 26px 18px 18px;
+  border: 0;
+  border-radius: 32px;
+  background: var(--bg);
+  color: var(--ink);
+  text-align: center;
+  transition:
+    translate 0.42s cubic-bezier(0.5, 0, 0.8, 0.4),
+    opacity 0.3s;
+  animation: welcome-in 0.6s 0.35s cubic-bezier(0.2, 1.2, 0.3, 1) backwards;
+
+  /* It has the focus only so that screen readers start here. */
+  &:focus-visible {
+    outline: none;
+  }
+
+  & h2 {
+    margin-bottom: 8px;
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 34px;
+  }
+}
+
+@keyframes welcome-in {
+  from {
+    translate: 0 60px;
+    scale: 0.96;
+    opacity: 0;
+  }
+}
+
+/* Each line of each language stands by itself. */
+.welcome-line {
+  display: block;
+}
+
+.welcome-choice {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 4vw, 16px);
+  min-height: 100px;
+  padding: 8px 14px;
+  border-radius: 24px;
+  background: var(--bar);
+  box-shadow: inset 0 0 0 3px transparent;
+  text-align: left;
+  transition:
+    box-shadow 0.2s,
+    scale 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 3px var(--simrik);
+  }
+}
+
+.welcome-date {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: var(--simrik);
+  color: #fff;
+
+  & b {
+    font-size: 2.375rem;
+    font-weight: 600;
+    line-height: 44px;
+  }
+
+  & span {
+    font-size: 1.0625rem;
+    font-weight: 500;
+  }
+}
+
+.welcome-words {
+  flex: 1;
+  min-width: 0;
+
+  & b {
+    display: block;
+    font-size: 1.75rem;
+    line-height: 34px;
+  }
+
+  & span {
+    display: block;
+    color: var(--mute);
+    line-height: 21px;
+  }
+}
+
+.welcome-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--mute);
+}
+
+.welcome-choice[aria-pressed="true"] .welcome-mark {
+  background: var(--simrik);
+  color: #fff;
+}
+
+.welcome-later {
+  margin-top: 4px;
+  color: var(--mute);
+  font-size: 0.9375rem;
+  line-height: 21px;
+}
+
+.welcome[data-leaving="true"] {
+  &::before {
+    opacity: 0;
+  }
+
+  & .welcome-card {
+    translate: 0 520px;
+  }
+}
+
+/* A card in the middle, like the other dialogs. */
+@media (min-width: 640px) and (min-height: 541px) {
+  .welcome-card {
+    margin: auto;
+  }
+
+  .welcome[data-leaving="true"] .welcome-card {
+    translate: 0 40px;
+    opacity: 0;
+  }
+}

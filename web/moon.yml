@@ -1,0 +1,53 @@
+$schema: https://moonrepo.dev/schemas/project.json
+
+dependsOn: [core]
+
+taskOptions:
+  outputStyle: buffer-only-failure
+
+fileGroups:
+  web:
+    - "**/*"
+    - "!node_modules/**"
+    - "!dist/**"
+    - "!.fonts/**"
+    - "!test-results/**"
+    - "!playwright-report/**"
+    - /core/test-vectors/**/*
+    - /fonts/**/*
+    - /.prototools
+    - /.github/workflows/checks.yml
+
+tasks:
+  install:
+    command: npm ci --no-audit --no-fund
+    toolchains: system
+    inputs: [package.json, package-lock.json, .npmrc, /.prototools]
+    outputs: [node_modules/.package-lock.json]
+  format:
+    command: npm run format
+    toolchains: system
+    deps: [install]
+    inputs: ["@group(web)"]
+  lint:
+    command: npm run lint
+    toolchains: system
+    deps: [install]
+    inputs: ["@group(web)"]
+  test:
+    command: npm test
+    toolchains: system
+    deps: [install]
+    inputs: ["@group(web)"]
+  build:
+    command: npm run build
+    toolchains: system
+    deps: [install]
+    inputs: ["@group(web)"]
+    outputs: [dist]
+  # Needs Google Chrome. Slow, so it has its own name.
+  test-browser:
+    command: npm run test:browser
+    toolchains: system
+    deps: [install]
+    inputs: ["@group(web)"]
