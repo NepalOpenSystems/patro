@@ -1,0 +1,73 @@
+.app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  --sheet-top: var(--sheet-today);
+
+  &[data-screen="month"] {
+    --sheet-top: var(--sheet-month);
+  }
+
+  &:is([data-screen="world"], [data-screen="convert"]) {
+    --sheet-top: var(--sheet-full);
+  }
+}
+
+/* The sky and what is written on it. It runs on a little under the sheet's round corners. */
+.scene {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--sheet-today) + 22px);
+  overflow: hidden;
+  background: #1762b0;
+  color: #fff;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--bg);
+  translate: 0 var(--sheet-top);
+  transition: translate var(--spring-time) var(--spring);
+}
+
+/* Scrolls by itself, in the room between the sheet's top edge and the bottom bar. */
+.sheet-content {
+  height: calc(100dvh - var(--bar-height) - var(--sheet-top));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+
+  & > * {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+}
+
+.app[data-wide="true"] {
+  & .scene {
+    right: var(--panel);
+    height: 100%;
+    overflow: visible;
+  }
+
+  & .sheet {
+    display: flex;
+    flex-direction: column;
+    left: auto;
+    width: var(--panel);
+    border-radius: 28px 0 0 28px;
+    translate: none;
+    transition: none;
+  }
+
+  & .sheet-content {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--grab) transparent;
+  }
+}

@@ -1,0 +1,433 @@
+.world {
+  padding: 0 24px;
+}
+
+.world-head {
+  padding-top: 18px;
+  background: var(--bg);
+}
+
+.world-places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ew-resize;
+
+  & button {
+    touch-action: pan-y;
+  }
+}
+
+.world-place {
+  padding: 5px 0 7px;
+}
+
+/* A long name and a long date share the line; where they cannot, the clock drops under the name. */
+.world-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+
+  & small {
+    display: block;
+    color: var(--mute);
+    font-size: 0.90625rem;
+    line-height: 19px;
+  }
+}
+
+.world-name {
+  flex: 1 1 0;
+  min-width: min-content;
+  min-height: 44px;
+  text-align: left;
+  scroll-margin: 80px 0 100px;
+
+  & span {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 24px;
+  }
+}
+
+.world-clock {
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+
+  & p {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 4px;
+    line-height: 32px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & p span {
+    font-size: 2rem;
+    font-weight: 600;
+  }
+
+  & p small {
+    font-size: 0.9375rem;
+  }
+}
+
+/* As wide as the row, in the shape the sky is drawn in. */
+.world-strip {
+  position: relative;
+  aspect-ratio: var(--strip) / 62;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 16px;
+  container-type: inline-size;
+  scroll-margin: 140px 0 110px;
+}
+
+.strip-art {
+  & svg {
+    display: block;
+    fill: none;
+  }
+
+  & .stars {
+    stroke: #fff;
+    stroke-linecap: round;
+  }
+
+  & .land {
+    fill: currentColor;
+
+    & svg,
+    & path,
+    & rect {
+      fill: inherit;
+    }
+  }
+
+  & .layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* These move on every frame of a drag, so each is its own compositor layer. */
+  & .slide,
+  & .ghost,
+  & .ghost > .layer,
+  & .sun {
+    will-change: transform;
+  }
+
+  & .slide {
+    left: -50%;
+    width: 200%;
+  }
+
+  & .slide > svg {
+    position: absolute;
+    overflow: visible;
+  }
+
+  & .slide > .full,
+  & .slide > .stars {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* A light haze over one day of sky, which repeats on both sides. */
+  & .sky {
+    background:
+      linear-gradient(rgb(255 255 255 / 0) 20%, rgb(255 255 255 / 0.2) 74%),
+      var(--day) 50% 0 / 50% 100%;
+  }
+
+  & .stars-0 {
+    stroke-width: 1.5;
+  }
+
+  & .stars-1 {
+    stroke-width: 2.1;
+  }
+
+  & .stars-2 {
+    stroke-width: 1.2;
+  }
+
+  & .arc {
+    stroke: #fff;
+    stroke-opacity: 0.75;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 0.1 6;
+  }
+
+  & .arrow {
+    stroke: #fff;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  & .ghost {
+    opacity: 0;
+
+    & path {
+      stroke: #fff;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-dasharray: 1 5;
+    }
+  }
+
+  &[data-slid] .ghost {
+    opacity: 1;
+    transition: opacity 0.3s;
+  }
+
+  & .ghost-sun {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4.3cqw;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 1.6px dashed #fff;
+    border-radius: 50%;
+    background: rgb(27 44 94 / 0.5);
+  }
+
+  & .ghost-text {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    /* Beside the line, but never past the strip's edge, however wide the words are. --x is where the line is. */
+    translate: min(1.5cqw, 100cqw - var(--x, 50cqw) - 100% - 2px);
+    color: #fff;
+    font-size: max(11px, 3.66cqw);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  & .ghost[data-before] .ghost-text {
+    translate: max(-100% - 1.5cqw, 2px - var(--x, 50cqw));
+  }
+
+  & .middle {
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 0.73%;
+    translate: -50%;
+    background: #fff;
+  }
+
+  & .sun > svg {
+    position: absolute;
+    overflow: visible;
+  }
+
+  & .rays {
+    stroke: #ffd75a;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  &[data-up] .set-sun,
+  &:not([data-up]) :is(.puff, .rays, .disc) {
+    display: none;
+  }
+}
+
+/* The quiet loops of the sky. With less motion they stand still. */
+@media (prefers-reduced-motion: no-preference) {
+  .strip-art {
+    & .stars {
+      animation: twinkle 4.5s ease-in-out infinite;
+    }
+
+    & .stars-1 {
+      animation-duration: 6.5s;
+      animation-delay: -2s;
+    }
+
+    & .stars-2 {
+      animation-duration: 8s;
+      animation-delay: -5s;
+    }
+
+    & .cloud {
+      animation: sway 14s ease-in-out infinite alternate;
+    }
+
+    & .cloud-small {
+      animation-name: sway-small;
+      animation-duration: 19s;
+    }
+
+    & .arrow-rise {
+      animation: sunrise 3.6s linear infinite;
+    }
+
+    & .arrow-set {
+      animation: sunset 3.6s linear infinite;
+    }
+
+    & .puff {
+      animation: puff 6s ease-in-out infinite;
+    }
+
+    & .rays {
+      animation: turn 60s linear infinite;
+    }
+
+    & .moon {
+      animation: bob 7s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: translateX(-16.7%);
+  }
+
+  to {
+    transform: translateX(20%);
+  }
+}
+
+@keyframes sway-small {
+  from {
+    transform: translateX(25%);
+  }
+
+  to {
+    transform: translateX(-20.8%);
+  }
+}
+
+@keyframes sunrise {
+  0% {
+    transform: translateY(25%);
+    opacity: 0;
+  }
+
+  35%,
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(-25%);
+    opacity: 0;
+  }
+}
+
+@keyframes sunset {
+  0% {
+    transform: translateY(-25%);
+    opacity: 0;
+  }
+
+  35%,
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(25%);
+    opacity: 0;
+  }
+}
+
+@keyframes puff {
+  50% {
+    transform: scale(1.16);
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-5.4%);
+  }
+}
+
+.world-foot {
+  padding: 4px 0 6px;
+  background: var(--bg);
+
+  & p {
+    margin-top: 8px;
+    color: var(--mute);
+    font-size: 0.90625rem;
+    text-align: center;
+  }
+}
+
+.world-buttons {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  gap: 8px;
+
+  & button {
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    border-radius: 16px;
+    background: var(--bar);
+  }
+
+  & .world-now {
+    padding: 0 6px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.2;
+    transition:
+      background 0.25s,
+      color 0.25s,
+      scale 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  & .world-now.shifted {
+    background: var(--simrik);
+    color: #fff;
+  }
+}
+
+/* The name of the screen and the time buttons stay while the places scroll, where the window is tall enough. */
+@media (min-height: 500px) {
+  .world-head,
+  .world-foot {
+    position: sticky;
+    z-index: 1;
+  }
+
+  .world-head {
+    top: 0;
+  }
+
+  .world-foot {
+    bottom: 0;
+  }
+}
