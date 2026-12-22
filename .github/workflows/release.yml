@@ -18,7 +18,7 @@ env:
   TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.1' }}
 
 # To add an app, add a job that uploads its files as release-<app>, and list it under the needs of publish.
-# Nothing here uses a cache, so that no other run can change what people download.
+# Nothing here uses a cache (--force skips moon's), so that no other run can change what people download.
 jobs:
   android:
     name: Android app
@@ -29,6 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # moon compares a pull request with main.
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc # v0.6.5
         with:
@@ -41,7 +44,7 @@ jobs:
           echo "PATRO_KEYSTORE=$RUNNER_TEMP/patro.jks" >> "$GITHUB_ENV"
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-      - run: moon run android:build -- "-PpatroVersion=${TAG#v}"
+      - run: moon run --force android:build -- "-PpatroVersion=${TAG#v}"
         env:
           PATRO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - run: mv android/app/build/outputs/apk/release/app-release*.apk "Patro-${TAG#v}-android.apk"
@@ -63,13 +66,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # moon compares a pull request with main.
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc # v0.6.5
         with:
           auto-install: true
           cache: false
       # Built for Apple silicon and Intel.
-      - run: moon run macos:build -- -destination generic/platform=macOS "MARKETING_VERSION=${TAG#v}"
+      - run: moon run --force macos:build -- -destination generic/platform=macOS "MARKETING_VERSION=${TAG#v}"
       - run: |
           codesign --verify --deep --strict Patro.app
           ditto -c -k --keepParent Patro.app "$GITHUB_WORKSPACE/Patro-${TAG#v}-mac.zip"
