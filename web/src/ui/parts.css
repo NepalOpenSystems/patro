@@ -1,0 +1,49 @@
+.moon-icon {
+  flex: none;
+
+  & .moon-off {
+    fill: var(--moon-off);
+  }
+
+  & .moon-on {
+    fill: var(--moon-on);
+  }
+
+  & .moon-rim {
+    fill: none;
+    stroke: var(--moon-rim);
+  }
+}
+
+.segments {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--bar);
+
+  & button {
+    position: relative;
+    border-radius: 12px;
+    font-size: 0.96875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.segments-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--count));
+  border-radius: 12px;
+  background: var(--thumb);
+  translate: calc(100% * var(--index));
+  transition: translate var(--spring-time) var(--spring);
+}

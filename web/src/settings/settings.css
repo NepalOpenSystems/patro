@@ -1,0 +1,436 @@
+/* Settings and Places, inside ui/Dialog. */
+
+.preview {
+  container-type: inline-size;
+  margin: 10px -11px 0;
+  padding: 8px 0 6px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--bar);
+}
+
+/* Two equal halves, so that one clock alone can slide to the middle. */
+.preview-clocks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  font-size: 0.875rem;
+  line-height: 22px;
+  white-space: nowrap;
+
+  & > span {
+    transition:
+      translate 0.42s cubic-bezier(0.3, 0.8, 0.3, 1),
+      opacity 0.3s;
+  }
+
+  & > :first-child {
+    justify-self: end;
+  }
+
+  & > :last-child {
+    justify-self: start;
+    color: var(--mute);
+  }
+}
+
+.preview[data-clock="false"] .preview-clocks {
+  & > :first-child {
+    translate: calc(50% + 9px);
+  }
+
+  & > :last-child {
+    opacity: 0;
+    translate: 24px;
+  }
+}
+
+.preview-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 52px));
+  justify-content: center;
+}
+
+.preview-day {
+  --plain: var(--ink);
+  --side: var(--mute);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  border-radius: 17px;
+  color: var(--plain);
+  white-space: nowrap;
+
+  & * {
+    transition:
+      translate 0.42s cubic-bezier(0.3, 0.8, 0.3, 1),
+      scale 0.42s cubic-bezier(0.3, 0.8, 0.3, 1),
+      opacity 0.3s;
+    transition-delay: calc(var(--i) * 28ms);
+  }
+
+  &[data-saturday="true"] {
+    --plain: var(--red);
+    --side: var(--red);
+  }
+
+  &[data-today="true"] {
+    --plain: #fff;
+    --side: #fff;
+    background: var(--simrik);
+  }
+}
+
+.preview[data-holidays="true"] .preview-day[data-holiday="true"]:not([data-today="true"]) {
+  --plain: var(--red);
+  --side: var(--red);
+}
+
+.preview-date {
+  display: flex;
+  align-items: center;
+  height: 32px;
+}
+
+.preview-number {
+  font-size: min(1.375rem, 6.2cqi);
+  font-weight: 600;
+}
+
+.preview-second {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 1.25em;
+  margin-left: 3px;
+  color: var(--side);
+  font-size: min(0.8125rem, 3.5cqi);
+  font-weight: 500;
+  line-height: 1;
+
+  & b {
+    font-size: 0.8em;
+  }
+}
+
+.preview-tithi {
+  color: var(--mute);
+  font-family: var(--font-narrow), var(--font);
+  font-size: min(0.71875rem, 3cqi);
+  line-height: 16px;
+
+  &[data-key="true"] {
+    color: var(--gold);
+    font-weight: 700;
+  }
+}
+
+.preview-day[data-today="true"] .preview-tithi {
+  color: #fff;
+}
+
+.preview-dot {
+  position: absolute;
+  top: 2px;
+  left: calc(50% - 3px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.preview[data-holidays="false"] .preview-dot {
+  scale: 0;
+}
+
+.preview[data-second="false"] {
+  & .preview-number {
+    translate: calc(0.625em * 0.6 + 1.5px);
+  }
+
+  & .preview-second {
+    opacity: 0;
+  }
+}
+
+/* Without a tithi below, the date drops to the middle and grows. */
+.preview[data-tithi="false"] {
+  & .preview-date {
+    translate: 0 8px;
+  }
+
+  & .preview-number {
+    scale: 1.14;
+  }
+
+  & .preview-tithi {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+.setting-switches {
+  margin-top: 4px;
+}
+
+.setting-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  cursor: pointer;
+
+  /* The real switch takes the presses and the focus; the drawing beside it is only its look. */
+  & input {
+    position: absolute;
+    right: 0;
+    width: 52px;
+    height: 44px;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.setting-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-title {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.setting-detail {
+  display: block;
+  color: var(--mute);
+  font-size: 0.875rem;
+  line-height: 18px;
+}
+
+.switch {
+  flex: none;
+  width: 52px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 16px;
+  background: var(--switch-off);
+  pointer-events: none;
+  transition: background 0.25s;
+
+  &::before {
+    display: block;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgb(10 16 36 / 30%);
+    content: "";
+    transition: translate var(--spring-time) var(--spring);
+  }
+}
+
+input:checked + .switch {
+  background: var(--switch-on);
+
+  &::before {
+    translate: 20px;
+  }
+}
+
+input:focus-visible + .switch {
+  outline: 2px solid light-dark(#2f7fd0, #8fc2ff);
+  outline-offset: 2px;
+}
+
+.font-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  container-type: inline-size;
+}
+
+.font-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 70px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--bar);
+  box-shadow: inset 0 0 0 2px transparent;
+  white-space: nowrap;
+  transition:
+    box-shadow 0.25s,
+    scale 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--red);
+  }
+}
+
+.font-sample {
+  font-size: min(1.5625rem, 8cqi);
+  font-weight: 600;
+  line-height: 34px;
+
+  & small {
+    font-size: 0.64em;
+    font-weight: 500;
+  }
+}
+
+.font-name {
+  color: var(--mute);
+  font-size: min(0.8125rem, 4cqi);
+  line-height: 18px;
+}
+
+.setting-choices {
+  margin-top: 8px;
+
+  & button.setting-row {
+    border-bottom: 0;
+  }
+}
+
+/* The choices drop under their title when both do not fit on a line. */
+.segment-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 4px 0;
+
+  & .segments {
+    flex: 0 1 var(--width);
+    min-width: min(var(--width), 100%);
+    margin-left: auto;
+
+    & button {
+      min-width: 0;
+      line-height: 1.1;
+      white-space: normal;
+    }
+  }
+}
+
+.place-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 0 0;
+  background: var(--bg);
+
+  & input {
+    width: 100%;
+    height: 48px;
+    padding: 0 16px;
+    border-radius: 16px;
+    background: var(--bar);
+    font-size: 1.0625rem;
+
+    &::placeholder {
+      color: var(--mute);
+      opacity: 1;
+    }
+  }
+}
+
+.place-none:not(:empty) {
+  padding-top: 24px;
+  color: var(--mute);
+  text-align: center;
+}
+
+.place-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+
+  &:has(:disabled) {
+    cursor: default;
+  }
+
+  & input {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--grab);
+    border-radius: 50%;
+    appearance: none;
+    cursor: inherit;
+    transition:
+      background 0.2s,
+      border-color 0.2s;
+
+    /* The tick: the two lower sides of a box, turned. */
+    &::before {
+      width: 6px;
+      height: 12px;
+      border: solid #fff;
+      border-width: 0 2.6px 2.6px 0;
+      translate: 0 -1px;
+      rotate: 45deg;
+      opacity: 0;
+      content: "";
+      transition: opacity 0.2s;
+    }
+
+    &:checked {
+      border-color: var(--simrik);
+      background: var(--simrik);
+
+      &::before {
+        opacity: 1;
+      }
+    }
+
+    &:disabled:checked {
+      border-color: var(--switch-off);
+      background: var(--switch-off);
+    }
+  }
+}
+
+.place-name {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.place-country {
+  display: block;
+  color: var(--mute);
+  font-size: 0.90625rem;
+  line-height: 19px;
+}
+
+.place-time {
+  color: var(--mute);
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
