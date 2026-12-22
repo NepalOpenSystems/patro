@@ -131,6 +131,18 @@ class PatroStateTest {
     }
 
     @Test
+    fun `the second clock picked on another device is followed until its place is removed`() {
+        state.receive(Settings(places = listOf("ktm", "syd"), otherPlace = "lon"))
+        assertEquals("lon", state.other?.id)
+        assertEquals(listOf("ktm", "syd", "lon"), state.places.map { it.id })
+
+        state.togglePlace(checkNotNull(state.other))
+        assertEquals(Places.Sydney, state.other)
+        assertEquals(null, saved.last().otherPlace)
+        assertEquals(listOf("ktm", "syd"), saved.last().places)
+    }
+
+    @Test
     fun `where the phone is stays a guess until it is added`() {
         val abroad = PatroState(Settings(), Places.Sydney, now, CoroutineScope(Dispatchers.Unconfined)) { }
         assertEquals(Places.Kathmandu, abroad.home)

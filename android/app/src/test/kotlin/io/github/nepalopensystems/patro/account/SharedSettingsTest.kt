@@ -43,6 +43,18 @@ class SharedSettingsTest {
     }
 
     @Test
+    fun `the place of the second clock is followed, and cleared when it is gone`() {
+        val before = fresh.receive(mapOf("otherPlace" to "lon"))
+        val after = before.choosing { copy(otherPlace = null) }
+
+        assertEquals("lon", before.otherPlace)
+        assertEquals(setOf("otherPlace"), before.chosen)
+        assertEquals(emptySet<String>(), after.chosen)
+        assertEquals(mapOf("otherPlace" to Change.Clear), changes(before, after))
+        assertNull(before.receive(mapOf("otherPlace" to "../x")).otherPlace)
+    }
+
+    @Test
     fun `a place without a name of its own stays on the device`() {
         val before = fresh.copy(places = listOf("here", "ktm"), chosen = setOf("places"))
 

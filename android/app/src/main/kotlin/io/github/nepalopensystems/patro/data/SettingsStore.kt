@@ -38,6 +38,8 @@ class SettingsStore(private val context: Context) {
             it[CHOSEN] = settings.chosen
             val places = settings.places
             if (places == null) it.remove(PLACES) else it[PLACES] = places.joinToString(",")
+            val other = settings.otherPlace
+            if (other == null) it.remove(OTHER_PLACE) else it[OTHER_PLACE] = other
         }
     }
 
@@ -98,6 +100,7 @@ class SettingsStore(private val context: Context) {
             showSecondClock = this[SECOND_CLOCK] ?: base.showSecondClock,
             openWithOther = this[OPEN_OTHER] ?: base.openWithOther,
             places = this[PLACES]?.split(',')?.filter { it.isNotEmpty() },
+            otherPlace = this[OTHER_PLACE],
             welcomed = this[WELCOMED] ?: base.welcomed,
             chosen = this[CHOSEN].orEmpty(),
         ).let {
@@ -117,6 +120,7 @@ class SettingsStore(private val context: Context) {
         val SECOND_CLOCK = booleanPreferencesKey("second_clock")
         val OPEN_OTHER = booleanPreferencesKey("open_with_other")
         val PLACES = stringPreferencesKey("places")
+        val OTHER_PLACE = stringPreferencesKey("other_place")
         val PREVIEWS = stringPreferencesKey("widget_previews")
         val CHOSEN = stringSetPreferencesKey("chosen")
         val FIRST_DAY = intPreferencesKey("first_day")

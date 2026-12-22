@@ -11,13 +11,19 @@ import io.github.nepalopensystems.patro.data.Settings
 sealed interface Change {
     data class Put(val value: Any) : Change
 
+    /** Back to never chosen. */
+    data object Clear : Change
+
     data class Add(val place: String) : Change
 
     data class Remove(val place: String) : Change
 }
 
-/** One setting under the name every app uses for it. [write] takes the default for a value it does not know. */
-private class Field(val name: String, val read: (Settings) -> Any, val write: Settings.(Any?) -> Settings)
+/**
+ * One setting under the name every app uses for it. [read] gives null for what has no default and was not chosen, and
+ * [write] takes the default for a value it does not know.
+ */
+private class Field(val name: String, val read: (Settings) -> Any?, val write: Settings.(Any?) -> Settings)
 
 private inline fun <reified E : Enum<E>> named(value: Any?, default: E): E =
     enumValues<E>().find { it.name.lowercase() == value } ?: default
@@ -26,6 +32,8 @@ private val Defaults = Settings()
 
 private fun flag(name: String, read: (Settings) -> Boolean, write: Settings.(Boolean) -> Settings) =
     Field(name, read) { write(it as? Boolean ?: read(Defaults)) }
+
+private val PlaceId = Regex("[a-z0-9-]{2,20}")
 
 private val Fields = listOf(
     Field("language", { if (it.language == Language.NEPALI) "ne" else "en" }) {
@@ -46,6 +54,7 @@ private val Fields = listOf(
     flag("showSecondDate", { it.showSecondDate }) { copy(showSecondDate = it) },
     flag("showSecondClock", { it.showSecondClock }) { copy(showSecondClock = it) },
     flag("openWithOther", { it.openWithOther }) { copy(openWithOther = it) },
+    Field("otherPlace", { it.otherPlace }) { copy(otherPlace = (it as? String)?.takeIf(PlaceId::matches)) },
 )
 
 private const val PLACES = "places"
@@ -53,7 +62,6 @@ private const val PLACES = "places"
 /** The stand-in for a place Patro does not know. It means nothing on another device. */
 private const val HERE = "here"
 private const val MOST_PLACES = 30
-private val PlaceId = Regex("[a-z0-9-]{2,20}")
 
 /** Built-in theme ids are shorter than the 8 letters of a made one, and are letters only. */
 private val AnyId = Regex("[A-Za-z0-9_-]{1,40}")
@@ -67,8 +75,8 @@ private fun Settings.sharedPlaces(): List<String>? =
 internal fun Settings.choosingSince(before: Settings): Settings {
     val changed = Fields.filter { it.read(this) != it.read(before) }.map { it.name }
     val placed = if (places != before.places) listOf(PLACES) else emptyList()
-    val all = chosen + changed + placed
-    return if (all.size == chosen.size) this else copy(chosen = all)
+    val all = (chosen + changed + placed) - Fields.filter { it.read(this) == null }.map { it.name }.toSet()
+    return if (all == chosen) this else copy(chosen = all)
 }
 
 /** What to send after the person changed [before] into [after]. Only what changed: that is the whole merge. */
@@ -76,7 +84,9 @@ internal fun changes(before: Settings, after: Settings): Map<String, Change> = b
     for (field in Fields) {
         val value = field.read(after)
         val isNew = field.name in after.chosen && field.name !in before.chosen
-        if (isNew || value != field.read(before)) put(field.name, Change.Put(value))
+        if (isNew || value != field.read(before)) {
+            put(field.name, if (value == null) Change.Clear else Change.Put(value))
+        }
     }
     val old = before.sharedPlaces()
     val new = after.sharedPlaces() ?: return@buildMap
@@ -115,7 +125,7 @@ internal fun Settings.receive(remote: Map<String, Any?>): Settings {
 internal fun Settings.meet(remote: Map<String, Any?>): Pair<Settings, Map<String, Any>> {
     val missing = LinkedHashMap<String, Any>()
     for (field in Fields) {
-        if (field.name in chosen && remote[field.name] == null) missing[field.name] = field.read(this)
+        if (field.name in chosen && remote[field.name] == null) field.read(this)?.let { missing[field.name] = it }
     }
     val mine = sharedPlaces()
     if (mine != null && PLACES in chosen) {

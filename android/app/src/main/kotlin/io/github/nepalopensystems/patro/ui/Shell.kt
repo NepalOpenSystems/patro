@@ -232,7 +232,7 @@ private fun Rise(content: @Composable () -> Unit) {
 private fun TopBar(state: PatroState, modifier: Modifier = Modifier) {
     val places = buildList {
         add(state.home)
-        val second = if (state.place != state.home) state.place else state.places.find { it != state.home }
+        val second = if (state.place != state.home) state.place else state.other
         if (second != null && (state.settings.showSecondClock || second == state.place)) add(second)
     }
     Row(modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {

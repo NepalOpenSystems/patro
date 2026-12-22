@@ -39,7 +39,7 @@ internal fun chosenPlaces(settings: Settings, here: Place): List<Place> {
     val ids = settings.places
         ?: if (settings.welcomed) listOf(here.id, Places.Kathmandu.id) else listOf(Places.Kathmandu.id)
     // An account may hold only places that a newer Patro knows.
-    return ids.distinct().mapNotNull {
+    return (ids + listOfNotNull(settings.otherPlace)).distinct().mapNotNull {
         if (it ==
             here.id
         ) {
@@ -195,8 +195,8 @@ class PatroState(
     /** The place the person is in once they have added it, else Nepal. */
     val home: Place get() = homeOf(places, here)
 
-    /** The first place that is not home. Null while there is only one. */
-    val other: Place? get() = places.find { it != home }
+    /** The place of the second clock: the one picked for it, else the first that is not home. Null without either. */
+    val other: Place? get() = places.find { it.id == settings.otherPlace && it != home } ?: places.find { it != home }
     val start: Place get() = other?.takeIf { settings.openWithOther } ?: home
     private var placeChoice by mutableStateOf<Place?>(null)
     val place: Place get() = placeChoice ?: start
@@ -209,7 +209,13 @@ class PatroState(
         // Ids that this version does not know are kept: a newer Patro on another device may know them.
         val ids = settings.places ?: places.map(Place::id)
         if (placeChoice == place) placeChoice = null
-        choose { it.copy(places = if (place in places) ids - place.id else ids + place.id) }
+        val isListed = place in places
+        choose {
+            it.copy(
+                places = if (isListed) ids - place.id else ids + place.id,
+                otherPlace = it.otherPlace.takeUnless { other -> isListed && other == place.id },
+            )
+        }
     }
 
     /** Keeps the places picked on first open: the one the person is in, Nepal, then the others in the order picked. */

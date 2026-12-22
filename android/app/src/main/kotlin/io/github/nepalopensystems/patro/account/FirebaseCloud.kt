@@ -157,6 +157,7 @@ class FirebaseCloud(private val context: Context) : Cloud {
         val fields = changes.mapValues { (_, change) ->
             when (change) {
                 is Change.Put -> change.value
+                Change.Clear -> FieldValue.delete()
                 is Change.Add -> FieldValue.arrayUnion(change.place)
                 is Change.Remove -> FieldValue.arrayRemove(change.place)
             }

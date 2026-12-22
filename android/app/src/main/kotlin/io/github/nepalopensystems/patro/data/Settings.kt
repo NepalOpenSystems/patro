@@ -28,6 +28,8 @@ data class Settings(
     val openWithOther: Boolean = false,
     /** Every place shown, in the person's order. Null until the list is first edited. */
     val places: List<String>? = null,
+    /** The place of the second clock, which some of Patro's apps let people pick. Null for the first that is not home. */
+    val otherPlace: String? = null,
     /** False until the questions of the first open are answered. */
     val welcomed: Boolean = false,
     /** The names of the settings the person has chosen, which an account shares. The rest are still the defaults. */
