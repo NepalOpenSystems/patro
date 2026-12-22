@@ -13,24 +13,52 @@ struct SettingsTests {
 
     @Test func choicesAreKept() throws {
         let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
-        let first = Preferences(store: store, home: .sydney)
+        let first = Preferences(store: store, here: .sydney)
+        first.answerOffer(true)
         #expect(first.language == .nepali && first.barText == .date && first.showsTithi && first.other == .kathmandu)
         first.language = .english
         first.look = .dark
         first.barText = .time
         first.showsTithi = false
         first.shortcut = Shortcut(keyCode: 8, modifiers: [.control, .shift], key: "C")
-        first.other = try #require(Place.byID("doh"))
-        let second = Preferences(store: store, home: .sydney)
+        first.setOther(Place.byID("doh"))
+        let second = Preferences(store: store, here: .sydney)
         #expect(second.language == .english && second.look == .dark && second.barText == .time && !second.showsTithi)
-        #expect(second.shortcut.label == "⌃ ⇧ C" && second.other.id == "doh")
+        #expect(second.shortcut.label == "⌃ ⇧ C" && second.other?.id == "doh" && second.home == .sydney)
     }
 
     @Test func theOtherPlaceIsNeverHome() throws {
         let preferences = try preferences(home: .sydney)
-        preferences.other = .kathmandu
-        preferences.home = .kathmandu
-        #expect(preferences.other == .sydney)
+        preferences.setOther(.kathmandu)
+        preferences.here = .kathmandu
+        #expect(preferences.home == .kathmandu && preferences.other == nil)
+    }
+
+    @Test func abroadNothingIsAddedUntilAsked() throws {
+        let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
+        let preferences = Preferences(store: store, here: .sydney)
+        #expect(preferences.home == .kathmandu && preferences.other == nil && preferences.offeredPlace == .sydney)
+        preferences.answerOffer(false)
+        #expect(preferences.home == .kathmandu && preferences.offeredPlace == nil)
+        #expect(Preferences(store: store, here: .sydney).offeredPlace == nil)
+        // Another place is a new question.
+        let doha = Preferences(store: store, here: try #require(Place.byID("doh")))
+        #expect(doha.offeredPlace?.id == "doh")
+        doha.answerOffer(true)
+        #expect(doha.home.id == "doh" && doha.other == .kathmandu && doha.offeredPlace == nil)
+        #expect(Preferences(store: store, here: .kathmandu).offeredPlace == nil)
+    }
+
+    @Test func aPlaceThatIsNotListedCanStillBePicked() throws {
+        let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
+        let here = Place.forZone(try #require(TimeZone(identifier: "America/Sao_Paulo")))
+        let preferences = Preferences(store: store, here: here)
+        preferences.answerOffer(false)
+        preferences.setOther(here)
+        #expect(preferences.other == here)
+        preferences.barText = .time
+        preferences.setOther(nil)
+        #expect(preferences.other == nil && preferences.barText == .date)
     }
 
     @Test func shortcutsNeedAModifierAndOneKey() {
@@ -71,6 +99,8 @@ struct SettingsTests {
         #expect(content().next < morning.addingTimeInterval(5.1 * 3600))
         preferences.language = .english
         preferences.barText = .time
+        #expect(content().text == "7 Poush")
+        preferences.setOther(.sydney)
         #expect(content().text == "Sydney 2:56 PM")
         #expect(abs(content().next.timeIntervalSince(morning) - 45) < 0.01)
         preferences.barText = .none
@@ -97,15 +127,26 @@ struct SettingsTests {
             for language in Language.allCases {
                 preferences.language = language
                 preferences.barText = language == .nepali ? .tithi : .none
-                let view = SettingsView(model: model).frame(width: SettingsPane.width, height: pane.height)
+                let view = SettingsView(model: model).frame(width: SettingsPane.width, height: model.height)
                 try render(view, dark: language == .english, to: "settings-\(pane)-\(language.rawValue)")
             }
         }
+        model.pane = .general
+        for theme in DrawnTheme.allCases {
+            preferences.themes.use(.drawn(theme))
+            for dark in [false, true] {
+                preferences.language = dark ? .english : .nepali
+                let model = SettingsModel(preferences: preferences, account: try account(preferences, isSignedIn: dark))
+                let view = SettingsView(model: model).frame(width: SettingsPane.width, height: model.height)
+                try render(view, dark: dark, to: "settings-theme-\(theme.rawValue)-\(dark)")
+            }
+        }
+        preferences.themes.use(.drawn(.himal))
         for face in Typeface.allCases {
             preferences.typeface = face
             for pane in SettingsPane.allCases {
                 model.pane = pane
-                let view = SettingsView(model: model).frame(width: SettingsPane.width, height: pane.height)
+                let view = SettingsView(model: model).frame(width: SettingsPane.width, height: model.height)
                 try render(view, to: "face-\(face)-\(pane)")
             }
         }

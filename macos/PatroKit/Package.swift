@@ -19,10 +19,12 @@ let package = Package(
     targets: [
         .target(name: "PatroCalendar", swiftSettings: settings),
         .target(name: "PatroUI", dependencies: ["PatroCalendar"], swiftSettings: settings),
-        .target(name: "PatroDesktop", dependencies: ["PatroUI"], swiftSettings: settings),
+        .target(name: "PatroSync", dependencies: ["PatroCalendar"], swiftSettings: settings),
+        .target(name: "PatroDesktop", dependencies: ["PatroUI", "PatroSync"], swiftSettings: settings),
         .target(name: "PatroWidgetViews", dependencies: ["PatroUI"], swiftSettings: settings),
         .testTarget(name: "PatroCalendarTests", dependencies: ["PatroCalendar"], swiftSettings: settings),
         .testTarget(name: "PatroUITests", dependencies: ["PatroUI"], swiftSettings: settings),
+        .testTarget(name: "PatroSyncTests", dependencies: ["PatroSync"], swiftSettings: settings),
         .testTarget(name: "PatroDesktopTests", dependencies: ["PatroDesktop"], swiftSettings: settings),
         .testTarget(name: "PatroWidgetViewsTests", dependencies: ["PatroWidgetViews"], swiftSettings: settings),
     ]

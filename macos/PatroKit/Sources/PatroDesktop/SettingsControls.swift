@@ -1,3 +1,4 @@
+import PatroCalendar
 import PatroUI
 import SwiftUI
 
@@ -15,17 +16,35 @@ struct SettingsPalette {
     let red: Color
     let gold: Color
     let pick: Color
+    /// Switches and other filled controls.
+    var accent = Color.simrik
+    /// The accent, light enough to read on dark.
+    var hot: Color
 
     static let light = SettingsPalette(
         background: Color(hex: 0xF3F5FA), box: .white, edge: Color(hex: 0x16213E, opacity: 0.08),
         ink: Color(hex: 0x16213E), mute: Color(hex: 0x56617F), line: Color(hex: 0xE3E8F1), well: Color(hex: 0xE2E7F1),
-        thumb: .white, off: Color(hex: 0xB4BDD0), red: .simrik, gold: Color(hex: 0x8A5A00), pick: Color(hex: 0xEFF4FB))
+        thumb: .white, off: Color(hex: 0xB4BDD0), red: .simrik, gold: Color(hex: 0x8A5A00), pick: Color(hex: 0xEFF4FB),
+        hot: .simrik)
 
     static let dark = SettingsPalette(
         background: Color(hex: 0x16203F), box: Color(hex: 0x1F2B52), edge: .white.opacity(0.07),
         ink: Color(hex: 0xEEF2FB), mute: Color(hex: 0xA9B4D2), line: .white.opacity(0.1), well: .white.opacity(0.1),
         thumb: Color(hex: 0x46568A), off: Color(hex: 0x4C5988), red: Color(hex: 0xFF8A92), gold: Color(hex: 0xFFD25E),
-        pick: .white.opacity(0.07))
+        pick: .white.opacity(0.07), hot: Color(hex: 0xFF8A92))
+
+    static func of(_ scheme: ColorScheme, _ theme: SkyTheme) -> SettingsPalette {
+        let base = scheme == .dark ? dark : light
+        guard let tones = theme.colors?.tones(dark: scheme == .dark) else { return base }
+        let box = tones.isDark ? tones.bar : .white
+        return SettingsPalette(
+            background: Color(tones.isDark ? tones.background : tones.bar), box: Color(box), edge: base.edge,
+            ink: Color(tones.ink), mute: Color(tones.mute), line: Color(box.mix(tones.ink, 0.1)),
+            well: Color(tones.selected), thumb: tones.isDark ? Color(tones.selected.mix(.white, 0.18)) : .white,
+            off: Color(tones.off), red: base.red, gold: base.gold,
+            pick: Color(tones.isDark ? tones.selected : tones.bar), accent: Color(tones.accent),
+            hot: Color(tones.isDark ? tones.accent.mix(.white, 0.5) : tones.accent))
+    }
 }
 
 extension EnvironmentValues {
@@ -131,7 +150,7 @@ struct PatroSwitchStyle: ToggleStyle {
         Button {
             configuration.isOn.toggle()
         } label: {
-            Capsule().fill(configuration.isOn ? .simrik : palette.off)
+            Capsule().fill(configuration.isOn ? palette.accent : palette.off)
                 .frame(width: 42, height: 25)
                 .overlay(alignment: .leading) {
                     Circle().fill(.white)

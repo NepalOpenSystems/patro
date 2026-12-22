@@ -64,6 +64,7 @@ final class PopoverPanel: NSPanel {
             CGPoint(x: left - Self.margin.left, y: item.minY - 2 - size.height - Self.margin.bottom))
         makeKeyAndOrderFront(nil)
         model.isOpen = true
+        model.opened()
         // The button clears its highlight when the click ends.
         DispatchQueue.main.async { [weak self] in
             if self?.model.isOpen == true { button.highlight(true) }
@@ -111,7 +112,7 @@ final class PopoverPanel: NSPanel {
             return super.performKeyEquivalent(with: event)
         }
         switch event.charactersIgnoringModifiers {
-        case ",": model.openSettings()
+        case ",": model.openSettings(nil)
         case "q": model.quit()
         case "w": dismiss()
         default: return super.performKeyEquivalent(with: event)

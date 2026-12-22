@@ -6,32 +6,56 @@ import SwiftUI
 struct SkyPicture: View {
     var minute: Double
     var moon: MoonPose
-    /// How far the town has faded in from `oldSkyline`.
+    /// How far the scenery and its colours have faded in from `oldLook`.
     var arrival: Double
     @AnimatableIgnored var day: SkyDay
     /// The minute right now in the place, or nil when another day is shown.
     @AnimatableIgnored var now: Double?
-    @AnimatableIgnored var oldSkyline: Skyline
+    @AnimatableIgnored var look: SkyLook
+    @AnimatableIgnored var oldLook: SkyLook
     @AnimatableIgnored var language: Language
     @AnimatableIgnored var typeface: Typeface
     @AnimatableIgnored var style: SkyStyle
     @AnimatableIgnored var isLive: Bool
     @AnimatableIgnored var bounce: MoonBounce
 
+    private var colors: SkyColors {
+        let colors = SkyColors(day.sun, minute: minute, tones: look.theme.colors?.sky)
+        guard arrival < 1, oldLook.theme.colors != look.theme.colors else { return colors }
+        return SkyColors(day.sun, minute: minute, tones: oldLook.theme.colors?.sky).mix(colors, arrival)
+    }
+
     var body: some View {
-        let colors = SkyColors(day.sun, minute: minute)
+        let colors = colors
+        // A picture may stand in front of the moon. Nothing else ever does.
+        let art = style.isFlat || style.isCalm || look.theme.picture == nil ? nil : look.theme.art
         GeometryReader { proxy in
             let frame = SkyFrame(size: proxy.size, crop: style.crop)
             Canvas { context, _ in
                 context.concatenate(frame.transform)
                 drawSky(context, colors)
-                drawLand(context, colors)
-                drawGlow(context, colors)
+                drawBack(context, colors)
+                if art == nil {
+                    drawFront(context, colors)
+                    drawGlow(context, colors)
+                }
             }
             if moon.opacity > 0.02, moon.y < 345 {
                 MoonView(moon: moon, colors: colors, isFlat: style.isFlat, isLive: isLive, bounce: bounce)
                     .scaleEffect(frame.scale)
                     .position(frame.point(CGPoint(x: moon.x, y: moon.y)))
+            }
+            if let art {
+                Canvas { context, _ in
+                    context.concatenate(frame.transform)
+                    if !art.isInFront { drawArt(context, art, colors) }
+                    drawFront(context, colors)
+                    if art.isInFront {
+                        drawArt(context, art, colors)
+                        if !style.isQuiet { drawVeil(context, colors) }
+                    }
+                    drawGlow(context, colors)
+                }
             }
             if style.showsPath {
                 Canvas { context, _ in
@@ -77,36 +101,48 @@ struct SkyPicture: View {
         context.fill(stars, with: .color(.white.opacity(strength)))
     }
 
-    private func drawLand(_ context: GraphicsContext, _ colors: SkyColors) {
-        let skyline = day.place.skyline
-        if arrival < 1 { drawFar(context, colors, oldSkyline, 1) }
-        drawFar(context, colors, skyline, arrival)
+    /// Far hills and mountains, up to where a picture would stand.
+    private func drawBack(_ context: GraphicsContext, _ colors: SkyColors) {
+        if arrival < 1 { drawFar(context, colors, oldLook.scene, 1) }
+        drawFar(context, colors, look.scene, arrival)
+    }
+
+    private func drawFront(_ context: GraphicsContext, _ colors: SkyColors) {
+        let scene = look.scene
         var hill = context
         // See-through shapes must not overlap, or a seam shows.
         if style.isFlat { hill.clip(to: Path(CGRect(x: -400, y: 0, width: 1190, height: Scenery.horizon))) }
-        hill.fill(
-            Scenery.hill,
-            with: .color(style.isFlat ? .white.opacity(0.11) : Color(colors.land.mix(low(colors), 0.32))))
-        let ground = Path(CGRect(x: -400, y: Scenery.horizon, width: 1190, height: 400))
+        hill.opacity = (scene.hasHill ? arrival : 0) + (oldLook.scene.hasHill ? 1 - arrival : 0)
+        if hill.opacity > 0 {
+            hill.fill(
+                Scenery.hill,
+                with: .color(style.isFlat ? .white.opacity(0.11) : Color(colors.land.mix(low(colors), 0.32))))
+        }
+        let ground = Path(CGRect(x: -400, y: Scenery.horizon, width: 1190, height: 700))
         guard !style.isFlat else {
             var context = context
             context.opacity = 0.19
             return context.drawLayer { layer in
                 layer.fill(ground, with: .color(.white))
-                drawTown(layer, skyline, .white, 1)
+                drawTown(layer, scene, colors, .white, 1)
             }
         }
         let land = Color(colors.land)
         context.fill(ground, with: .color(land))
-        if arrival < 1 { drawTown(context, oldSkyline, land, 1 - arrival) }
-        drawTown(context, skyline, land, arrival)
+        if arrival < 1 { drawTown(context, oldLook.scene, colors, land, 1 - arrival) }
+        drawTown(context, scene, colors, land, arrival)
     }
 
-    private func drawFar(_ context: GraphicsContext, _ colors: SkyColors, _ skyline: Skyline, _ opacity: Double) {
+    private func drawFar(
+        _ context: GraphicsContext, _ colors: SkyColors, _ scene: Landscape, _ opacity: Double
+    ) {
         var context = context
         context.opacity = opacity
         let low = low(colors)
-        guard skyline == .kathmandu else {
+        if case .drawn(let theme) = scene {
+            return draw(ThemeScenery.layers(theme, colors).back, of: theme, context)
+        }
+        guard scene.hasMountains else {
             let hills = style.isFlat ? Color.white.opacity(0.11) : Color(low.mix(colors.top, 0.3))
             context.fill(Scenery.farHills, with: .color(hills))
             return
@@ -119,10 +155,74 @@ struct SkyPicture: View {
         context.fill(Scenery.snowShade, with: .color(Color(low.mix(colors.top, 0.4), opacity: 0.7)))
     }
 
-    private func drawTown(_ context: GraphicsContext, _ skyline: Skyline, _ land: Color, _ opacity: Double) {
+    private func draw(
+        _ layers: [ThemeScenery.Layer], of theme: DrawnTheme, _ context: GraphicsContext
+    ) {
+        let scenery = ThemeScenery.of(theme, wide: style.crop.minX < 0 || style.crop.maxX > 390)
+        for layer in layers {
+            context.fill(scenery[layer.part], with: .color(Color(layer.color, opacity: layer.opacity)))
+        }
+    }
+
+    /// A picture dims with the sky at night.
+    private func drawArt(_ context: GraphicsContext, _ art: ThemeArt, _ colors: SkyColors) {
+        guard let picture = look.theme.picture else { return }
+        let box = CGRect(x: art.x - art.width / 2, y: art.y - art.height / 2, width: art.width, height: art.height)
+        var context = context
+        context.opacity = arrival
+        if art.isSoft {
+            context.clipToLayer { mask in
+                mask.fill(
+                    Path(box),
+                    with: .linearGradient(
+                        Gradient(colors: [.clear, .black]), startPoint: box.origin,
+                        endPoint: CGPoint(x: box.minX, y: box.minY + box.height * 0.45)))
+            }
+            // A photo as wide as the sky needs no soft sides.
+            if art.width < 388 {
+                context.clipToLayer { mask in
+                    mask.fill(
+                        Path(box),
+                        with: .linearGradient(
+                            Gradient(stops: [
+                                .init(color: .clear, location: 0), .init(color: .black, location: 0.12),
+                                .init(color: .black, location: 0.88), .init(color: .clear, location: 1),
+                            ]), startPoint: box.origin, endPoint: CGPoint(x: box.maxX, y: box.minY)))
+                }
+            }
+        }
+        if colors.stars > 0 {
+            context.addFilter(.saturation(1 - 0.25 * colors.stars))
+            context.addFilter(.colorMultiply(Color(white: 1 - 0.5 * colors.stars)))
+        }
+        context.draw(picture, in: box)
+    }
+
+    /// Keeps the sunrise and sunset times readable over a picture.
+    private func drawVeil(_ context: GraphicsContext, _ colors: SkyColors) {
+        let land = colors.land
+        context.fill(
+            Path(CGRect(x: -400, y: 316, width: 1190, height: 140)),
+            with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: Color(land, opacity: 0), location: 0),
+                    .init(color: Color(land, opacity: 0.66), location: 0.24),
+                    .init(color: Color(land, opacity: 0.8), location: 1),
+                ]), startPoint: CGPoint(x: 0, y: 316), endPoint: CGPoint(x: 0, y: 456)))
+    }
+
+    private func drawTown(
+        _ context: GraphicsContext, _ scene: Landscape, _ colors: SkyColors, _ land: Color, _ opacity: Double
+    ) {
         guard !style.isSmall else { return }
         var context = context
         context.opacity = opacity
+        let skyline: Skyline
+        switch scene {
+        case .plain: return
+        case .drawn(let theme): return draw(ThemeScenery.layers(theme, colors).front, of: theme, context)
+        case .town(let town): skyline = town
+        }
         switch skyline {
         case .kathmandu: context.fill(Scenery.kathmandu, with: .color(land))
         case .sydney:
@@ -258,8 +358,18 @@ struct SkyPicture: View {
                 .frame(width: 100, height: 30)
                 .background(.white, in: .capsule)
                 .scaleEffect(frame.scale)
-                .position(frame.point(CGPoint(x: min(max(at.x, 58), 332), y: at.y - 40)))
+                .position(frame.point(pill(at)))
         }
+    }
+}
+
+extension SkyPicture {
+    /// The time stands over the sun, or slides round to its left when the sun is too high for that.
+    private func pill(_ sun: CGPoint) -> CGPoint {
+        let y = max(sun.y - 40, style.pillTop + 15)
+        let climb = min(max((sun.y - y) / 40, 0), 1)
+        let aside = (1 - climb * climb).squareRoot() * 82
+        return CGPoint(x: min(max(sun.x - aside, 58), 332), y: y)
     }
 }
 
