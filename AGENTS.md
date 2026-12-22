@@ -7,6 +7,7 @@
 - Performance matters a lot. Keep startup fast, frames smooth and work off the main thread.
 - Animations run on the GPU, driven by live state, with the platform's best renderer. On Android that is Compose graphics plus AGSL shaders.
 - Use the latest stable lint, formatter and unit test tools. Nothing merges unless they all pass.
+- moon runs every check, for what changed: `moon run :format :lint :test :build`. Each app keeps its own build tool, and standard tools beat custom scripts.
 - Manage packages properly: one version catalog, stable releases only, pinned and checksummed tools, automatic update pull requests.
 - Use Sonnet subagents wherever they fit, to save tokens.
 - Everything works offline. The calendar, tithi, sun and moon are calculated on the device.

@@ -1,0 +1,11 @@
+$schema: https://moonrepo.dev/schemas/project.json
+
+tasks:
+  # The test vectors must be exactly what the reference gives.
+  test:
+    script: node reference/generate-vectors.mjs && git diff --exit-code -- test-vectors
+    toolchains: system
+    inputs:
+      - reference/**/*
+      - test-vectors/**/*
+      - /.prototools

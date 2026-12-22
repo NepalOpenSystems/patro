@@ -1,0 +1,45 @@
+$schema: https://moonrepo.dev/schemas/project.json
+
+dependsOn: [core]
+
+# Gradle does its own caching and runs one build at a time.
+taskOptions:
+  mutex: gradle
+  outputStyle: buffer-only-failure
+
+fileGroups:
+  gradle:
+    - "**/*"
+    - "!**/build/**"
+    - "!**/.gradle/**"
+    - "!**/.kotlin/**"
+    - "!local.properties"
+    - /core/test-vectors/**/*
+    - /fonts/**/*
+    - /.editorconfig
+    - /.prototools
+    - /.github/workflows/checks.yml
+
+tasks:
+  format:
+    command: ./gradlew spotlessCheck
+    toolchains: system
+    inputs: ["@group(gradle)"]
+  lint:
+    command: ./gradlew :app:lint :calendar:lint --continue
+    toolchains: system
+    inputs: ["@group(gradle)"]
+  test:
+    command: ./gradlew :calendar:test :app:testDebugUnitTest --continue
+    toolchains: system
+    inputs: ["@group(gradle)"]
+  # R8 on, no signing key: this only proves that the release build works.
+  build:
+    command: ./gradlew :app:assembleRelease
+    toolchains: system
+    inputs: ["@group(gradle)"]
+  # Gradle downloads and runs its own emulator. Slow, so it has its own name.
+  test-device:
+    command: ./gradlew :app:pixelDebugAndroidTest
+    toolchains: system
+    inputs: ["@group(gradle)"]

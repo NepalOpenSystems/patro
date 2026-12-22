@@ -1,0 +1,11 @@
+# Every tool the checks need, except the Android SDK and Xcode. `proto install` fetches them all.
+moon = "2.6.10"
+# moon cannot read four-part versions such as 25.0.5.1 yet.
+java = "temurin-25.0.5+8"
+node = "26.15.1"
+dprint = "0.67.2"
+actionlint = "1.7.12"
+shellcheck = "0.12.0"
+
+[settings]
+unstable-lockfile = true

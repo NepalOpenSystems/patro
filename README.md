@@ -4,15 +4,16 @@
 
 Patro is open source and native on every platform. One repository holds them all.
 
-| Folder | What it is | Status |
-| --- | --- | --- |
-| [`android/`](android) | Android app, Kotlin and Jetpack Compose | In progress |
-| `ios/` | iPhone and iPad app | Planned |
-| [`macos/`](macos) | Mac menu bar app and widgets, Swift and SwiftUI | In progress |
-| `windows/`, `linux/` | Tray and top bar apps | Maybe later |
-| [`core/`](core) | Calendar reference and the test vectors every app must match | Ready |
-| [`design/`](design) | The design source the apps are built from | |
-| [`brand/`](brand) | App icon and marks | |
+| Folder                | What it is                                                   | Status      |
+| --------------------- | ------------------------------------------------------------ | ----------- |
+| [`android/`](android) | Android app, Kotlin and Jetpack Compose                      | In progress |
+| `ios/`                | iPhone and iPad app                                          | Planned     |
+| [`macos/`](macos)     | Mac menu bar app and widgets, Swift and SwiftUI              | In progress |
+| `windows/`, `linux/`  | Tray and top bar apps                                        | Maybe later |
+| [`core/`](core)       | Calendar reference and the test vectors every app must match | Ready       |
+| [`fonts/`](fonts)     | The fonts every app ships, and their licences                |             |
+| [`design/`](design)   | The design source the apps are built from                    |             |
+| [`brand/`](brand)     | App icon and marks                                           |             |
 
 ## Android
 
@@ -39,6 +40,11 @@ swift test --package-path PatroKit                # check the calendar and the v
 Or open `macos/Patro.xcodeproj` and press Run. `PatroKit` holds the code: `PatroCalendar` is plain Swift for the
 calendar, `PatroUI` draws the sky and moon, `PatroDesktop` is the menu bar app and `PatroWidgetViews` the widgets.
 
+## Checks
+
+[moon](https://moonrepo.dev/moon) runs every app's checks, on your computer and on GitHub, and only for what changed.
+Each app keeps its own build tool. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## How accurate it is
 
 - Dates cover 1975 to 2100 BS. Month lengths for coming years are forecasts until the official patro is published.
@@ -50,4 +56,4 @@ Found a wrong date? Please open an issue with the date and your source.
 ## Fonts
 
 Anek Devanagari, Mukta, Noto Sans Devanagari and Baloo 2 ship with the apps under the SIL Open Font License. The licences are in
-[`android/licenses`](android/licenses).
+[`fonts/licenses`](fonts/licenses).
