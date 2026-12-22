@@ -12,8 +12,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Every job always runs and reports, so each can be a required check. moon runs only the tasks that the change affects,
-# and skips the Mac's tasks on Linux.
+# Every job reports, so each can be a required check. moon runs only the tasks that the change affects, and skips the
+# Mac's tasks on Linux. Mac machines are scarce, so moon says first whether one is needed: GitHub counts a job that is
+# skipped by its own condition as passed.
 jobs:
   linux:
     name: Checks on Linux
@@ -39,8 +40,32 @@ jobs:
           name: android-reports
           path: android/*/build/reports/
 
+  affected:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      mac: ${{ steps.moon.outputs.mac }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc # v0.6.5
+      - id: moon
+        env:
+          MOON_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          MOON_HEAD: HEAD
+        run: |
+          tasks=$(moon query tasks --project macos --affected)
+          jq -r '"mac=\(.tasks | has("macos"))"' <<< "$tasks" | tee -a "$GITHUB_OUTPUT"
+
   mac:
     name: Checks on Mac
+    needs: affected
+    # Anything but a clear no takes a Mac, so a failure above can never pass this check.
+    if: ${{ !cancelled() && needs.affected.outputs.mac != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
