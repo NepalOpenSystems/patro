@@ -1,1 +1,15 @@
-<resources><string name="app_name">Patro</string></resources>
+<resources><string name="app_name">Patro</string>    <string name="widget_today">Today</string>
+    <string name="widget_today_about">The date, tithi and the sun’s path</string>
+    <string name="widget_date">Date</string>
+    <string name="widget_date_about">Nepali and English dates</string>
+    <string name="widget_small_date">Small date</string>
+    <string name="widget_small_date_about">Today’s date in one row</string>
+    <string name="widget_moon">Moon</string>
+    <string name="widget_moon_about">Tonight’s moon and the tithi right now</string>
+    <string name="widget_week">Week</string>
+    <string name="widget_week_about">This week and the next festival</string>
+    <string name="widget_week_strip">Week strip</string>
+    <string name="widget_week_strip_about">This week in one row</string>
+    <string name="widget_month">Month</string>
+    <string name="widget_month_about">The whole month with tithi</string>
+</resources>

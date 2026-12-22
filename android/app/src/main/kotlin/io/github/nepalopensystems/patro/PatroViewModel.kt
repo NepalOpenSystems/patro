@@ -13,8 +13,10 @@ import io.github.nepalopensystems.patro.calendar.Places
 import io.github.nepalopensystems.patro.calendar.local
 import io.github.nepalopensystems.patro.data.Settings
 import io.github.nepalopensystems.patro.data.SettingsStore
+import io.github.nepalopensystems.patro.widget.Widgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
@@ -36,9 +38,21 @@ class PatroViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.Default) { warmUp(now) }
             // Compose's own dispatcher, so animations started from the state run on the display's frames.
             state = PatroState(settings, home, now, viewModelScope + AndroidUiDispatcher.Main) { saves.trySend(it) }
+            // Once the app has settled: catch up any widget the system has let go stale.
+            delay(3_000)
+            withContext(Dispatchers.Default) {
+                Widgets.refresh(application)
+                Widgets.publishPreviews(application)
+            }
         }
         viewModelScope.launch {
-            for (settings in saves) store.save(settings)
+            for (settings in saves) {
+                store.save(settings)
+                withContext(Dispatchers.Default) {
+                    Widgets.refresh(application)
+                    Widgets.publishPreviews(application)
+                }
+            }
         }
     }
 

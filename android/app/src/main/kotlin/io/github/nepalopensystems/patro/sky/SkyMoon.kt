@@ -36,7 +36,7 @@ private fun keyframes(t: Float, times: FloatArray, values: FloatArray, easing: E
 }
 
 /** x, y, radius. */
-private val Craters = floatArrayOf(
+internal val Craters = floatArrayOf(
     -6f, -7f, 4.6f, 4.5f, -9.5f, 2.6f, 6.5f, 2.5f, 5.2f, -5f, 7.5f, 3.4f, -12.5f, 1.5f, 2f, 4f, 13f, 2f,
 )
 private val SparkAngles = floatArrayOf(12f, 58f, 101f, 150f, 204f, 252f, 310f)
@@ -68,7 +68,8 @@ internal class SkyMoon {
         }
     }
 
-    private fun DrawScope.ball(frame: SkyFrame, pose: MoonPose) {
+    /** The moon round the origin, in design units. */
+    fun DrawScope.ball(frame: SkyFrame, pose: MoonPose) {
         val away = 1.0 - frame.night
         val raw = Sky.mix(frame.top, frame.low, 0.45)
         val lit = Sky.mix(0xFFFFF3CF.toInt(), WHITE, away * 0.8)

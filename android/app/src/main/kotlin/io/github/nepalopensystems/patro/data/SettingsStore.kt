@@ -35,6 +35,13 @@ class SettingsStore(private val context: Context) {
         }
     }
 
+    /** Which pictures the widget picker was last given. */
+    suspend fun previewVersion(): String? = context.dataStore.data.first()[PREVIEWS]
+
+    suspend fun savePreviewVersion(version: String) {
+        context.dataStore.edit { it[PREVIEWS] = version }
+    }
+
     private fun Preferences.toSettings(): Settings {
         val base = Settings()
         return Settings(
@@ -61,6 +68,7 @@ class SettingsStore(private val context: Context) {
         val SECOND_CLOCK = booleanPreferencesKey("second_clock")
         val OPEN_OTHER = booleanPreferencesKey("open_with_other")
         val PLACES = stringPreferencesKey("places")
+        val PREVIEWS = stringPreferencesKey("widget_previews")
         val WELCOMED = booleanPreferencesKey("welcomed")
     }
 }

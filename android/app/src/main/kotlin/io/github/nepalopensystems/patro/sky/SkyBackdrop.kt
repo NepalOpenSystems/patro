@@ -77,8 +77,8 @@ private class ShaderBackdrop : SkyBackdrop {
     }
 }
 
-/** Before Android 13: a plain gradient and the design's sixty stars, repeated to fill larger windows. */
-private class BrushBackdrop : SkyBackdrop {
+/** Before Android 13, and in widgets: a plain gradient and the design's sixty stars, repeated to fill larger windows. */
+internal class BrushBackdrop(private val gradientTop: Float = 0f) : SkyBackdrop {
     private val stars = FloatArray(STARS * 3).also { stars ->
         var seed = 7L
         fun random(): Double {
@@ -103,7 +103,7 @@ private class BrushBackdrop : SkyBackdrop {
             ?: Brush.verticalGradient(
                 0.3f to Color(frame.top),
                 1f to Color(frame.low),
-                startY = 0f,
+                startY = gradientTop,
                 endY = 324f,
             ).also {
                 gradient = it

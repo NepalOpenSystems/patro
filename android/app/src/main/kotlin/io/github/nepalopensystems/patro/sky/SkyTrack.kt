@@ -99,6 +99,15 @@ internal class SkyTrack(private val measurer: TextMeasurer, font: FontFamily, pr
 
     /** Everything under the sun. [litMoon] is the lit part of the moon round the origin, before it is turned. */
     fun DrawScope.drawSunPath(frame: SkyFrame, ghostAlpha: Float, datesEnd: Float, litMoon: Path) = design {
+        dayPath(frame, litMoon)
+        drawPath(frame.day.dawnArc, Color.White, 0.3f, nightLine)
+        drawPath(frame.day.duskArc, Color.White, 0.3f, nightLine)
+        labels(frame.day)
+        if (frame.hasGhost) ghost(frame, ghostAlpha, datesEnd)
+    }
+
+    /** The moon's glow and the path from sunrise to sunset, in design units. */
+    fun DrawScope.dayPath(frame: SkyFrame, litMoon: Path) {
         val moon = frame.moon
         if (frame.moonOn) {
             translate(moon.x, moon.y) {
@@ -122,10 +131,6 @@ internal class SkyTrack(private val measurer: TextMeasurer, font: FontFamily, pr
         } else {
             dayArcs(frame)
         }
-        drawPath(frame.day.dawnArc, Color.White, 0.3f, nightLine)
-        drawPath(frame.day.duskArc, Color.White, 0.3f, nightLine)
-        labels(frame.day)
-        if (frame.hasGhost) ghost(frame, ghostAlpha, datesEnd)
     }
 
     private fun DrawScope.dayArcs(frame: SkyFrame) {

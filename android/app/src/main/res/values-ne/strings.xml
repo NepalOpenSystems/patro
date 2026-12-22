@@ -1,1 +1,15 @@
-<resources><string name="app_name">पात्रो</string></resources>
+<resources><string name="app_name">पात्रो</string>    <string name="widget_today">आज</string>
+    <string name="widget_today_about">मिति, तिथि र घामको बाटो</string>
+    <string name="widget_date">मिति</string>
+    <string name="widget_date_about">नेपाली र अङ्ग्रेजी मिति</string>
+    <string name="widget_small_date">सानो मिति</string>
+    <string name="widget_small_date_about">एक लाइनमा आजको मिति</string>
+    <string name="widget_moon">चन्द्रमा</string>
+    <string name="widget_moon_about">आजको चन्द्रमा र अहिलेको तिथि</string>
+    <string name="widget_week">हप्ता</string>
+    <string name="widget_week_about">यो हप्ता र आउने पर्व</string>
+    <string name="widget_week_strip">हप्ताको पट्टी</string>
+    <string name="widget_week_strip_about">एक लाइनमा यो हप्ता</string>
+    <string name="widget_month">महिना</string>
+    <string name="widget_month_about">तिथिसहित पूरा महिना</string>
+</resources>
