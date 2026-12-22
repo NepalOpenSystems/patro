@@ -217,8 +217,8 @@ p {
     animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-delay: 0s !important;
-    transition-duration: 0.01ms !important;
+    /* Not a very short one: that would make every element fade each colour it inherits, one level after the other. */
+    transition: none !important;
     /* biome-ignore-end lint/complexity/noImportantStyles: this must win over every other rule. */
   }
 }
