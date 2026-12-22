@@ -1,8 +1,33 @@
 /* Settings and Places, inside ui/Dialog.tsx. */
 
+/* The preview stays in view while the settings scroll under it. */
+.preview-stay {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 8px 0;
+  margin-bottom: -8px;
+  background: var(--page);
+}
+
+/* What the keyboard reaches is never left behind the preview. */
+.dialog[data-name="settings"] .dialog-scroll {
+  scroll-padding: 184px 0 16px;
+}
+
+/* A short window has room for the week, but not for the sky above it. */
+@media (max-height: 540px) {
+  .preview-stay {
+    top: -106px;
+  }
+
+  .dialog[data-name="settings"] .dialog-scroll {
+    scroll-padding-top: 78px;
+  }
+}
+
 .preview {
   container-type: inline-size;
-  margin-top: 8px;
   padding-bottom: 6px;
   overflow: hidden;
   border-radius: 22px;
