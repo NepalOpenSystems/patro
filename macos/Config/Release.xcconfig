@@ -1,0 +1,9 @@
+#include "Base.xcconfig"
+
+SWIFT_COMPILATION_MODE = wholemodule
+SWIFT_OPTIMIZATION_LEVEL = -O
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+DEAD_CODE_STRIPPING = YES
+VALIDATE_PRODUCT = YES
+// No debugger entitlement in what people install.
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO

@@ -7,3 +7,4 @@ The calendar maths every platform shares.
 - Regenerate the vectors after changing the reference: `node core/reference/generate-vectors.mjs`.
 
 The Kotlin port is in `android/calendar`. Test it with `./gradlew :calendar:test` from `android`.
+The Swift port is in `macos/PatroKit/Sources/PatroCalendar`. Test it with `swift test` from `macos/PatroKit`.

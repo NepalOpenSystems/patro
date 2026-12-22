@@ -1,0 +1,3 @@
+import PatroDesktop
+
+AppDelegate.run()

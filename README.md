@@ -8,7 +8,7 @@ Patro is open source and native on every platform. One repository holds them all
 | --- | --- | --- |
 | [`android/`](android) | Android app, Kotlin and Jetpack Compose | In progress |
 | `ios/` | iPhone and iPad app | Planned |
-| `macos/` | Mac menu bar app | Planned |
+| [`macos/`](macos) | Mac menu bar app and widgets, Swift and SwiftUI | In progress |
 | `windows/`, `linux/` | Tray and top bar apps | Maybe later |
 | [`core/`](core) | Calendar reference and the test vectors every app must match | Ready |
 | [`design/`](design) | The design source the apps are built from | |
@@ -26,6 +26,19 @@ cd android
 
 `calendar` is plain Kotlin with no Android in it: Bikram Sambat dates, tithi, sun and moon. `app` is the interface.
 
+## Mac
+
+You need Xcode 27. The app runs on macOS 26 and up.
+
+```bash
+cd macos
+xcodebuild -scheme Patro -derivedDataPath build   # the app is in build/Build/Products
+swift test --package-path PatroKit                # check the calendar and the views
+```
+
+Or open `macos/Patro.xcodeproj` and press Run. `PatroKit` holds the code: `PatroCalendar` is plain Swift for the
+calendar, `PatroUI` draws the sky and moon, `PatroDesktop` is the menu bar app and `PatroWidgetViews` the widgets.
+
 ## How accurate it is
 
 - Dates cover 1975 to 2100 BS. Month lengths for coming years are forecasts until the official patro is published.
@@ -36,5 +49,5 @@ Found a wrong date? Please open an issue with the date and your source.
 
 ## Fonts
 
-Anek Devanagari, Mukta, Noto Sans Devanagari and Baloo 2 ship with the app under the SIL Open Font License. The licences are in
+Anek Devanagari, Mukta, Noto Sans Devanagari and Baloo 2 ship with the apps under the SIL Open Font License. The licences are in
 [`android/licenses`](android/licenses).

@@ -8,6 +8,9 @@ Thank you for helping. Read [AGENTS.md](AGENTS.md) first: it is the short list o
 2. Open the `android` folder. The Android SDK platform is downloaded on the first build once you have accepted the SDK
    licences.
 
+For the Mac app, install Xcode 27 and open `macos/Patro.xcodeproj`. It signs for your own Mac, so you need no Apple
+account.
+
 ## These must pass
 
 Run them from `android/`. CI runs the same ones on every pull request.
@@ -28,6 +31,17 @@ With a phone or emulator connected:
 ./gradlew :app:generateBaselineProfile               # after changing startup or a main screen
 ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest  # startup and frame times, on a real phone
 ```
+
+For the Mac app, run these from `macos/`:
+
+```bash
+xcrun swift-format lint --strict -r Patro Widgets PatroKit/Sources PatroKit/Tests PatroKit/Package.swift
+swift test --package-path PatroKit
+xcodebuild -scheme Patro -configuration Release -derivedDataPath build
+```
+
+`xcrun swift-format format -i -r` with the same folders fixes the formatting. Swift warnings fail the build. To look at
+every view, set `PATRO_SNAPSHOTS` to a folder and run the tests: they write a picture of each.
 
 ## The test vector rule
 
