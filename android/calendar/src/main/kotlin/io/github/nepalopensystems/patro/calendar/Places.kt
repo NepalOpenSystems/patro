@@ -85,7 +85,13 @@ public object Places {
         all.firstOrNull { it.zone.id == id }?.let { return it }
         val name = id.substringAfterLast('/').replace('_', ' ')
         val standardMinutes = zone.rules.getStandardOffset(Instant.now()).totalSeconds / 60
-        return Place("here", name, name, "यो ठाउँ", "This place", ZoneId.of(id), 25.0, standardMinutes / 4.0, Skyline.CITY)
+        return Place(
+            "here", name, name, "यो ठाउँ", "This place",
+            ZoneId.of(
+                id,
+            ),
+            25.0, standardMinutes / 4.0, Skyline.CITY,
+        )
     }
 
     private fun place(

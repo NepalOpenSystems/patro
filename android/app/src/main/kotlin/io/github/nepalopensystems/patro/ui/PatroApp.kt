@@ -47,16 +47,17 @@ private const val DESIGN_WIDTH = 390f
 private const val MAX_COLUMN = 480f
 
 @Composable
-fun PatroApp(state: PatroState) {
+fun PatroApp(state: PatroState, modifier: Modifier = Modifier) {
     val systemDark = isSystemInDarkTheme()
     val wantDark = when (state.settings.look) {
         Look.AUTO -> systemDark
         Look.LIGHT -> false
         Look.DARK -> true
     }
-    ThemeReveal(wantDark) { dark ->
+    ThemeReveal(wantDark, modifier) { dark ->
         val resolver = LocalContext.current.contentResolver
         val still = remember { Global.getFloat(resolver, Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+        SideEffect { state.reduceMotion = still }
         val colors = if (dark) DarkColors else LightColors
         NavigationBarIcons(light = dark)
         BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
@@ -102,7 +103,7 @@ private fun NavigationBarIcons(light: Boolean) {
  * it, so nothing recomposes while it plays.
  */
 @Composable
-private fun ThemeReveal(dark: Boolean, content: @Composable (Boolean) -> Unit) {
+private fun ThemeReveal(dark: Boolean, modifier: Modifier = Modifier, content: @Composable (Boolean) -> Unit) {
     var shown by remember { mutableStateOf(dark) }
     var before by remember { mutableStateOf<ImageBitmap?>(null) }
     var recording by remember { mutableStateOf(false) }
@@ -126,7 +127,7 @@ private fun ThemeReveal(dark: Boolean, content: @Composable (Boolean) -> Unit) {
         }
     }
     Box(
-        Modifier.fillMaxSize().drawWithContent {
+        modifier.fillMaxSize().drawWithContent {
             if (recording) {
                 layer.record { this@drawWithContent.drawContent() }
                 drawLayer(layer)

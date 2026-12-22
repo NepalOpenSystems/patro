@@ -29,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,9 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -54,8 +57,8 @@ import io.github.nepalopensystems.patro.calendar.Language
 import io.github.nepalopensystems.patro.calendar.Names
 import io.github.nepalopensystems.patro.calendar.Place
 import io.github.nepalopensystems.patro.calendar.local
-import io.github.nepalopensystems.patro.month.CalendarSheet
 import io.github.nepalopensystems.patro.convert.ConverterSheet
+import io.github.nepalopensystems.patro.month.CalendarSheet
 import io.github.nepalopensystems.patro.settings.PlacesPanel
 import io.github.nepalopensystems.patro.settings.SettingsPanel
 import io.github.nepalopensystems.patro.settings.WelcomePrompt
@@ -68,7 +71,7 @@ val BottomBarHeight = 78.dp
 /** How far below the top of the window the sheet rests on each screen. Small phones give up some sky. */
 fun Metrics.sheetTop(screen: Screen): Dp = when (screen) {
     Screen.TODAY -> minOf(top + 408.dp, height - bottom - BottomBarHeight - 330.dp).coerceAtLeast(top + 300.dp)
-    Screen.MONTH -> minOf(top + 202.dp, height - bottom - BottomBarHeight - 548.dp).coerceAtLeast(top + 186.dp)
+    Screen.MONTH -> minOf(top + 202.dp, height - bottom - BottomBarHeight - 548.dp).coerceAtLeast(top + 196.dp)
     Screen.WORLD, Screen.CONVERT -> top + 74.dp
 }
 
@@ -76,20 +79,33 @@ fun Metrics.sheetTop(screen: Screen): Dp = when (screen) {
 fun Metrics.sheetRoom(screen: Screen): Dp = height - bottom - BottomBarHeight - sheetTop(screen)
 
 @Composable
-fun Shell(state: PatroState) {
-    val metrics = LocalMetrics.current
-    val colors = LocalColors.current
+fun Shell(state: PatroState, modifier: Modifier = Modifier) {
     BackHandler(state.overlay != null || state.screen != Screen.TODAY) {
         if (state.overlay != null) state.overlay = null else state.goTo(Screen.TODAY)
     }
+    Box(modifier.fillMaxSize()) {
+        // Screen readers stay on the language prompt until it is answered.
+        val behind = if (state.settings.welcomed) Modifier else Modifier.clearAndSetSemantics { }
+        Box(Modifier.fillMaxSize().then(behind)) { Screens(state) }
+        if (!state.settings.welcomed) WelcomePrompt(state, Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun Screens(state: PatroState) {
+    val metrics = LocalMetrics.current
+    val colors = LocalColors.current
     Box(Modifier.fillMaxSize()) {
         SkyScene(state, Modifier.fillMaxWidth().height(metrics.sheetTop(Screen.TODAY) + 22.dp))
         Box(Modifier.align(Alignment.TopCenter).width(390.dp).fillMaxHeight()) {
             TopBar(state, Modifier.offset(y = metrics.top + 6.dp))
-            Hero(state, Modifier.offset(y = metrics.top + 77.dp))
+            Hero(state, Modifier.offset(y = metrics.top + 74.dp))
             OtherClocks(state, Modifier.offset(y = metrics.sheetTop(Screen.TODAY) - 34.dp))
         }
-        val sheetY = animateDpAsState(metrics.sheetTop(state.screen), patroSpring(), label = "sheet")
+        // Keyed so that only a change of screen moves the sheet, not system bars that report their size after launch.
+        val sheetY = key(metrics) {
+            animateDpAsState(metrics.sheetTop(state.screen), patroSpring(), label = "sheet")
+        }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -107,7 +123,6 @@ fun Shell(state: PatroState) {
         }
         BottomBar(state, Modifier.align(Alignment.BottomCenter))
         Overlays(state)
-        if (!state.settings.welcomed) WelcomePrompt(state, Modifier.fillMaxSize())
     }
 }
 
@@ -182,7 +197,13 @@ private fun PlaceChip(state: PatroState, place: Place) {
             .padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Label(state.placeName(place) + relative, size = 14.sp, lineHeight = 19.sp, weight = FontWeight.Medium, color = ink)
+        Label(
+            state.placeName(place) + relative,
+            size = 14.sp,
+            lineHeight = 20.sp,
+            weight = FontWeight.Medium,
+            color = ink,
+        )
         Label(
             Names.clock(clock.minute, state.language),
             size = 18.sp,
@@ -230,7 +251,7 @@ private data class BigDate(val day: String, val month: String, val week: String)
 @Composable
 private fun DateBlock(date: BigDate, rolls: Int, main: Boolean) {
     val roll = remember { Animatable(1f) }
-    var last by remember { mutableStateOf(rolls) }
+    var last by remember { mutableIntStateOf(rolls) }
     LaunchedEffect(rolls) {
         if (rolls == last) return@LaunchedEffect
         last = rolls
@@ -247,14 +268,21 @@ private fun DateBlock(date: BigDate, rolls: Int, main: Boolean) {
         val align = if (main) TextAlign.Start else TextAlign.End
         Label(
             date.day,
-            Modifier.height(if (main) 80.dp else 50.dp),
+            Modifier.height(if (main) 74.dp else 46.dp),
             size = if (main) 88.sp else 52.sp,
             lineHeight = if (main) 80.sp else 50.sp,
             weight = if (main) FontWeight.SemiBold else FontWeight.Medium,
             color = Color.White,
             align = align,
         )
-        Label(date.month, size = 20.sp, lineHeight = 25.sp, weight = FontWeight.SemiBold, color = Color.White, align = align)
+        Label(
+            date.month,
+            size = 20.sp,
+            lineHeight = 25.sp,
+            weight = FontWeight.SemiBold,
+            color = Color.White,
+            align = align,
+        )
         Label(date.week, size = 16.sp, lineHeight = 20.sp, color = Color.White, align = align)
     }
 }
@@ -281,15 +309,22 @@ private fun OtherClocks(state: PatroState, modifier: Modifier = Modifier) {
                     Label(time, size = 14.5.sp, weight = FontWeight.Bold, color = Color.White)
                 }
             }
-            LineIcon("M3 6.5h6.5a3.5 3.5 0 0 1 0 7H6M5.8 3.5l-3 3 3 3", Color.White, size = 16.dp, viewport = 16f, stroke = 1.8f)
+            LineIcon(
+                "M3 6.5h6.5a3.5 3.5 0 0 1 0 7H6M5.8 3.5l-3 3 3 3",
+                Color.White,
+                size = 16.dp,
+                viewport = 16f,
+                stroke = 1.8f,
+            )
         }
     }
 }
 
 private const val SUN = "M7.8 12A4.2 4.2 0 1 0 16.2 12A4.2 4.2 0 1 0 7.8 12ZM12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21" +
     "M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1"
-private const val CALENDAR = "M7 5H17A3.5 3.5 0 0 1 20.5 8.5V17A3.5 3.5 0 0 1 17 20.5H7A3.5 3.5 0 0 1 3.5 17V8.5A3.5 3.5 0 0 1 7 5Z" +
-    "M3.5 10h17M8 2.5V6M16 2.5V6"
+private const val CALENDAR =
+    "M7 5H17A3.5 3.5 0 0 1 20.5 8.5V17A3.5 3.5 0 0 1 17 20.5H7A3.5 3.5 0 0 1 3.5 17V8.5A3.5 3.5 0 0 1 7 5Z" +
+        "M3.5 10h17M8 2.5V6M16 2.5V6"
 private const val CLOCK = "M3.5 12A8.5 8.5 0 1 0 20.5 12A8.5 8.5 0 1 0 3.5 12ZM12 7v5l3.3 2"
 private const val SWAP = "M4 9h15l-4-4M20 15H5l4 4"
 
@@ -367,7 +402,13 @@ private fun Overlays(state: PatroState) {
                 .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = top),
         ) {
             Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                val title = if (last == Overlay.SETTINGS) state.text("सेटिङ", "Settings") else state.text("ठाउँहरू", "Places")
+                val title = if (last ==
+                    Overlay.SETTINGS
+                ) {
+                    state.text("सेटिङ", "Settings")
+                } else {
+                    state.text("ठाउँहरू", "Places")
+                }
                 Label(title, Modifier.weight(1f), size = 26.sp, weight = FontWeight.Bold)
                 PillButton(state.text("भयो", "Done")) { state.overlay = null }
             }

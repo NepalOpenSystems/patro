@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    # A dependency joins the first group that matches it.
+    groups:
+      testing:
+        patterns:
+          - 'org.junit*'
+          - 'androidx.test*'
+          - 'androidx.benchmark*'
+          - 'androidx.baselineprofile*'
+          - 'androidx.compose.ui:ui-test*'
+      androidx-compose:
+        patterns:
+          - 'androidx.*'
+      kotlin:
+        patterns:
+          - 'org.jetbrains.kotlin*'
+    ignore:
+      # 0.7 needs ktlint 2, which Spotless cannot run yet. Drop this once it can.
+      - dependency-name: 'io.nlopez.compose.rules:ktlint'
+        versions: ['>= 0.7.0']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

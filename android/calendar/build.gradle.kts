@@ -3,11 +3,20 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // The calendar core: plain Kotlin, no Android, so it can be tested in milliseconds.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.android.lint)
 }
 
 kotlin {
     explicitApi()
-    compilerOptions { jvmTarget = JvmTarget.JVM_21 }
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_21
+        allWarningsAsErrors = true
+    }
+}
+
+lint {
+    warningsAsErrors = true
+    abortOnError = true
 }
 
 java {

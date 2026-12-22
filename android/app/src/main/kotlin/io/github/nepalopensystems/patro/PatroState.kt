@@ -65,6 +65,9 @@ class PatroState(
     val isShifted: Boolean by derivedStateOf { abs(shift) >= 0.5 }
     private var glide: Job? = null
 
+    /** Set when the person has turned animations off: glides become jumps. */
+    var reduceMotion = false
+
     fun dragShift(to: Double) {
         glide?.cancel()
         shift = to
@@ -73,6 +76,10 @@ class PatroState(
     /** Moves the time smoothly, so the sky travels there. */
     fun glideShift(to: Double) {
         glide?.cancel()
+        if (reduceMotion) {
+            shift = to
+            return
+        }
         glide = scope.launch {
             val distance = abs(to - shift)
             Animatable(shift.toFloat()).animateTo(
@@ -111,9 +118,11 @@ class PatroState(
     /** Today and the time right now in [place], whatever has been dragged. */
     val todaySerial: Int by derivedStateOf { place.local(this.now).serial }
 
-    // The chosen day
+    // The chosen day. A phone clock outside the table shows the table's nearest day.
+    private val tableDays =
+        PatroCalendar.monthStart(0)..<PatroCalendar.monthStart(PatroCalendar.monthCount)
     private var selectedChoice by mutableStateOf<Int?>(null)
-    val selected: Int by derivedStateOf { selectedChoice ?: moment.serial }
+    val selected: Int by derivedStateOf { (selectedChoice ?: moment.serial).coerceIn(tableDays) }
     val day: PatroDay by derivedStateOf { checkNotNull(PatroCalendar.day(selected)) }
 
     /** The chosen day is the day of the shown instant, so its tithi can be the one running at that very time. */

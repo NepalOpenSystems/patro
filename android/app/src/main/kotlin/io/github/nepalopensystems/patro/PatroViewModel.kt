@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.nepalopensystems.patro.calendar.Astronomy
@@ -15,6 +16,7 @@ import io.github.nepalopensystems.patro.data.SettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
@@ -32,7 +34,8 @@ class PatroViewModel(application: Application) : AndroidViewModel(application) {
             val now = nowMinutes()
             val home = Places.forZone(ZoneId.systemDefault())
             withContext(Dispatchers.Default) { warmUp(now) }
-            state = PatroState(settings, home, now, viewModelScope) { saves.trySend(it) }
+            // Compose's own dispatcher, so animations started from the state run on the display's frames.
+            state = PatroState(settings, home, now, viewModelScope + AndroidUiDispatcher.Main) { saves.trySend(it) }
         }
         viewModelScope.launch {
             for (settings in saves) store.save(settings)

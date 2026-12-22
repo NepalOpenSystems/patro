@@ -8,7 +8,10 @@ plugins {
 
 android {
     namespace = "io.github.nepalopensystems.patro"
-    compileSdk = 37
+    // 37.2 is the newest stable platform; Compose needs at least 37.1.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "io.github.nepalopensystems.patro"
@@ -16,6 +19,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -32,10 +36,28 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+        checkDependencies = true
+    }
+
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
+    }
 }
 
 kotlin {
-    compilerOptions { jvmTarget = JvmTarget.JVM_21 }
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_21
+        allWarningsAsErrors = true
+    }
+}
+
+baselineProfile {
+    // Merges the startup profile so that R8 lays out startup classes first in the dex files.
+    dexLayoutOptimization = true
 }
 
 dependencies {
@@ -54,4 +76,12 @@ dependencies {
     implementation(libs.profileinstaller)
     debugImplementation(libs.compose.tooling)
     baselineProfile(project(":baselineprofile"))
+
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test)
+    androidTestImplementation(libs.test.ext.junit)
+    androidTestImplementation(libs.test.runner)
 }

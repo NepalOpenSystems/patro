@@ -1,8 +1,5 @@
 package io.github.nepalopensystems.patro.calendar
 
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.concurrent.Executors
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -11,6 +8,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.concurrent.Executors
 
 private fun serial(y: Int, m: Int, d: Int): Int = LocalDate.of(y, m, d).toEpochDay().toInt()
 
@@ -28,7 +28,10 @@ class CalendarTest {
         val date = LocalDate.parse(ad)
         val found = requireNotNull(PatroCalendar.day(date.toEpochDay().toInt()))
         assertEquals(listOf(year, month - 1, day), listOf(found.year, found.month, found.day))
-        assertEquals(listOf(date.year, date.monthValue - 1, date.dayOfMonth), listOf(found.adYear, found.adMonth, found.adDay))
+        assertEquals(
+            listOf(date.year, date.monthValue - 1, date.dayOfMonth),
+            listOf(found.adYear, found.adMonth, found.adDay),
+        )
         assertEquals(weekday, found.weekday)
     }
 

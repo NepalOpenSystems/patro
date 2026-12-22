@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+      Dependency freshness is Dependabot's job. These checks fail a build the day somebody else publishes a release,
+      with no change in this repository.
+    -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <!-- The joined strings are SVG path data, where "Z" followed by "M" needs no space. -->
+    <issue id="TextConcatSpace" severity="ignore" />
+    <!-- Android Studio and its icon tools write adaptive icons to mipmap-anydpi-v26, even with minSdk 26. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+</lint>

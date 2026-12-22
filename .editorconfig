@@ -14,3 +14,13 @@ indent_size = 2
 
 [*.{kt,kts}]
 ktlint_function_naming_ignore_when_annotated_with = Composable
+ktlint_code_style = android_studio
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ij_kotlin_imports_layout = *,java.**,javax.**,kotlin.**,^
+# The app's own theme locals.
+compose_allowed_composition_locals = LocalColors,LocalMetrics,LocalFonts,LocalReduceMotion
+# Passing State down defers the read to layout or draw, so a drag or animation does not recompose.
+ktlint_compose_state-param-check = disabled
+# Event lambdas go last here, so call sites read as a block: PillButton(text) { ... }.
+ktlint_compose_lambda-param-event-trailing = disabled

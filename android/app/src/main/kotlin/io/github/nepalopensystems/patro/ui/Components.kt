@@ -16,18 +16,23 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 
 /** Text in the chosen font. Sizes are the design's pixels. */
 @Composable
@@ -57,7 +62,7 @@ fun Label(
     }
     BasicText(
         text = text,
-        modifier = modifier,
+        modifier = if (maxLines == 1) modifier.opticalLine(size, lineHeight) else modifier,
         style = style,
         maxLines = maxLines,
         softWrap = maxLines > 1,
@@ -66,9 +71,28 @@ fun Label(
     )
 }
 
+/**
+ * Makes one line of text exactly [lineHeight] tall with its digits in the middle, in every font. By default tall
+ * Devanagari glyphs stretch the line and push the text off centre.
+ */
+private fun Modifier.opticalLine(size: TextUnit, lineHeight: TextUnit) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val height = constraints.constrainHeight(lineHeight.roundToPx())
+    val baseline = placeable[FirstBaseline]
+    val target = (height / 2f + size.toPx() * 0.33f).roundToInt()
+    layout(placeable.width, height, mapOf(FirstBaseline to target)) { placeable.place(0, target - baseline) }
+}
+
 /** A line icon from SVG path data drawn on a [viewport] sized square, as in the design. */
 @Composable
-fun LineIcon(path: String, color: Color, modifier: Modifier = Modifier, size: Dp = 24.dp, viewport: Float = 24f, stroke: Float = 2f) {
+fun LineIcon(
+    path: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    viewport: Float = 24f,
+    stroke: Float = 2f,
+) {
     val shape = remember(path) { svgPath(path) }
     Canvas(modifier.size(size)) {
         scale(this.size.width / viewport, Offset.Zero) {

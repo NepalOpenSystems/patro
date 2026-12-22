@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "io.github.nepalopensystems.patro.baselineprofile"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     defaultConfig {
         minSdk = 28
         targetSdk = 37
@@ -24,4 +26,5 @@ dependencies {
     implementation(libs.benchmark.macro)
     implementation(libs.uiautomator)
     implementation(libs.test.ext.junit)
+    implementation(libs.test.runner)
 }
