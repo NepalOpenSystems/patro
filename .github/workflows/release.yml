@@ -13,6 +13,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.1' }}
