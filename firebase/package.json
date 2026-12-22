@@ -1,0 +1,24 @@
+{
+  "name": "patro-firebase",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "format": "biome format .",
+    "lint": "biome lint --error-on-warnings . && tsc --noEmit",
+    "test": "firebase emulators:exec --only auth,firestore --project demo-patro \"vitest run --testTimeout=20000\"",
+    "emulators": "firebase emulators:start --project demo-patro"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@firebase/rules-unit-testing": "6.0.0",
+    "@types/node": "26.6.12",
+    "firebase": "13.5.1",
+    "firebase-tools": "16.0.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

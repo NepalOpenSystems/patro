@@ -27,6 +27,13 @@ updates:
       - dependency-name: "io.nlopez.compose.rules:ktlint"
         versions: [">= 0.7.0"]
 
+  - package-ecosystem: npm
+    directory: /firebase
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

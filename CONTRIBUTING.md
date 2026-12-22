@@ -33,12 +33,13 @@ Android tests on an emulator.
 
 Each app's `moon.yml` lists its checks. They call the app's own tools, which you can also run yourself:
 
-| Folder     | Format                                    | Lint                                            | Test                            |
-| ---------- | ----------------------------------------- | ----------------------------------------------- | ------------------------------- |
-| `android/` | ktlint, through Spotless                  | Android lint                                    | JUnit                           |
-| `macos/`   | swift-format                              | Swift warnings as errors                        | Swift Testing                   |
-| `core/`    |                                           |                                                 | The vectors match the reference |
-| The rest   | dprint, for JSON, Markdown, TOML and YAML | actionlint and zizmor, for the GitHub workflows |                                 |
+| Folder      | Format                                    | Lint                                            | Test                             |
+| ----------- | ----------------------------------------- | ----------------------------------------------- | -------------------------------- |
+| `android/`  | ktlint, through Spotless                  | Android lint                                    | JUnit                            |
+| `macos/`    | swift-format                              | Swift warnings as errors                        | Swift Testing                    |
+| `firebase/` | Biome                                     | Biome and TypeScript                            | Vitest, on the Firebase emulator |
+| `core/`     |                                           |                                                 | The vectors match the reference  |
+| The rest    | dprint, for JSON, Markdown, TOML and YAML | actionlint and zizmor, for the GitHub workflows |                                  |
 
 To fix formatting: `./gradlew spotlessApply` in `android/`, `xcrun swift-format format -i -r .` in `macos/PatroKit`, and
 `dprint fmt` at the top. Warnings fail the build in Kotlin and in Swift.
