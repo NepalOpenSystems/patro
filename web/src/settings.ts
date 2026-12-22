@@ -20,6 +20,8 @@ export interface Settings {
   readonly showSecondClock: boolean;
   /** False opens on the first place, true on the other one. */
   readonly openWithOther: boolean;
+  /** The place of the second clock, chosen on a device that lets the person pick one. Null is the next place after home. */
+  readonly otherPlace: string | null;
   /** Ids of the places in World time. Null until the person was asked about the place they are in. */
   readonly places: readonly string[] | null;
   /** False until the questions on first open have been answered. */
@@ -37,6 +39,7 @@ export const DEFAULTS: Settings = {
   showSecondDate: true,
   showSecondClock: true,
   openWithOther: false,
+  otherPlace: null,
   places: null,
   welcomed: false,
 };
@@ -87,6 +90,7 @@ const CHECKS: { readonly [K in keyof Settings]: Check<Settings[K]> } = {
   showSecondDate: flag,
   showSecondClock: flag,
   openWithOther: flag,
+  otherPlace: text,
   places: texts,
   welcomed: flag,
 };
