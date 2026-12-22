@@ -1,0 +1,11 @@
+<resources>
+    <color name="night">#101B40</color>
+    <style name="Theme.Patro" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+    </style>
+    <style name="Theme.Patro.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/night</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Patro</item>
+    </style>
+</resources>

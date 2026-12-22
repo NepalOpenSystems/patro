@@ -1,0 +1,51 @@
+package io.github.nepalopensystems.patro
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.nepalopensystems.patro.calendar.Astronomy
+import io.github.nepalopensystems.patro.calendar.PatroCalendar
+import io.github.nepalopensystems.patro.calendar.Places
+import io.github.nepalopensystems.patro.calendar.local
+import io.github.nepalopensystems.patro.data.Settings
+import io.github.nepalopensystems.patro.data.SettingsStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.ZoneId
+
+class PatroViewModel(application: Application) : AndroidViewModel(application) {
+    private val store = SettingsStore(application)
+    private val saves = Channel<Settings>(Channel.CONFLATED)
+
+    /** Null until the saved settings are read. The splash screen covers that moment. */
+    var state by mutableStateOf<PatroState?>(null)
+        private set
+
+    init {
+        viewModelScope.launch {
+            val settings = store.load()
+            val now = nowMinutes()
+            val home = Places.forZone(ZoneId.systemDefault())
+            withContext(Dispatchers.Default) { warmUp(now) }
+            state = PatroState(settings, home, now, viewModelScope) { saves.trySend(it) }
+        }
+        viewModelScope.launch {
+            for (settings in saves) store.save(settings)
+        }
+    }
+
+    /** Works out this month away from the main thread, so the first frame finds everything ready. */
+    private fun warmUp(now: Double) {
+        val today = PatroCalendar.day(Places.Kathmandu.local(now).serial) ?: return
+        val first = PatroCalendar.monthStart(today.monthIndex)
+        for (serial in first - 7..first + 38) PatroCalendar.day(serial)?.tithiIndex
+        Astronomy.tithiAt(today.serial, today.sun.rise)
+    }
+}
+
+fun nowMinutes(): Double = System.currentTimeMillis() / 60_000.0

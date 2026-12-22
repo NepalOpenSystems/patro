@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ne">
+<head>
+<meta charset="utf-8">
+<title>Phone app</title>
+<script src="./support.js"></script>
+<script src="./patro.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&family=Noto+Sans+Devanagari:wdth,wght@62.5..100,400..800&family=Baloo+2:wght@400..800&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #2F7FD0;outline-offset:2px}
+@keyframes rollA{from{transform:translateY(38%);opacity:0}}
+@keyframes rollB{from{transform:translateY(38%);opacity:0}}
+@keyframes nextA{from{transform:translateX(60px);opacity:0}}
+@keyframes nextB{from{transform:translateX(60px);opacity:0}}
+@keyframes prevA{from{transform:translateX(-60px);opacity:0}}
+@keyframes prevB{from{transform:translateX(-60px);opacity:0}}
+.sp{transition-duration:.62s;transition-timing-function:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1)}
+input{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;min-width:0}
+input:focus-visible{outline:2px solid #2F7FD0;outline-offset:-2px;border-radius:12px}
+.orb{transition:transform .35s cubic-bezier(.3,1.8,.5,1)}.orb:hover{transform:scale(1.06) rotate(-6deg)}.orb:active{transform:scale(.9)}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.up{animation:up .4s cubic-bezier(.2,.9,.3,1)}
+.th,.th *{transition:background-color .55s ease,color .55s ease,border-color .55s ease,fill .55s ease,stroke .55s ease,box-shadow .55s ease,transform .5s cubic-bezier(.2,.9,.3,1)!important}
+.th .rv{transition:none!important}
+.th .paper{transition:background-color 0s .72s!important}
+@keyframes openA{from{clip-path:circle(0 at 78% 72%)}to{clip-path:circle(130% at 78% 72%)}}
+@keyframes openB{from{clip-path:circle(0 at 78% 72%)}to{clip-path:circle(130% at 78% 72%)}}
+@keyframes inkA{from{opacity:0;transform:translateY(5px)}}
+@keyframes inkB{from{opacity:0;transform:translateY(5px)}}
+.pv{transition:max-width .42s cubic-bezier(.3,.8,.3,1),height .42s cubic-bezier(.3,.8,.3,1),margin .42s cubic-bezier(.3,.8,.3,1),opacity .3s ease,transform .42s cubic-bezier(.3,1.5,.5,1),color .3s ease,font-size .42s cubic-bezier(.3,.8,.3,1)}
+@keyframes twk{50%{opacity:.25}}
+.tw1{animation:twk 4.5s ease-in-out infinite}.tw2{animation:twk 6.5s -2s ease-in-out infinite}.tw3{animation:twk 8s -5s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rays{animation:spin 60s linear infinite}
+@keyframes puff{50%{transform:scale(1.16)}}
+.puff{animation:puff 6s ease-in-out infinite}
+@keyframes sway{from{transform:translateX(-5px)}to{transform:translateX(6px)}}
+.sway{animation:sway 14s ease-in-out infinite alternate}.sway2{animation:sway 19s ease-in-out infinite alternate-reverse}
+@keyframes bobm{50%{transform:translateY(-1.5px)}}
+.bobm{animation:bobm 7s ease-in-out infinite}
+@keyframes rise{0%{transform:translateY(3px);opacity:0}35%,60%{opacity:1}100%{transform:translateY(-3px);opacity:0}}
+@keyframes sink{0%{transform:translateY(-3px);opacity:0}35%,60%{opacity:1}100%{transform:translateY(3px);opacity:0}}
+.rise{animation:rise 3.6s ease-in-out infinite}.sink{animation:sink 3.6s ease-in-out infinite}
+@keyframes fadein{from{opacity:0}}
+@keyframes hello{from{transform:translateY(60px) scale(.96);opacity:0}}
+.hello{animation:hello .6s .35s cubic-bezier(.2,1.2,.3,1) backwards}
+.lang{transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s,background .25s}.lang:active{transform:scale(.97)}
+.fadein{animation:fadein .3s ease-out}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{ fx }}" lang="ne" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: {{ t.bg }}; color: {{ t.ink }}; font-family: {{ font }}; font-size: 16px; line-height: 1.3">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 430px">
+<dc-import name="Sky" lang="{{ lang }}" place="{{ pid }}" serial="{{ sel }}" minute="{{ min }}" now="{{ nowMin }}" on-scrub="{{ scrub }}" pill="{{ isToday }}" tithi="{{ showT }}" moon-name="{{ ti.name }}" weather="{{ sky }}" font="{{ font }}" hint-size="390px,430px"></dc-import>
+</div>
+<div style="position: absolute; left: 14px; right: 8px; top: 10px; display: flex; align-items: center; color: #ffffff">
+<div style="flex: 1; display: flex; gap: 6px">
+<sc-for list="{{ chips }}" as="c" hint-placeholder-count="2">
+<button onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="height: 48px; padding: 4px 12px 0; border-radius: 16px; text-align: left; white-space: nowrap; line-height: 20px; background: {{ c.bg }}; color: {{ c.fg }}; transition: background .3s, color .3s"><span style="display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500">{{ c.name }}<sc-if value="{{ c.wx }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 3px; margin-left: 5px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: -4px"><path d="{{ c.icon }}"></path></svg>{{ c.deg }}</span></sc-if></span><span style="display: block; font-size: 18px; font-weight: 700">{{ c.time }}</span></button>
+</sc-for>
+</div>
+<button onClick="{{ flip }}" aria-label="{{ flipL }}" style="padding-top: 6px; width: 44px; height: 44px; font-size: 17px; font-weight: 600">{{ flipT }}</button>
+<button onClick="{{ openSet }}" aria-label="{{ setL }}" style="width: 44px; height: 44px; display: grid; place-items: center"><svg aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 8h8M17.5 8h3M3.5 16h3M12.5 16h8"></path><circle cx="14.5" cy="8" r="2.8"></circle><circle cx="9.5" cy="16" r="2.8"></circle></svg></button>
+</div>
+<div style="position: absolute; left: 26px; right: 24px; top: 77px; display: flex; justify-content: space-between; align-items: flex-end; color: #ffffff; pointer-events: none; opacity: {{ heroO }}; transition: opacity .25s">
+<div style="animation: {{ roll }} .45s cubic-bezier(.2,1.3,.4,1)">
+<div style="font-size: 88px; font-weight: 600; line-height: 80px; height: 74px">{{ a.big }}</div>
+<div style="font-size: 20px; font-weight: 600; white-space: nowrap; line-height: 25px">{{ a.month }}</div>
+<div style="font-size: 16px; white-space: nowrap; line-height: 20px">{{ a.week }}</div>
+</div>
+<sc-if value="{{ two }}" hint-placeholder-val="{{ true }}">
+<div style="text-align: right; animation: {{ roll }} .45s .05s cubic-bezier(.2,1.3,.4,1) backwards">
+<div style="font-size: 52px; font-weight: 500; line-height: 50px; height: 46px">{{ b.big }}</div>
+<div style="font-size: 20px; font-weight: 600; white-space: nowrap; line-height: 25px">{{ b.month }}</div>
+<div style="font-size: 16px; white-space: nowrap; line-height: 20px">{{ b.week }}</div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ then.on }}" hint-placeholder-val="{{ false }}"><button class="fadein" onClick="{{ resetT }}" aria-label="{{ then.label }}" style="position: absolute; left: 20px; right: 20px; top: 374px; height: 32px; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 14.5px; line-height: 20px; padding-top: 3px; color: #ffffff; white-space: nowrap"><sc-for list="{{ then.list }}" as="x" hint-placeholder-count="2"><span>{{ x.name }} <b style="font-weight: 700">{{ x.time }}</b></span></sc-for><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-top: -4px"><path d="M3 6.500h6.500a3.500 3.500 0 0 1 0 7H6M5.800 3.500l-3 3 3 3"></path></svg></button></sc-if>
+<div class="sp" style="position: absolute; left: 0; top: 0; width: 390px; height: 900px; box-sizing: border-box; padding: 0 13px; border-radius: 28px 28px 0 0; background: {{ t.bg }}; transform: translateY({{ sheetY }}px); transition-property: transform">
+<sc-if value="{{ isCal }}" hint-placeholder-val="{{ true }}">
+<div>
+<button onClick="{{ toggle }}" aria-label="{{ toggleL }}" style="display: flex; width: 100%; height: 26px; align-items: center; justify-content: center"><span style="width: 40px; height: 5px; border-radius: 3px; background: {{ t.grab }}"></span></button>
+<div style="display: flex; align-items: center; height: 44px; padding-left: 11px">
+<div style="flex: 1; display: flex; align-items: baseline; gap: 10px; white-space: nowrap"><span style="font-size: 22px; font-weight: 700">{{ head }}</span><span style="font-size: 15px; color: {{ t.mute }}">{{ headSub }}</span></div>
+<button onClick="{{ prev }}" aria-label="{{ prevL }}" style="width: 44px; height: 44px; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4l-6 6 6 6"></path></svg></button>
+<button onClick="{{ next }}" aria-label="{{ nextL }}" style="width: 44px; height: 44px; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4l6 6-6 6"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, 52px); height: 24px; font-size: 14px; font-weight: 500; text-align: center; color: {{ t.mute }}">
+<sc-for list="{{ wk }}" as="w" hint-placeholder-count="7"><span style="color: {{ w.c }}">{{ w.t }}</span></sc-for>
+</div>
+<div onPointerDown="{{ down }}" onPointerUp="{{ up }}" style="position: relative; touch-action: pan-y; animation: {{ slide }} .42s cubic-bezier(.2,.9,.3,1)">
+<div class="sp" style="position: absolute; left: 1px; top: 1px; width: 50px; height: 54px; border-radius: 16px; background: {{ hl.bg }}; transform: translate({{ hl.x }}px, {{ hl.y }}px); transition-property: transform, background"></div>
+<sc-for list="{{ weeks }}" as="r" hint-placeholder-count="5">
+<div class="sp" style="position: relative; display: grid; grid-template-columns: repeat(7, 52px); height: {{ r.h }}px; opacity: {{ r.o }}; visibility: {{ r.v }}; overflow: hidden; transition-property: height, opacity, visibility">
+<sc-for list="{{ r.days }}" as="d" hint-placeholder-count="7">
+<button onClick="{{ d.pick }}" aria-label="{{ d.label }}" aria-pressed="{{ d.on }}" disabled="{{ d.none }}" style="position: relative; width: 52px; height: 56px; opacity: {{ d.o }}; color: {{ d.c }}; box-sizing: border-box; border-radius: 17px; box-shadow: {{ d.ring }}">
+<span style="display: flex; justify-content: center; align-items: center; gap: 3px; height: {{ topH }}px; padding-top: 4px"><span style="font-size: {{ fs }}px; font-weight: 600; line-height: 28px">{{ d.a }}</span><span style="display: flex; flex-direction: column; font-size: 13px; font-weight: 500; line-height: 11px; color: {{ d.c2 }}"><span style="font-size: 10.5px; font-weight: 700">{{ d.mon }}</span><span>{{ d.b }}</span></span></span>
+<span style="display: block; font-family: {{ small }}; font-size: 11.5px; line-height: 16px; font-stretch: {{ st }}; font-weight: {{ d.tw }}; color: {{ d.tc }}; white-space: nowrap">{{ d.t }}</span>
+<sc-if value="{{ d.hol }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 23px; top: 2px; width: 5px; height: 5px; border-radius: 50%; background: {{ d.c }}"></span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ showT }}" hint-placeholder-val="{{ true }}">
+<div>
+<div style="display: flex; gap: 16px; align-items: center; margin: 10px 11px 0; padding: 14px 0 12px; border-top: 1px solid {{ t.line }}">
+<button class="orb" onClick="{{ peek }}" aria-label="{{ ti.see }}" title="{{ ti.see }}" style="flex: none; border-radius: 34px"><svg aria-hidden="true" width="68" height="68" viewBox="-34 -34 68 68" style="display: block"><circle r="33" fill="{{ t.moonOff }}"></circle><path d="{{ ti.moon }}" fill="{{ t.moonOn }}"></path><g fill="{{ t.moonOff }}" opacity="0.13"><circle cx="-9" cy="-10" r="7"></circle><circle cx="8" cy="4" r="9"></circle><circle cx="-7" cy="14" r="4"></circle></g><circle r="32.5" fill="none" stroke="{{ t.moonRim }}"></circle></svg></button>
+<div style="flex: 1; min-width: 0">
+<div style="display: flex; align-items: baseline; gap: 9px; white-space: nowrap"><span style="font-size: 25px; font-weight: 700; line-height: 30px">{{ ti.name }}</span><span style="font-size: 14px; color: {{ t.mute }}">{{ ti.paksha }}</span></div>
+<div style="font-size: 15px; color: {{ t.mute }}">{{ ti.till }}</div>
+<sc-if value="{{ isToday }}" hint-placeholder-val="{{ true }}"><div style="font-size: 15px; color: {{ t.mute }}; white-space: nowrap">{{ ti.rise }}</div></sc-if>
+<sc-if value="{{ ti.hol }}" hint-placeholder-val="{{ false }}"><div style="font-size: 16px; font-weight: 600; color: {{ t.red }}">{{ ti.hol }}</div></sc-if>
+</div>
+</div>
+<div class="sp" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 11px; opacity: {{ upO }}; transition-property: opacity">
+<sc-for list="{{ up3 }}" as="u" hint-placeholder-count="3">
+<button onClick="{{ u.go }}" style="text-align: left; min-height: 64px">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="-8 -8 16 16"><circle r="7.5" fill="{{ t.moonOff }}"></circle><path d="{{ u.moon }}" fill="{{ t.moonOn }}"></path><circle r="7.5" fill="none" stroke="{{ t.moonRim }}"></circle></svg>{{ u.name }}</span>
+<span style="display: block; font-size: 14px; color: {{ t.mute }}">{{ u.inn }}</span>
+<span style="display: block; font-size: 14px; color: {{ t.mute }}">{{ u.date }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ clean }}" hint-placeholder-val="{{ false }}">
+<div style="margin: 10px 11px 0; padding-top: 10px; border-top: 1px solid {{ cleanL }}">
+<sc-if value="{{ dayHol }}" hint-placeholder-val="{{ false }}"><div style="font-size: 20px; font-weight: 700; color: {{ t.red }}; padding-bottom: 4px">{{ dayHol }}</div></sc-if>
+<sc-for list="{{ hols }}" as="h" hint-placeholder-count="3">
+<button onClick="{{ h.go }}" style="display: flex; width: 100%; height: 48px; align-items: center; gap: 12px; text-align: left"><span style="flex: 1; min-width: 0; font-size: 17px; font-weight: 600; line-height: 25px; white-space: nowrap">{{ h.name }}<span style="display: block; line-height: 18px; font-size: 14px; font-weight: 400; color: {{ t.mute }}">{{ h.date }}</span></span><span style="font-size: 15px; color: {{ t.mute }}; white-space: nowrap">{{ h.inn }}</span></button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ isWorld }}" hint-placeholder-val="{{ false }}">
+<div class="up" style="padding: 18px 11px 0">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px"><h2 style="margin: 0; font-size: 26px; font-weight: 700">{{ wT }}</h2><button onClick="{{ openPlaces }}" style="height: 44px; padding: 6px 16px 0; border-radius: 22px; background: {{ t.bar }}; font-size: 16px; font-weight: 600">{{ addT }}</button></div>
+<div onPointerDown="{{ wDown }}" onPointerMove="{{ wMove }}" onPointerUp="{{ wUp }}" onPointerCancel="{{ wUp }}" style="position: relative; margin-top: 0; max-height: 536px; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none">
+<sc-for list="{{ world }}" as="p" hint-placeholder-count="3">
+<div style="padding: 5px 0 7px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<button onClick="{{ p.go }}" style="text-align: left; min-height: 44px; min-width: 0"><span style="display: block; font-size: 20px; font-weight: 700; line-height: 24px; white-space: nowrap">{{ p.name }}<sc-if value="{{ p.wx }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; font-size: 16px; font-weight: 500; color: {{ t.mute }}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: -4px"><path d="{{ p.icon }}"></path></svg>{{ p.deg }}</span></sc-if></span><span style="display: block; font-size: 14.5px; line-height: 19px; color: {{ t.mute }}; white-space: nowrap">{{ p.sub }}</span></button>
+<div style="text-align: right; white-space: nowrap"><div style="line-height: 32px"><span style="font-size: 15px; color: {{ t.mute }}">{{ p.pre }}</span> <span style="font-size: 32px; font-weight: 600">{{ p.time }}</span> <span style="font-size: 15px; color: {{ t.mute }}">{{ p.post }}</span></div><div style="font-size: 14.5px; line-height: 19px; color: {{ t.mute }}">{{ p.date }}</div></div>
+</div>
+<div style="position: relative; height: 62px; margin-top: 5px; border-radius: 16px; overflow: hidden; background: {{ p.sky }}">
+<svg aria-hidden="true" width="342" height="62" style="display: block">
+<defs><radialGradient id="{{ warm }}"><stop offset="0" stop-color="#FFC27A" stop-opacity="0.75"></stop><stop offset="1" stop-color="#FFC27A" stop-opacity="0"></stop></radialGradient></defs>
+<sc-for list="{{ p.tiles }}" as="k" hint-placeholder-count="0"><g transform="{{ k.at }}">
+<g fill="none" stroke="#ffffff" stroke-linecap="round"><path class="tw1" d="{{ p.s1 }}" stroke-width="1.500"></path><path class="tw2" d="{{ p.s2 }}" stroke-width="2.100"></path><path class="tw3" d="{{ p.s3 }}" stroke-width="1.200"></path></g>
+<g transform="{{ p.rAt }}"><ellipse rx="34" ry="24" fill="{{ warmF }}"></ellipse></g><g transform="{{ p.sAt }}"><ellipse rx="34" ry="24" fill="{{ warmF }}"></ellipse></g>
+<path d="{{ p.arc }}" fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 6"></path>
+<g transform="{{ p.c1 }}"><path class="sway" d="M-13 5a4 4 0 0 1 1-8 6.500 6.500 0 0 1 12-2 5 5 0 0 1 9 2 4 4 0 0 1 1 8z" fill="#ffffff" fill-opacity="0.7"></path></g><g transform="{{ p.c2 }}"><path class="sway2" d="M-9 4a3 3 0 0 1 1-6 5 5 0 0 1 9-1 3.600 3.600 0 0 1 6 1.500 3 3 0 0 1 1 5.500z" fill="#ffffff" fill-opacity="0.5"></path></g>
+<g transform="{{ p.rAt }}"><circle r="6.500" fill="#FFD25E"></circle><path class="rise" d="M-3.500-11.500 0-15l3.500 3.500" fill="none" stroke="#ffffff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"></path></g>
+<g transform="{{ p.sAt }}"><circle r="6.500" fill="#FFB05C"></circle><path class="sink" d="M-3.500-15 0-11.500l3.500-3.500" fill="none" stroke="#ffffff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"></path></g>
+<sc-if value="{{ p.moon }}" hint-placeholder-val="{{ false }}"><g transform="{{ p.mAt }}"><g class="bobm"><circle r="13" fill="#FFF1C9" fill-opacity="0.13"></circle><circle r="7.500" fill="#FFF1C9"></circle><g fill="#E6CF96"><circle cx="-2.200" cy="-2.400" r="1.700"></circle><circle cx="2.400" cy="1" r="1.900"></circle><circle cx="-1.800" cy="3.200" r="1.200"></circle></g><path d="{{ p.dark }}" transform="{{ p.face }}" fill="#2E4078"></path></g></g></sc-if>
+</g></sc-for>
+<path d="{{ p.far }}" fill="#ffffff" fill-opacity="{{ p.farO }}"></path><path d="M0 46V41c26-7 48 2 74-1s44-7 70-1 46-6 74-2 40 5 62 0 40-4 62 1v8z" fill="{{ p.land }}" fill-opacity="0.55"></path>
+<svg x="8" y="13" width="42" height="32.800" viewBox="0 244 100 78"><path d="{{ p.lm }}" fill="{{ p.land }}"></path></svg><svg x="268" y="13" width="67.200" height="32.800" viewBox="234 244 160 78"><path d="{{ p.lm }}" fill="{{ p.land }}"></path></svg>
+<rect y="45" width="342" height="17" fill="{{ p.land }}"></rect>
+<sc-if value="{{ ghost }}" hint-placeholder-val="{{ false }}"><g class="fadein"><path d="{{ gLine }}" stroke="#ffffff" stroke-width="1.800" stroke-linecap="round" stroke-dasharray="1 5"></path><g transform="{{ p.gAt }}"><circle r="6.500" fill="#1B2C5E" fill-opacity="0.5" stroke="#ffffff" stroke-width="1.600" stroke-dasharray="2.600 2.500"></circle></g><text x="{{ gx }}" y="57.500" text-anchor="{{ gEnd }}" font-size="12.500" font-weight="600" fill="#ffffff">{{ p.nowT }}</text></g></sc-if>
+<path d="M171 0V62" stroke="#ffffff" stroke-width="2.500"></path>
+<g transform="{{ p.at }}"><sc-if value="{{ p.up }}" hint-placeholder-val="{{ true }}"><g><circle class="puff" r="14" fill="#FFE08A" fill-opacity="0.35"></circle><path class="rays" d="M0-10.500V-13M0 10.500V13M10.500 0H13M-10.500 0H-13M7.400-7.400 9.200-9.200M-7.400 7.400-9.200 9.200M7.400 7.400 9.200 9.200M-7.400-7.400-9.200-9.200" stroke="#FFD75A" stroke-width="2" stroke-linecap="round"></path><circle r="8" fill="#FFCB3D" stroke="#FFF3C9" stroke-width="1.500"></circle></g></sc-if><sc-if value="{{ p.down }}" hint-placeholder-val="{{ false }}"><circle r="4.500" fill="{{ p.land }}" stroke="#FFD25E" stroke-width="2"></circle></sc-if></g>
+</svg>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 8px; margin-top: 4px">
+<button onClick="{{ back1 }}" aria-label="{{ back1L }}" style="height: 48px; border-radius: 16px; background: {{ t.bar }}; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4l-6 6 6 6"></path></svg></button>
+<button onClick="{{ resetT }}" style="padding-top: 6px; height: 48px; border-radius: 16px; background: {{ sb.bg }}; color: {{ sb.fg }}; font-size: 17px; font-weight: 600; transition: background .25s">{{ sb.t }}</button>
+<button onClick="{{ fwd1 }}" aria-label="{{ fwd1L }}" style="height: 48px; border-radius: 16px; background: {{ t.bar }}; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4l6 6-6 6"></path></svg></button>
+</div>
+<div style="font-size: 14.5px; color: {{ t.mute }}; text-align: center; margin-top: 8px">{{ wHint }}</div>
+</div>
+</sc-if>
+<sc-if value="{{ isConv }}" hint-placeholder-val="{{ false }}">
+<div class="up" style="padding: 18px 11px 0">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px"><h2 style="margin: 0; font-size: 26px; font-weight: 700">{{ cT }}</h2><button onClick="{{ convToday }}" style="height: 44px; padding: 6px 16px 0; border-radius: 22px; background: {{ t.bar }}; font-size: 16px; font-weight: 600">{{ todayT }}</button></div>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+<div style="position: relative; margin-top: 10px; border-radius: 22px; background: {{ t.bar }}; padding: 10px 12px 12px">
+<div style="font-size: 15px; font-weight: 600; color: {{ t.mute }}; padding: 0 4px 4px">{{ g.title }}</div>
+<div style="position: relative; height: 132px; overflow: hidden; display: grid; grid-template-columns: 82px minmax(0, 1fr) 112px">
+<div style="position: absolute; left: 0; right: 0; top: 44px; height: 44px; border-radius: 14px; background: {{ t.thumb }}"></div>
+<sc-for list="{{ g.cols }}" as="w" hint-placeholder-count="3">
+<div onPointerDown="{{ w.down }}" onPointerMove="{{ w.move }}" onPointerUp="{{ w.up }}" onPointerCancel="{{ w.up }}" style="position: relative; height: 132px; touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none">
+<div style="position: absolute; left: 0; right: 0; top: -44px; transform: translateY({{ w.y }}px)">
+<sc-for list="{{ w.items }}" as="x" hint-placeholder-count="5">
+<div style="height: 44px; opacity: {{ x.o }}">
+<sc-if value="{{ x.input }}" hint-placeholder-val="{{ false }}"><input inputmode="numeric" value="{{ w.text }}" onChange="{{ w.type }}" onFocus="{{ w.focus }}" onBlur="{{ w.blur }}" onKeyDown="{{ w.key }}" aria-label="{{ w.label }}" style="width: 100%; height: 44px; box-sizing: border-box; padding: 6px 0 0; text-align: center; font-size: 27px; font-weight: 700"></sc-if>
+<sc-if value="{{ x.mid }}" hint-placeholder-val="{{ false }}"><div style="height: 44px; line-height: 50px; text-align: center; font-size: 22px; font-weight: 700; white-space: nowrap">{{ x.t }}</div></sc-if>
+<sc-if value="{{ x.side }}" hint-placeholder-val="{{ true }}"><button onClick="{{ x.go }}" aria-label="{{ x.label }}" style="padding-top: 6px; display: block; width: 100%; height: 44px; font-size: 19px; font-weight: 500; white-space: nowrap; color: {{ t.mute }}">{{ x.t }}</button></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 0 4px">
+<div style="min-width: 0"><div style="font-size: 23px; font-weight: 700; line-height: 28px; white-space: nowrap">{{ cv.week }}</div><div style="font-size: 16px; color: {{ t.mute }}">{{ cv.dist }}</div></div>
+<sc-if value="{{ showTi }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="34" height="34" viewBox="-17 -17 34 34"><circle r="16" fill="{{ t.moonOff }}"></circle><path d="{{ cv.moon }}" fill="{{ t.moonOn }}"></path><circle r="16" fill="none" stroke="{{ t.moonRim }}"></circle></svg>{{ cv.tithi }}</div></sc-if>
+</div>
+<button onClick="{{ goMonth }}" style="padding-top: 6px; width: 100%; height: 50px; margin-top: 16px; border-radius: 17px; background: #C4203A; color: #ffffff; font-size: 17px; font-weight: 600">{{ cv.see }}</button>
+</div>
+</sc-if>
+</div>
+<div style="position: absolute; left: {{ br.l }}px; bottom: {{ br.b }}px; width: {{ br.w }}px; height: {{ br.h }}px; box-sizing: border-box; padding: {{ br.p }}px; border-radius: {{ br.r }}px; background: {{ t.bar }}; box-shadow: {{ br.sh }}; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<span class="sp" style="position: absolute; left: {{ br.tl }}px; top: {{ br.tt }}px; width: {{ br.tw }}px; height: {{ br.th }}px; border-radius: 26px; background: {{ t.thumb }}; transform: translateX({{ br.x }}px); transition-property: transform"></span>
+<button onClick="{{ goToday }}" aria-pressed="{{ isToday }}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 13.5px; line-height: 17px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1"></path></svg>{{ todayT }}</button>
+<button onClick="{{ goMonth }}" aria-pressed="{{ isMonth }}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 13.5px; line-height: 17px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"></rect><path d="M3.5 10h17M8 2.5V6M16 2.5V6"></path></svg>{{ monthT }}</button>
+<button onClick="{{ goWorld }}" aria-pressed="{{ isWorld }}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 13.5px; line-height: 17px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.3 2"></path></svg>{{ worldT }}</button>
+<button onClick="{{ goConv }}" aria-pressed="{{ isConv }}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 13.5px; line-height: 17px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h15l-4-4M20 15H5l4 4"></path></svg>{{ convT }}</button>
+</div>
+<div class="sp" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: #0A1024; opacity: {{ ov.shade }}; visibility: {{ ov.v }}; pointer-events: {{ ov.pe }}; transition-property: opacity, visibility; transition-duration: .3s; transition-timing-function: ease"></div>
+<div class="paper" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; box-sizing: border-box; padding: 16px 24px 0; border-radius: 28px 28px 0 0; overflow: hidden; isolation: isolate; background: {{ t.bg }}; transform: translateY({{ ov.y }}px); visibility: {{ ov.v }}; pointer-events: {{ ov.pe }}; transition: transform .42s cubic-bezier(.2,.9,.25,1), visibility .42s">
+<div class="rv" aria-hidden="true" style="position: absolute; inset: 0; z-index: -1; background: {{ t.bg }}; animation: {{ opened }} .7s cubic-bezier(.45,.05,.3,1)"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; height: 48px"><h2 style="margin: 0; font-size: 26px; font-weight: 700">{{ ov.title }}</h2><button onClick="{{ closeOv }}" style="height: 44px; padding: 6px 18px 0; border-radius: 22px; background: {{ t.bar }}; font-size: 16px; font-weight: 600">{{ ov.done }}</button></div>
+<sc-if value="{{ isSet }}" hint-placeholder-val="{{ false }}">
+<div>
+<div aria-hidden="true" style="margin: 10px -11px 0; padding: 8px 0 6px; border-radius: 20px; background: {{ t.bar }}; overflow: hidden"><div style="animation: {{ inked }} .4s ease-out">
+<div style="display: flex; justify-content: center; font-size: 14px; line-height: 22px; white-space: nowrap"><span>{{ pv.n0 }} <b style="font-weight: 700">{{ pv.t0 }}</b></span><span class="pv" style="display: block; overflow: hidden; max-width: {{ pv.cw }}px; opacity: {{ pv.co }}"><span style="padding-left: 18px; color: {{ t.mute }}">{{ pv.n1 }} <b style="font-weight: 700">{{ pv.t1 }}</b></span></span></div>
+<div style="display: grid; grid-template-columns: repeat(7, 52px); justify-content: center">
+<sc-for list="{{ prevDays }}" as="d" hint-placeholder-count="7">
+<div class="pv" style="position: relative; width: 52px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: {{ d.c }}; border-radius: 17px; background: {{ d.pbg }}; transition-delay: {{ d.dl }}ms">
+<span style="display: flex; justify-content: center; align-items: center; height: 28px; padding-top: 4px"><span class="pv" style="font-size: {{ fs }}px; font-weight: 600; line-height: 28px; transition-delay: {{ d.dl }}ms">{{ d.a }}</span><span class="pv" style="display: flex; flex-direction: column; overflow: hidden; margin-left: {{ pv.bm }}px; max-width: {{ pv.bw }}px; opacity: {{ pv.bo }}; font-size: 13px; font-weight: 500; line-height: 13px; color: {{ d.c2 }}; transition-delay: {{ d.dl }}ms"><span style="font-size: 10.5px; font-weight: 700">{{ d.mon }}</span><span>{{ d.b }}</span></span></span>
+<span class="pv" style="display: block; font-family: {{ small }}; height: {{ pv.th }}px; opacity: {{ pv.to }}; transform: translateY({{ pv.ty }}px); font-size: 11.5px; line-height: 16px; font-stretch: {{ st }}; font-weight: {{ d.tw }}; color: {{ d.tc }}; white-space: nowrap; transition-delay: {{ d.dl }}ms">{{ d.t }}</span>
+<sc-if value="{{ d.h }}" hint-placeholder-val="{{ false }}"><span class="pv" style="position: absolute; left: 23px; top: 2px; width: 5px; height: 5px; border-radius: 50%; background: {{ d.c }}; transform: scale({{ pv.dot }}); transition-delay: {{ d.dl }}ms"></span></sc-if>
+</div>
+</sc-for>
+</div>
+</div></div>
+<div style="margin-top: 4px">
+<sc-for list="{{ toggles }}" as="g" hint-placeholder-count="4">
+<button role="switch" aria-checked="{{ g.on }}" onClick="{{ g.flip }}" style="display: flex; width: 100%; min-height: 58px; align-items: center; gap: 14px; text-align: left; border-bottom: 1px solid {{ t.line }}">
+<span style="flex: 1; min-width: 0; padding-top: 3px"><span style="display: block; font-size: 17px; font-weight: 600; line-height: 22px">{{ g.t }}</span><span style="display: block; font-size: 14px; line-height: 18px; color: {{ t.mute }}">{{ g.d }}</span></span>
+<span style="flex: none; width: 52px; height: 32px; border-radius: 16px; background: {{ g.bg }}; transition: background .25s"><span class="sp" style="display: block; width: 26px; height: 26px; margin: 3px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 4px rgba(10,16,36,.3); transform: translateX({{ g.x }}px); transition-property: transform"></span></span>
+</button>
+</sc-for>
+</div>
+<div role="group" aria-label="{{ fontT }}" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+<sc-for list="{{ fonts }}" as="f" hint-placeholder-count="4">
+<button onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" aria-label="{{ f.name }}" style="height: 70px; border-radius: 16px; background: {{ t.bar }}; box-shadow: {{ f.ring }}; transition: box-shadow .25s; font-family: {{ f.fam }}; text-align: center; white-space: nowrap"><span style="display: block; font-size: 25px; font-weight: 600; line-height: 34px; padding-top: 4px">{{ f.a }} <span style="font-size: 16px; font-weight: 500">{{ f.b }}</span></span><span style="display: block; font-size: 13px; line-height: 18px; color: {{ t.mute }}">{{ f.name }}</span></button>
+</sc-for>
+</div>
+<div style="margin-top: 8px">
+<sc-for list="{{ segs }}" as="g" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 52px"><span style="font-size: 17px; font-weight: 600; padding-top: 4px; white-space: nowrap">{{ g.t }}</span>
+<div role="group" aria-label="{{ g.t }}" style="position: relative; width: {{ g.w }}px; height: 44px; padding: 4px; box-sizing: border-box; border-radius: 15px; background: {{ t.bar }}; display: flex"><span class="sp" style="position: absolute; left: 4px; top: 4px; width: {{ g.tw }}px; height: 36px; border-radius: 12px; background: {{ t.thumb }}; transform: translateX({{ g.x }}px); transition-property: transform"></span>
+<sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="position: relative; width: {{ g.tw }}px; height: 36px; padding-top: 5px; font-size: 15.5px; font-weight: 600; white-space: nowrap">{{ o.l }}</button></sc-for></div></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isPlaces }}" hint-placeholder-val="{{ false }}">
+<div>
+<input id="find-place" value="{{ q }}" onChange="{{ find }}" placeholder="{{ findT }}" aria-label="{{ findT }}" style="width: 100%; box-sizing: border-box; height: 48px; margin-top: 12px; padding: 0 16px; border-radius: 16px; background: {{ t.bar }}; font-size: 17px">
+<div style="margin-top: 8px; height: 620px; overflow-y: auto">
+<sc-for list="{{ allPlaces }}" as="p" hint-placeholder-count="8">
+<button onClick="{{ p.flip }}" aria-pressed="{{ p.on }}" disabled="{{ p.lock }}" style="display: flex; width: 100%; height: 62px; align-items: center; gap: 12px; text-align: left; border-bottom: 1px solid {{ t.line }}">
+<span style="flex: 1; min-width: 0; white-space: nowrap"><span style="display: block; font-size: 18px; font-weight: 600; line-height: 22px">{{ p.name }}</span><span style="display: block; font-size: 14.5px; line-height: 19px; color: {{ t.mute }}">{{ p.sub }}</span></span>
+<span style="font-size: 17px; white-space: nowrap; color: {{ t.mute }}">{{ p.time }}</span>
+<span style="flex: none; width: 28px; height: 28px; border-radius: 50%; box-sizing: border-box; border: 2px solid {{ p.bd }}; background: {{ p.bg }}; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{ p.tick }}"><path d="M3.5 8.5l3 3 6-7"></path></svg></span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ ask.on }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(10,16,36,.62); opacity: {{ ask.o }}; transition: opacity .35s ease">
+<div class="hello" style="position: absolute; left: 12px; right: 12px; bottom: 12px">
+<div role="dialog" aria-modal="true" aria-label="भाषा छान्नुहोस्, Choose your language" style="padding: 26px 18px 18px; border-radius: 32px; background: {{ t.bg }}; transform: translateY({{ ask.y }}px); transition: transform .42s cubic-bezier(.5,0,.8,.4); font-family: 'Anek Devanagari', 'Mukta', sans-serif">
+<h2 style="margin: 0; text-align: center; font-size: 26px; font-weight: 700; line-height: 34px">भाषा छान्नुहोस्<br><span lang="en">Choose your language</span></h2>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 20px">
+<sc-for list="{{ ask.opts }}" as="o" hint-placeholder-count="2">
+<button class="lang" lang="{{ o.id }}" onClick="{{ o.pick }}" aria-label="{{ o.label }}" style="display: flex; align-items: center; gap: 16px; width: 100%; box-sizing: border-box; height: 100px; padding: 0 16px 0 14px; border-radius: 24px; text-align: left; background: {{ t.bar }}; box-shadow: {{ o.ring }}">
+<span aria-hidden="true" style="flex: none; width: 72px; height: 72px; box-sizing: border-box; padding-top: 7px; border-radius: 20px; background: #C4203A; color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 4px"><span style="font-size: 38px; font-weight: 600; line-height: 44px">{{ o.a }}</span><span style="font-size: 17px; font-weight: 500">{{ o.b }}</span></span>
+<span style="flex: 1; min-width: 0; padding-top: 4px"><span style="display: block; font-size: 28px; font-weight: 700; line-height: 34px">{{ o.name }}</span><span style="display: block; font-size: 16px; line-height: 21px; color: {{ t.mute }}; white-space: nowrap">{{ o.eg }}</span></span>
+<span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: {{ o.dot }}; color: {{ o.fg }}; transition: background .2s, color .2s"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="{{ o.icon }}"></path></svg></span>
+</button>
+</sc-for>
+</div>
+<div style="margin-top: 16px; text-align: center; font-size: 15px; line-height: 21px; color: {{ t.mute }}">पछि सेटिङमा बदल्न सकिन्छ<br><span lang="en">You can change this later in Settings</span></div>
+</div></div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["ne","en"],"default":"ne"},"dark":{"editor":"boolean","default":false},"platform":{"editor":"enum","options":["ios","android"],"default":"ios"},"view":{"editor":"enum","options":["today","month","world","convert"],"default":"today"},"tithi":{"editor":"boolean","default":true},"home":{"editor":"enum","options":["auto","ktm","syd","doh","lon","nyc"],"default":"auto"},"minute":{"editor":null},"pickDay":{"editor":null},"open":{"editor":null},"places":{"editor":null},"weather":{"editor":null},"welcome":{"editor":"boolean","default":false},"shift":{"editor":null},"font":{"editor":"enum","options":["anek","mukta","noto","baloo"],"default":"anek"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { lang: null, view: null, sel: null, shift: +p.shift || 0, ask: !!p.welcome, said: null, theme: null, font: null, fx: 0, rev: 0, ink: 0, place: null, M: null, n: 0, dir: '', tick: 0, ov: p.open || null, ovLast: p.open || 'set', q: '', list: null, start: null, on: {}, drag: null, draft: null };
+  }
+  componentDidMount() { this.iv = setInterval(() => this.setState(s => ({ tick: s.tick + 1 })), 10000); }
+  componentWillUnmount() { clearInterval(this.iv); cancelAnimationFrame(this.gl); cancelAnimationFrame(this.fling); clearTimeout(this.fxT); clearTimeout(this.askT); }
+  renderVals() {
+    const P = window.Patro, S = this.state, p = this.props, set = x => this.setState(x);
+    const lang = S.lang ?? p.lang ?? 'ne', ne = lang === 'ne', L = (a, b) => ne ? a : b, N = x => ne ? P.digits(x) : String(x), GS = i => P.GM[i].slice(0, 3);
+    const view = S.view ?? p.view ?? 'today', month = view === 'month';
+    const on = { tithi: p.tithi ?? true, two: true, hol: true, clock: true, ...S.on }, shown = on;
+    // Places and time. One instant drives every screen: now, plus the shift the person dragged.
+    if (!this.home) this.home = !p.home || p.home === 'auto' ? P.home() : p.home;
+    const home = this.home, other = home === 'ktm' ? 'syd' : 'ktm', list = S.list ?? [home, other, ...(p.places ? p.places.split(' ') : []).filter(x => x !== home && x !== other)];
+    const now = p.minute != null && +p.minute >= 0 ? (P.START + 252) * 1440 - P.OFF + +p.minute : P.inst(), inst = now + S.shift;
+    const startId = S.start ?? home, pid = S.place ?? startId, at = P.local(pid, inst), min = at.min, today = P.local(pid, now).serial;
+    const sel = S.sel ?? (p.pickDay != null ? P.START + +p.pickDay : at.serial), D = P.day(sel), isNow = sel === at.serial, M = S.M ?? D.M;
+    const name = q => { const x = P.place(q); return q === 'ktm' ? L('नेपाल', 'Nepal') : x[lang]; };
+    const theme = S.theme ?? (p.dark ? 'dark' : 'light'), dark = theme === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark', fid = S.font ?? p.font ?? 'anek';
+    const FF = { anek: "'Anek Devanagari', 'Mukta', sans-serif", mukta: "'Mukta', 'Anek Devanagari', sans-serif", noto: "'Noto Sans Devanagari', 'Anek Devanagari', sans-serif", baloo: "'Baloo 2', 'Anek Devanagari', sans-serif" };
+    const setTheme = x => { if (x === theme) return; const was = dark, will = x === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : x === 'dark'; clearTimeout(this.fxT); set({ theme: x, fx: was !== will, rev: S.rev + (was !== will ? 1 : 0) }); this.fxT = setTimeout(() => set({ fx: false }), 760); };
+    const t = dark ? { bg: '#111A35', ink: '#EEF2FB', mute: '#A9B4D2', line: '#2A365C', grab: '#46547F', red: '#FF8A92', sel: '#2A3866', bar: '#1E2A4E', thumb: '#3A4A80', shade: 'rgba(0,0,0,.4)', moonOff: '#0A1024', moonOn: '#FFF1C9', moonRim: '#46547F', gold: '#FFD25E', sw: '#56669A' }
+      : { bg: '#FFFFFF', ink: '#16213E', mute: '#56617F', line: '#DDE3EE', grab: '#C3CBDB', red: '#C4203A', sel: '#DFE9F6', bar: '#EEF3FA', thumb: '#FFFFFF', shade: 'rgba(22,33,62,.18)', moonOff: '#24305A', moonOn: '#FFE9A8', moonRim: '#24305A', gold: '#8A5A00', sw: '#A3AEC4' };
+
+    // Hero dates
+    const bs = { big: P.digits(D.d), month: ne ? P.MONTH.ne[D.m] + ' ' + N(D.y) : P.MONTH.en[D.m] + ' ' + D.y, week: P.WEEK.ne[D.wd] };
+    const ad = { big: String(D.gd), month: GS(D.gm) + ' ' + D.gy, week: P.WEEK.en[D.wd] };
+    const rel = d => d < 0 ? L('हिजो', 'yesterday') : d > 0 ? L('भोलि', 'tomorrow') : '';
+    const two = [home, pid !== home ? pid : list.find(x => x !== home)].filter(x => x && (on.clock || x === pid));
+    const chips = two.map(id => { const c = P.local(id, now), act = id === pid, r = rel(c.serial - P.local(home, now).serial); return { name: name(id) + (r ? ', ' + r : ''), time: P.clock(c.min, lang), on: act, bg: act ? 'rgba(255,255,255,.95)' : 'rgba(10,20,54,.28)', fg: act ? '#16213E' : '#FFFFFF', pick: () => { cancelAnimationFrame(this.gl); set({ place: id, sel: null, M: null, n: S.n + 1, dir: '' }); } }; });
+
+    // Weather is planned, not live. The weather prop holds sample values such as "rain:19 clear:8", one per place in the list.
+    const wxs = p.weather ? p.weather.split(' ').map(x => x.split(':')) : [], WI = { sun: 'M8 1.500v1.200M8 13.300v1.200M1.500 8h1.200M13.300 8h1.200M3.400 3.400l.9.9M11.700 11.700l.9.9M3.400 12.600l.9-.9M11.700 4.300l.9-.9M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', moon: 'M13 9.800A5.500 5.500 0 1 1 6.400 3a4.500 4.500 0 0 0 6.600 6.800z', cloud: 'M4.600 12.500h6.600a2.700 2.700 0 0 0 .3-5.400 3.700 3.700 0 0 0-7.100-.6 3 3 0 0 0 .2 6z', rain: 'M4.600 9.800h6.600a2.500 2.500 0 0 0 .3-5 3.600 3.600 0 0 0-7-.5 2.800 2.800 0 0 0 .1 5.500zM5.600 12.200l-.7 1.800M8.400 12.200l-.7 1.800M11.200 12.200l-.7 1.800', snow: 'M4.600 9.800h6.600a2.500 2.500 0 0 0 .3-5 3.600 3.600 0 0 0-7-.5 2.800 2.800 0 0 0 .1 5.500zM5.200 12.800h.01M8 14.200h.01M10.800 12.800h.01', fog: 'M3.500 4.500h9M1.800 8h10M5 11.500h9' };
+    const wxOf = id => { const w = wxs[list.indexOf(id)]; if (!w) return { wx: false, icon: '', deg: '' }; const c = P.local(id, now), o = P.solar(c.serial, id); return { wx: true, icon: WI[w[0] === 'clear' ? (c.min > o.rise && c.min < o.set ? 'sun' : 'moon') : w[0]], deg: N(w[1]) + '°' }; };
+    chips.forEach((c, i) => Object.assign(c, wxOf(two[i])));
+
+    // The moon tonight. Tapping it glides the sky to the best hour to see it, tapping again glides back.
+    const mk = sel + pid; if (this.mk !== mk) { this.mk = mk; this.mt = P.moonTimes(sel, pid); this.mn = P.moonNight(sel, pid); }
+    const best = this.mn ?? Math.round(P.solar(sel, pid).set + 100), there = Math.abs(min - best) < 3;
+    const glide = to => { cancelAnimationFrame(this.gl); const from = S.shift; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return set({ shift: to }); const t0 = performance.now(), T = 900 + Math.min(900, Math.abs(to - from)), f = t => { const k = Math.min(1, Math.max(0, (t - t0) / T)), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(2 - 2 * k, 2) / 2; set({ shift: k < 1 ? from + (to - from) * e : to }); if (k < 1) this.gl = requestAnimationFrame(f); }; this.gl = requestAnimationFrame(f); };
+
+    // Calendar
+    const first = P.monthStart(M), F = P.day(first), lead = F.wd, len = P.len(M), rows = Math.ceil((lead + len) / 7);
+    const go = (s, extra) => { const d = P.day(s); if (d) set({ sel: s, M: d.M, n: S.n + 1, ...extra }); };
+    const step = k => { const dir = k > 0 ? 'next' : 'prev'; if (!month) return go(sel + 7 * k, { dir }); const s = P.addBS(first, k); if (s !== first) go(P.addBS(sel - D.d + 1 === first ? sel : first, k), { dir }); };
+    const cell = (s, inMonth, on = shown) => {
+      const d = P.day(s); if (!d) return { a: '', b: '', t: '', mon: '', none: true, o: 0 };
+      const act = s === sel, isT = s === today, k = on.tithi ? d.tithi.k : 0, key = k === 10 || k === 25 || k === 14 || k === 29, fill = act && isT, off = d.wd === 6 || (on.hol && !!d.holiday);
+      const base = fill ? '#FFFFFF' : off ? t.red : t.ink;
+      return { a: ne ? P.digits(d.d) : d.gd, b: on.two ? (ne ? d.gd : P.digits(d.d)) : '', mon: on.two && ne && d.gd === 1 ? GS(d.gm) : '', t: on.tithi ? P.tithiName(k, lang) : '', c: base, c2: fill ? '#FFFFFF' : off ? t.red : t.mute,
+        tc: fill ? '#FFFFFF' : key ? t.gold : t.mute, tw: key ? 700 : 400, hol: on.hol && !!d.holiday, h: !!d.holiday, on: act, o: inMonth ? 1 : 0.38, none: false, ring: isT && !act ? 'inset 0 0 0 2px ' + t.red : 'none', pbg: isT ? '#C4203A' : 'transparent',
+        pick: () => { if (!this.swiped) go(s, { dir: d.M === M ? '' : d.M > M ? 'next' : 'prev' }); },
+        label: `${P.digits(d.d)} ${P.MONTH.ne[d.m]}, ${d.gd} ${P.GM[d.gm]}${on.tithi ? ', ' + P.tithiName(k, lang) : ''}${on.hol && d.holiday ? ', ' + d.holiday[ne ? 0 : 1] : ''}` };
+    };
+    let selRow = 0; const weeks = [];
+    for (let r = 0; r < rows; r++) { const f = first - lead + r * 7; if (sel >= f && sel < f + 7) selRow = r; weeks.push({ days: Array.from({ length: 7 }, (_, c) => cell(f + c, f + c >= first && f + c < first + len)) }); }
+    weeks.forEach((w, i) => { const v = month || i === selRow; w.h = v ? 56 : 0; w.o = v ? 1 : 0; w.v = v ? 'visible' : 'hidden'; });
+    const z = P.local(home, now).serial, wk0 = z - P.day(z).wd;
+
+    // Tithi: the one running at this instant, or at sunrise in Kathmandu on another day. End time in the chosen place.
+    const K = P.local('ktm', inst), T = isNow ? P.tithiAt(K.serial, K.min) : D.tithi, endI = (isNow ? K.serial : sel) * 1440 + T.end - P.OFF, E = P.local(pid, endI), eT = P.clock(E.min, lang), dd = E.serial - sel;
+    const when = ne ? (dd > 0 ? 'भोलि ' : dd < 0 ? 'अघिल्लो दिन ' : '') + eT : eT + (dd > 0 ? ' tomorrow' : dd < 0 ? ' the day before' : ''), k2 = (T.k + 1) % 30;
+    const inn = i => i === 1 ? L('भोलि', 'Tomorrow') : L(P.digits(i) + ' दिनमा', 'In ' + i + ' days');
+    const both = d => ne ? `${P.digits(d.d)} ${P.MONTH.ne[d.m]}${on.two ? `, ${d.gd} ${GS(d.gm)}` : ''}` : `${d.gd} ${GS(d.gm)}${on.two ? `, ${P.digits(d.d)} ${P.MONTH.ne[d.m]}` : ''}`;
+    const find = f => { for (let i = 1; i < 45; i++) { const d = P.day(sel + i); if (d && f(d.tithi.k)) return { i, d }; } };
+    const up3 = !on.tithi ? [] : [k => k === 10 || k === 25, k => k === 14, k => k === 29].map(find).filter(Boolean).sort((a, b) => a.i - b.i).map(({ i, d }) => ({ name: P.tithiName(d.tithi.k, lang), moon: P.moon(d.tithi.elong, 7.5), inn: inn(i), date: both(d), go: () => go(d.serial, { dir: 'next' }) }));
+    const hols = []; let last = '';
+    if (!on.tithi && on.hol) for (let i = 1; i < 200 && hols.length < (month && rows > 5 ? 2 : 3); i++) { const d = P.day(sel + i), h = d && d.holiday && d.holiday[ne ? 0 : 1]; if (h && h !== last) hols.push({ name: h, date: both(d), inn: inn(i), go: () => go(d.serial, { dir: 'next' }) }); last = h || ''; }
+
+    const G1 = P.day(first + len - 1), span = GS(F.gm) + (F.gy !== G1.gy ? ' ' + F.gy : '') + ' – ' + GS(G1.gm) + ' ' + G1.gy, ab = S.n % 2 ? 'A' : 'B';
+
+    // World time: each strip is one day of sky, all moved together so the middle line is the same instant
+    const W = 342, hm = m => { m = Math.abs(Math.round(m)); const h = Math.floor(m / 60), x = m % 60; return ne ? (h ? N(h) + ' घण्टा' : '') + (x ? ' ' + N(x) + ' मिनेट' : '') : (h ? h + ' h' : '') + (x ? ' ' + x + ' min' : ''); };
+    const slid = Math.abs(S.shift) >= 10, gX = Math.max(9, Math.min(W - 9, W / 2 - S.shift / 1440 * W)), gOut = Math.abs(gX - W / 2) < 86, gLeft = gX < W / 2, gBefore = gLeft === gOut;
+    if (!this.sf) { let q = 5; const z = () => (q = (q * 16807) % 2147483647) / 2147483647; this.sf = Array.from({ length: 66 }, (_, i) => ({ m: (i + z()) * 1440 / 66, y: 4 + z() * 34 })); this.warm = 'warm' + Math.random().toString(36).slice(2, 8); }
+    const LM = { ktm: 'M20 324v-10h52v10zM27 314v-9h38v9zM18 306l12-9h32l12 9zM33 298v-8h26v8zM25 291l11-8h20l11 8zM38 284v-7h16v7zM31 278l9-7h12l9 7zM45 272v-11h2v11zM318 324v-7h58v7zM325 317c0-22 44-22 44 0zM339 301v-9h16v9zM340 292l7-22 7 22zM346 271v-9h2v9z', syd: 'M250 324C276 254 356 254 382 324h-7C351 264 281 264 257 324zM240 307h150v5H240zM246 294h9v32h-9zM377 294h9v32h-9zM8 324v-9h84v9zM14 316c1-16 9-27 22-33 3 13 1 25-6 33zM32 316c2-23 14-37 31-43 3 18 0 33-10 43zM56 316c2-17 10-27 23-32 3 13 1 24-6 32z', gulf: 'M24 324v-30c18 3 27 14 29 30zM22 324v-52h2.500v52zM58 324v-22h12v22zM74 324v-34h9v34zM322 324v-14l4-4v-20l4-5v-19l3-5v-17l1.500-14 1.500 14v17l3 5v19l4 5v20l4 4v14zM356 324v-26h11v26zM371 324v-16h12v16zM304 324v-15h11v15z', city: 'M8 324v-22h12v22zM23 324v-38h13v38zM39 324v-29l7-8 7 8v29zM56 324v-19h14v19zM73 324v-30h9v30zM312 324v-20h12v20zM327 324v-36h11v36zM341 324v-48h4v-8h2v8h4v48zM355 324v-31h12v31zM370 324v-18h13v18z' };
+    const world = view !== 'world' ? [] : list.map(id => {
+      const c = P.local(id, inst), d = P.day(c.serial), sol = P.solar(c.serial, id), h = P.local(home, inst), df = c.off - h.off, stops = [], scene = P.place(id).scene;
+      const ease = q => { q = Math.max(0, Math.min(1, q / 330 + 0.5)); return q * q * (3 - 2 * q); }, wrap = m => ((m % 1440) + 1440) % 1440, light = m => { const g = Math.abs(wrap(m - sol.noon + 720) - 720); return ease((sol.set - sol.rise) / 2 - g); };
+      for (let i = 0; i <= 48; i++) stops.push(P.mix('#24386F', '#7DBBEF', light(c.min - 720 + i * 30)) + ' ' + (i / 48 * 100).toFixed(1) + '%');
+      // One day of sky is a tile, drawn twice so it never runs out. The sun rides its path at the middle line; land stays still.
+      const px = m => (m / 1440 * W).toFixed(1), c0 = Math.cos((sol.rise - sol.noon) / 720 * Math.PI), yy = m => { const k = Math.cos((m - sol.noon) / 720 * Math.PI) - c0; return k > 0 ? 45 - 30 * Math.pow(k / (1 - c0), 0.8) : 45 + 9 * Math.pow(-k / (1 + c0), 0.6); };
+      const ky = id + c.serial; this.wt = this.wt || {};
+      const fix = this.wt[ky] || (this.wt[ky] = (() => {
+        const s = ['', '', '']; this.sf.forEach((q, i) => { if (light(q.m) < 0.12) s[i % 3] += `M${px(q.m)} ${q.y.toFixed(1)}h.01`; });
+        let arc = ''; for (let i = 0; i <= 30; i++) { const m = sol.rise + (sol.set - sol.rise) * i / 30; arc += (i ? 'L' : 'M') + px(m) + ' ' + yy(m).toFixed(1); }
+        const mb = P.moonNight(c.serial, id), mo = mb == null ? null : P.moonAt(c.serial, mb, id), at = (m, y) => `translate(${px(m)} ${y})`;
+        return { s1: s[0], s2: s[1], s3: s[2], arc, rAt: at(sol.rise, 41), sAt: at(sol.set, 41), c1: at(sol.noon - 150, 24), c2: at(sol.noon + 130, 17), moon: !!mo, mAt: mo ? at(mb, (30 - 14 * Math.sin(Math.max(0, mo.alt) * Math.PI / 180)).toFixed(1)) : '', dark: mo ? P.moon(180 + Math.min(179.9, Math.min(mo.e, 360 - mo.e)), 7.9) : 'M0 0', face: mo ? `rotate(${mo.face.toFixed(1)})` : '' };
+      })());
+      const off = W / 2 - c.min / 1440 * W, nl = P.local(id, now), full = P.clock(c.min, lang), cut = ne ? full.lastIndexOf(' ') : full.indexOf(' ');
+      return { ...wxOf(id), ...fix, name: name(id), date: P.WEEK[ne ? 'neS' : 'enS'][d.wd] + ', ' + both(d), sub: (id === home ? L('तपाईं यहाँ', 'You are here') : hm(df).trim() ? hm(df).trim() + ' ' + (df < 0 ? L('पछाडि', 'behind') : L('अगाडि', 'ahead')) : L('उही समय', 'same time')), sky: `linear-gradient(180deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.2) 74%),linear-gradient(90deg,${stops.join(',')})`,
+        pre: ne ? full.slice(0, cut) : '', post: ne ? '' : full.slice(cut + 1), time: ne ? full.slice(cut + 1) : full.slice(0, cut),
+        tiles: [off, off + (off > 0 ? -W : W)].map(q => ({ at: `translate(${q.toFixed(1)} 0)` })), up: c.min >= sol.rise && c.min <= sol.set, down: c.min < sol.rise || c.min > sol.set, at: `translate(${W / 2} ${yy(c.min).toFixed(1)})`, gAt: `translate(${gX.toFixed(1)} ${Math.min(45, yy(nl.min)).toFixed(1)})`, nowT: L('अहिले ', 'Now ') + (ne ? P.clock(nl.min, lang).split(' ').pop() : P.clock(nl.min, lang)),
+        far: scene === 'ktm' ? 'M0 46V36l16-7 14 6 20-15 13 9 11-5 19 14 24-6 18-12 9 6 22 10 25-9 20-15 12 8 7-4 18 16 26 3 24-14 18 12 26-5v18z' : 'M0 46V38c40-8 70 0 110-4s70-5 120 0 80-3 112 1v11z', farO: scene === 'ktm' ? (0.28 + 0.42 * light(c.min)).toFixed(2) : '0.16', lm: LM[scene] || LM.city, land: P.mix('#16234F', '#1F5080', light(c.min)),
+        go: () => { if (!this.moved) set({ place: id, view: 'today', shift: 0, sel: null, M: null, n: S.n + 1, dir: '' }); } };
+    });
+    const sh = S.shift, shT = Math.abs(sh) < 0.5 ? L('अहिले', 'Now') : L('अहिलेमा फर्कनुहोस्', 'Back to now');
+    const snap = x => { const l = P.local(home, now + x).min; return x + Math.round(l / 15) * 15 - l; };
+
+    // Converter: six wheels, one date
+    const conv = view === 'convert', y0 = 1975, y1 = 2100, shiftBy = { bd: (s, n) => s + n, bm: P.addBS, by: (s, n) => P.addBS(s, 12 * n), gd: (s, n) => s + n, gm: P.addAD, gy: (s, n) => P.addAD(s, 12 * n) };
+    const text = (f, d) => f === 'bd' ? N(d.d) : f === 'bm' ? P.MONTH[lang][d.m] : f === 'by' ? N(d.y) : f === 'gd' ? String(d.gd) : f === 'gm' ? P.GM[d.gm] : String(d.gy);
+    const pickC = (s, x) => { const d = P.day(s); if (d) set({ sel: s, M: d.M, dir: '', ...x }); };
+    const col = f => {
+      const move = shiftBy[f], dr = S.drag && S.drag.f === f ? S.drag : null, num = f !== 'bm' && f !== 'gm', nameF = { bd: L('नेपाली गते', 'Nepali day'), by: L('नेपाली साल', 'Nepali year'), gd: L('अङ्ग्रेजी मितिको दिन', 'English day'), gy: L('अङ्ग्रेजी मितिको साल', 'English year'), bm: '', gm: '' }[f];
+      const roll = dy => { const n = Math.round(-dy / 44), s = move(this.s0, n); if (P.day(s)) pickC(s, { drag: { f, y: dy + n * 44 }, draft: null }); };
+      return { text: S.draft && S.draft.f === f ? S.draft.v : text(f, D), label: nameF, y: dr ? dr.y : 0,
+        items: [-2, -1, 0, 1, 2].map(k => { const s = k ? move(sel, k) : sel, d = P.day(s); return { t: d && (!k || s !== sel) ? text(f, d) : '', o: k ? 1 - Math.abs(k) * 0.32 : 1, input: !k && num, mid: !k && !num, side: !!k, label: d ? text(f, d) : '', go: () => { if (!this.rolled) pickC(s); } }; }),
+        down: e => { cancelAnimationFrame(this.fling); this.y0 = this.yl = e.clientY; this.tl = e.timeStamp; this.v = 0; this.s0 = sel; this.rolled = false; this.act = f; },
+        move: e => { if (this.act !== f) return; const dy = e.clientY - this.y0; if (!this.rolled) { if (Math.abs(dy) < 6) return; this.rolled = true; e.currentTarget.setPointerCapture(e.pointerId); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+          this.v = 0.6 * this.v + 0.4 * (e.clientY - this.yl) / Math.max(1, e.timeStamp - this.tl); this.yl = e.clientY; this.tl = e.timeStamp; roll(dy); },
+        up: e => { if (this.act !== f) return; this.act = null; if (!this.rolled) return; let dy = e.clientY - this.y0, v = e.timeStamp - this.tl > 80 ? 0 : this.v, done = () => { set({ drag: null }); setTimeout(() => { this.rolled = false; }, 30); };
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+          const g = () => { v *= 0.955; dy += v * 16; if (Math.abs(v) < 0.06) { const to = Math.round(dy / 44) * 44; dy += (to - dy) * 0.3; if (Math.abs(to - dy) < 1) return done(); v = 0; } roll(dy); this.fling = requestAnimationFrame(g); }; g(); },
+        focus: e => { set({ draft: { f, v: text(f, D) } }); e.target.select(); }, blur: () => set({ draft: null }),
+        key: e => { if (e.key === 'Enter') e.target.blur(); const n = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (n) { e.preventDefault(); const s = move(sel, n), d = P.day(s); if (d) pickC(s, { draft: { f, v: text(f, d) } }); } },
+        type: e => { const v = e.target.value, n = parseInt(v.replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c)), 10), x = { draft: { f, v } }; let s = sel;
+          if (f === 'by' && n >= y0 && n <= y1) s = P.addBS(sel, 12 * (n - D.y)); else if (f === 'gy' && n > 1900 && n < 2100) s = P.addAD(sel, 12 * (n - D.gy)); else if (f === 'bd' && n >= 1 && n <= P.len(D.M)) s = sel + n - D.d; else if (f === 'gd' && n >= 1 && n <= new Date(Date.UTC(D.gy, D.gm + 1, 0)).getUTCDate()) s = sel + n - D.gd;
+          pickC(P.day(s) ? s : sel, x); } };
+    };
+    const gB = { title: L('नेपाली मिति (वि.सं.)', 'Nepali date (BS)') }, gA = { title: L('अङ्ग्रेजी मिति (ई.सं.)', 'English date (AD)') };
+    if (conv) { gB.cols = ['bd', 'bm', 'by'].map(col); gA.cols = ['gd', 'gm', 'gy'].map(col); }
+    const df = sel - today, ago = Math.abs(df), dist = !df ? L('आज', 'Today') : ne ? `आजभन्दा ${N(ago.toLocaleString('en-IN'))} दिन ${df > 0 ? 'पछि' : 'अघि'}` : `${ago.toLocaleString('en')} day${ago > 1 ? 's' : ''} ${df > 0 ? 'from now' : 'ago'}`;
+
+    const tg = (key, a, b, x, y) => ({ t: L(a, b), d: L(x, y), on: on[key], bg: on[key] ? (dark ? '#D8405A' : '#C4203A') : t.sw, x: on[key] ? 20 : 0, flip: () => set({ on: { ...S.on, [key]: !on[key] } }) });
+    const seg = (t, w, i, f, ls) => { const tw = (w - 8) / ls.length; return { t, w, tw, x: i * tw, opts: ls.map((l, k) => ({ l, on: k === i, pick: () => f(k) })) }; };
+    const android = p.platform === 'android', ti = ['today', 'month', 'world', 'convert'].indexOf(view), open = x => set({ ov: x, ovLast: x, q: '' }), tab = x => { cancelAnimationFrame(this.gl); set({ view: x, shift: 0, dir: '', drag: null, draft: null }); };
+    const br = android ? { l: 0, b: 0, w: 390, h: 78, p: 0, r: 0, sh: 'none', tl: 17, tt: 10, tw: 64, th: 32, x: ti * 97.5 } : { l: 15, b: 16, w: 360, h: 64, p: 4, r: 30, sh: '0 6px 20px ' + t.shade, tl: 4, tt: 4, tw: 88, th: 56, x: ti * 88 };
+    const q = S.q.trim().toLowerCase();
+    return { t, lang, sel, min, pid, chips, two: on.two, nowMin: isNow ? P.local(pid, now).min : null, a: ne ? bs : ad, b: ne ? ad : bs, sky: wxs.length ? (wxs[list.indexOf(pid)] || ['none'])[0] : 'none', peek: () => glide(there ? 0 : S.shift + best - min), scrub: v => { cancelAnimationFrame(this.gl); set({ shift: S.shift + v - min }); },
+      flip: () => set({ lang: ne ? 'en' : 'ne', n: S.n + 1, dir: '' }), flipT: ne ? 'EN' : 'ने', flipL: ne ? 'Switch to English' : 'नेपालीमा हेर्नुहोस्', setL: L('सेटिङ', 'Settings'), openSet: () => open('set'), openPlaces: () => open('places'), closeOv: () => set({ ov: null }),
+      roll: S.n ? 'roll' + ab : 'none', slide: S.dir ? S.dir + ab : 'none', sheetY: view === 'today' ? 408 : month ? 202 : 74, toggle: () => set({ view: month ? 'today' : 'month', dir: '' }), toggleL: month ? L('हप्ता मात्र देखाउनुहोस्', 'Show one week') : L('पूरा महिना देखाउनुहोस्', 'Show full month'),
+      heroO: ti < 2 ? 1 : 0, isCal: ti < 2, isWorld: view === 'world', isConv: conv, isToday: view === 'today', isMonth: month, head: P.MONTH[lang][M % 12] + ' ' + N(F.y), headSub: span, prev: () => step(-1), next: () => step(1), prevL: L('अघिल्लो', 'Previous'), nextL: L('अर्को', 'Next'),
+      wk: (ne ? P.WEEK.neS : P.WEEK.enS).map((x, i) => ({ t: x, c: i === 6 ? t.red : t.mute })), weeks, prevDays: S.ov === 'set' || S.ovLast === 'set' ? Array.from({ length: 7 }, (_, i) => { const c = cell(wk0 + i, true, { tithi: true, two: true, hol: on.hol }); if (wk0 + i === today) c.c = c.c2 = c.tc = '#FFFFFF'; c.dl = i * 28; return c; }) : [],
+      topH: on.tithi ? 28 : 48, fs: on.tithi ? 22 : 25, hl: { x: 52 * D.wd, y: month ? 56 * selRow : 0, bg: sel === today ? '#C4203A' : t.sel }, st: ne ? '88%' : '75%',
+      down: e => { this.x0 = e.clientX; this.swiped = false; }, up: e => { const dx = e.clientX - (this.x0 ?? e.clientX); if (Math.abs(dx) > 44) { this.swiped = true; step(dx < 0 ? 1 : -1); setTimeout(() => { this.swiped = false; }, 60); } },
+      showT: on.tithi, showTi: on.tithi, clean: !on.tithi, cleanL: hols.length || (on.hol && D.holiday) ? t.line : 'transparent', dayHol: on.hol && D.holiday ? D.holiday[ne ? 0 : 1] : '', hols,
+      ti: { name: on.tithi ? P.tithiName(T.k, lang) : '', paksha: P.paksha(T.k, lang), moon: P.moon(T.elong, 33), see: there ? L('अहिलेको आकाशमा फर्कनुहोस्', 'Back to the sky now') : L('आकाशमा चन्द्रमा हेर्नुहोस्', 'See the moon in the sky'), rise: ((pc, m) => pc < 2 ? L('आज राति चन्द्रमा देखिँदैन', 'No moon to see tonight') : m.rise != null ? (ne ? `चन्द्रोदय ${P.clock(m.rise, 'ne')}, ${P.digits(pc)}% उज्यालो` : `Moonrise ${P.clock(m.rise, 'en')}, ${pc}% lit`) : ne ? `चन्द्रास्त ${P.clock(m.set ?? 0, 'ne')}, ${P.digits(pc)}% उज्यालो` : `Moonset ${P.clock(m.set ?? 0, 'en')}, ${pc}% lit`)(Math.round((1 - Math.cos(T.elong * Math.PI / 180)) * 50), this.mt), hol: on.hol && D.holiday ? D.holiday[ne ? 0 : 1] : '', till: ne ? `${when} सम्म, त्यसपछि ${P.tithiName(k2, lang)}` : `Until ${when}, then ${P.tithiName(k2, lang)}` },
+      up3, upO: month && rows > 5 ? 0 : 1,
+      wT: L('विश्व समय', 'World time'), addT: L('ठाउँ थप्नुहोस्', 'Add place'), world, wHint: Math.abs(sh) >= 0.5 ? hm(sh).trim() + (sh > 0 ? L(' पछि', ' later') : L(' अघि', ' earlier')) : L('समय सार्न दायाँ बायाँ तान्नुहोस्', 'Drag sideways to move through time'), sb: { t: shT, bg: Math.abs(sh) < 0.5 ? t.bar : '#C4203A', fg: Math.abs(sh) < 0.5 ? t.ink : '#FFFFFF' },
+      resetT: () => set({ shift: 0 }), back1: () => set({ shift: sh - 60 }), fwd1: () => set({ shift: sh + 60 }), back1L: L('एक घण्टा अघि', 'One hour back'), fwd1L: L('एक घण्टा पछि', 'One hour forward'),
+      wDown: e => { this.wx = e.clientX; this.w0 = sh; this.moved = false; }, wMove: e => { if (this.wx == null) return; const dx = e.clientX - this.wx; if (!this.moved) { if (Math.abs(dx) < 6) return; this.moved = true; e.currentTarget.setPointerCapture(e.pointerId); } const x = this.w0 - dx * 1440 / W; set({ shift: Math.abs(x) < 10 ? 0 : snap(x) }); }, wUp: () => { this.wx = null; setTimeout(() => { this.moved = false; }, 30); },
+      cT: L('मिति रूपान्तरण', 'Date converter'), groups: conv ? (ne ? [gB, gA] : [gA, gB]) : [], cv: { week: ne ? P.WEEK.ne[D.wd] + (on.two ? ', ' + P.WEEK.en[D.wd] : '') : P.WEEK.en[D.wd], dist, moon: P.moon(D.tithi.elong, 16), tithi: P.tithiName(D.tithi.k, lang), see: L('पात्रोमा हेर्नुहोस्', 'See in calendar') }, convToday: () => set({ sel: null, M: null, shift: 0, draft: null }),
+      br, todayT: L('आज', 'Today'), monthT: L('महिना', 'Month'), worldT: L('विश्व समय', 'World'), convT: L('रूपान्तरण', 'Convert'),
+      goToday: () => { cancelAnimationFrame(this.gl); set({ view: 'today', sel: null, shift: 0, M: null, n: S.n + 1, dir: '', draft: null, drag: null }); }, goMonth: () => tab('month'), goWorld: () => tab('world'), goConv: () => tab('convert'),
+      ov: { pe: S.ov ? 'auto' : 'none', y: S.ov ? 60 : 860, v: S.ov ? 'visible' : 'hidden', shade: S.ov ? 0.5 : 0, title: S.ovLast === 'set' ? L('सेटिङ', 'Settings') : L('ठाउँहरू', 'Places'), done: L('भयो', 'Done') }, isSet: S.ovLast === 'set', isPlaces: S.ovLast === 'places',
+      toggles: [tg('tithi', 'तिथि', 'Tithi', 'सप्तमी, अष्टमी, एकादशी र चन्द्रमा', 'Saptami, Ashtami, Ekadashi and the moon'), tg('hol', 'चाडपर्व र बिदा', 'Festivals and holidays', 'रातो रङ र पर्वको नाम', 'Red days and festival names'), ne ? tg('two', 'अङ्ग्रेजी मिति', '', 'नेपाली मितिको छेउमा', '') : tg('two', '', 'Nepali date', '', 'Beside the English date'), tg('clock', 'दोस्रो घडी', 'Second clock', 'अर्को ठाउँको समय माथि देखाउने', 'Another place’s time at the top')],
+      segs: [seg(L('रूप', 'Look'), 232, ['auto', 'light', 'dark'].indexOf(theme), i => setTheme(['auto', 'light', 'dark'][i]), ne ? ['फोनजस्तै', 'उज्यालो', 'अँध्यारो'] : ['Auto', 'Light', 'Dark']), seg(L('भाषा', 'Language'), 180, ne ? 0 : 1, i => set({ lang: i ? 'en' : 'ne' }), ['नेपाली', 'English']), seg(L('खोल्दा देखिने ठाउँ', 'Open with'), 180, startId === home ? 0 : 1, i => set({ start: i ? other : home, place: null, sel: null, M: null }), [name(home), name(other)])],
+      fx: S.fx ? 'th' : '', opened: S.rev ? 'open' + (S.rev % 2 ? 'A' : 'B') : 'none', inked: S.ink ? 'ink' + (S.ink % 2 ? 'A' : 'B') : 'none', font: FF[fid], small: ne ? 'inherit' : FF.anek, fontT: L('अक्षर', 'Font'),
+      fonts: [['anek', 'Anek'], ['mukta', 'Mukta'], ['noto', 'Noto Sans'], ['baloo', 'Baloo 2']].map(([k, nm]) => ({ name: nm, fam: FF[k], a: ne ? P.digits(P.day(z).d) : P.day(z).gd, b: ne ? P.day(z).gd : P.digits(P.day(z).d), on: k === fid, ring: k === fid ? 'inset 0 0 0 2px ' + t.red : 'inset 0 0 0 2px transparent', pick: () => set({ font: k, ink: S.ink + 1 }) })),
+      pv: { n0: name(home), t0: P.clock(P.local(home, now).min, lang), n1: name(other), t1: P.clock(P.local(other, now).min, lang), cw: on.clock ? 170 : 0, co: on.clock ? 1 : 0, th: on.tithi ? 16 : 0, to: on.tithi ? 1 : 0, ty: on.tithi ? 0 : -6, bw: on.two ? 26 : 0, bm: on.two ? 3 : 0, bo: on.two ? 1 : 0, dot: on.hol ? 1 : 0 },
+      ask: (d => { const go = id => () => { if (S.said) return; set({ said: id }); clearTimeout(this.askT); this.askT = setTimeout(() => { set({ said: id + '!', lang: id, n: S.n + 1, dir: '' }); this.askT = setTimeout(() => set({ ask: false }), 450); }, 420); };
+        const o = (id, name, a, b, eg) => { const y = S.said && S.said.slice(0, 2) === id; return { id, name, a, b, eg, label: name + ', ' + eg, pick: go(id), ring: y ? 'inset 0 0 0 3px #C4203A' : 'inset 0 0 0 3px transparent', dot: y ? '#C4203A' : 'transparent', fg: y ? '#FFFFFF' : t.mute, icon: y ? 'M4.500 10.500l3.800 3.800 7.200-8' : 'M7.500 4l6 6-6 6' }; };
+        const out = S.said && S.said.length > 2; return { on: S.ask, o: out ? 0 : 1, y: out ? 520 : 0, opts: [o('ne', 'नेपाली', P.digits(d.d), d.gd, P.WEEK.ne[d.wd] + ', ' + P.digits(d.d) + ' ' + P.MONTH.ne[d.m]), o('en', 'English', d.gd, P.digits(d.d), P.WEEK.en[d.wd].slice(0, 3) + ', ' + d.gd + ' ' + P.GM[d.gm])] }; })(P.day(z)),
+      ghost: slid, warm: this.warm, warmF: 'url(#' + this.warm + ')', gLine: `M${gX.toFixed(1)} 2V44`, gx: (gX + (gBefore ? -8 : 8)).toFixed(1), gEnd: gBefore ? 'end' : 'start',
+      then: { on: view === 'today' && slid && list.length > 1, label: L('अहिलेमा फर्कनुहोस्', 'Back to now'), list: list.filter(x => x !== pid).slice(0, 2).map(x => ({ name: name(x), time: P.clock(P.local(x, inst).min, lang) })) },
+      q: S.q, findT: L('सहर वा देश खोज्नुहोस्', 'Find a city or country'), find: e => set({ q: e.target.value }),
+      allPlaces: S.ovLast !== 'places' ? [] : P.PLACES.filter(x => !q || [x.ne, x.en, x.cne, x.cen].some(y => y.toLowerCase().includes(q))).map(x => { const i = list.includes(x.id), lock = x.id === home; return { name: x[lang], sub: ne ? x.cne : x.cen, time: P.clock(P.local(x.id, inst).min, lang), on: i, lock, bg: i ? (lock ? t.sw : '#C4203A') : 'transparent', bd: i ? (lock ? t.sw : '#C4203A') : t.grab, tick: i ? 1 : 0, flip: () => set({ list: i ? list.filter(y => y !== x.id) : [...list, x.id], place: S.place === x.id ? null : S.place }) }; }) };
+  }
+}
+</script>
+</body>
+</html>
