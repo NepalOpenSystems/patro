@@ -4,17 +4,18 @@
 
 Patro is open source and native on every platform. One repository holds them all.
 
-| Folder                | What it is                                                   | Status      |
-| --------------------- | ------------------------------------------------------------ | ----------- |
-| [`android/`](android) | Android app, Kotlin and Jetpack Compose                      | In progress |
-| `ios/`                | iPhone and iPad app                                          | Planned     |
-| [`macos/`](macos)     | Mac menu bar app and widgets, Swift and SwiftUI              | In progress |
-| [`web/`](web)         | Web app for phones and desktops, TypeScript and Preact       | In progress |
-| `windows/`, `linux/`  | Tray and top bar apps                                        | Maybe later |
-| [`core/`](core)       | Calendar reference and the test vectors every app must match | Ready       |
-| [`fonts/`](fonts)     | The fonts every app ships, and their licences                |             |
-| [`design/`](design)   | The design source the apps are built from                    |             |
-| [`brand/`](brand)     | App icon and marks                                           |             |
+| Folder                  | What it is                                                   | Status      |
+| ----------------------- | ------------------------------------------------------------ | ----------- |
+| [`android/`](android)   | Android app, Kotlin and Jetpack Compose                      | In progress |
+| `ios/`                  | iPhone and iPad app                                          | Planned     |
+| [`macos/`](macos)       | Mac menu bar app and widgets, Swift and SwiftUI              | In progress |
+| [`web/`](web)           | Web app for phones and desktops, TypeScript and Preact       | In progress |
+| `windows/`, `linux/`    | Tray and top bar apps                                        | Maybe later |
+| [`core/`](core)         | Calendar reference and the test vectors every app must match | Ready       |
+| [`firebase/`](firebase) | Sign-in and sync that all apps share, with its rules         | In progress |
+| [`fonts/`](fonts)       | The fonts every app ships, and their licences                |             |
+| [`design/`](design)     | The design source the apps are built from                    |             |
+| [`brand/`](brand)       | App icon and marks                                           |             |
 
 ## Android
 

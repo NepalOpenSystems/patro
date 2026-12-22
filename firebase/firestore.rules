@@ -1,0 +1,181 @@
+rules_version = '2';
+
+// The data these rules protect is described in CONTRACT.md. Change both together.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Whatever is not opened below is closed, public themes included.
+
+    match /users/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      // An account is created only just after signing in. A device that still holds a token for a deleted account
+      // therefore cannot bring its data back.
+      function signedInJustNow() {
+        return request.time < timestamp.value(request.auth.token.auth_time * 1000) + duration.value(10, 'm');
+      }
+
+      function hasAccountAfter() {
+        return existsAfter(/databases/$(database)/documents/users/$(uid));
+      }
+
+      function isId(value) {
+        return value is string && value.matches('^[A-Za-z0-9_-]{8,40}$');
+      }
+
+      function isNumber(value, low, high) {
+        return value is number && value >= low && value <= high;
+      }
+
+      function keeps(field) {
+        return resource.data[field] == request.resource.data[field];
+      }
+
+      allow get, delete: if isOwner();
+      allow create: if isOwner()
+        && signedInJustNow()
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt == request.time;
+
+      match /settings/shared {
+        function isFlag(data, field) {
+          return data.get(field, true) is bool;
+        }
+
+        function isPlace(value) {
+          return value is string && value.matches('^[a-z0-9-]{2,20}$');
+        }
+
+        // Rules have no loops: the joined list is checked instead of each place.
+        function arePlaces(value) {
+          return value is list
+            && value.size() <= 30
+            && (value.size() == 0 || value.join(',').matches('^[a-z0-9-]{2,20}(,[a-z0-9-]{2,20})*$'));
+        }
+
+        function isSettings(data) {
+          return data.keys().hasOnly([
+              'language', 'look', 'font', 'theme', 'showTithi', 'showHolidays', 'showSecondDate', 'showSecondClock',
+              'openWithOther', 'otherPlace', 'places', 'updatedAt'
+            ])
+            && data.updatedAt == request.time
+            && data.get('language', 'ne') in ['ne', 'en']
+            && data.get('look', 'auto') in ['auto', 'light', 'dark']
+            && data.get('font', 'anek') in ['anek', 'mukta', 'noto', 'baloo']
+            && (data.get('theme', 'himal') in ['himal', 'lali', 'phewa', 'saya', 'dhaka'] || isId(data.theme))
+            && isFlag(data, 'showTithi')
+            && isFlag(data, 'showHolidays')
+            && isFlag(data, 'showSecondDate')
+            && isFlag(data, 'showSecondClock')
+            && isFlag(data, 'openWithOther')
+            && isPlace(data.get('otherPlace', 'ktm'))
+            && arePlaces(data.get('places', []));
+        }
+
+        allow get, delete: if isOwner();
+        allow create, update: if isOwner() && hasAccountAfter() && isSettings(request.resource.data);
+      }
+
+      match /themes/{themeId} {
+        function isPlacement(value) {
+          return value is map
+            && value.keys().hasAll(['x', 'y', 'width', 'inFront', 'softEdges'])
+            && value.keys().hasOnly(['x', 'y', 'width', 'inFront', 'softEdges'])
+            && isNumber(value.x, -310, 700)
+            && isNumber(value.y, -1600, 2000)
+            && isNumber(value.width, 40, 620)
+            && value.inFront is bool
+            && value.softEdges is bool;
+        }
+
+        // A picture and where it stands come together, or not at all.
+        function isPicture(data) {
+          return ('pictureVersion' in data) == ('placement' in data)
+            && (!('pictureVersion' in data) || (isId(data.pictureVersion) && isPlacement(data.placement)));
+        }
+
+        function isTheme(data) {
+          return data.keys().hasAll(['name', 'hue', 'skyline', 'visibility', 'createdAt', 'updatedAt'])
+            && data.keys().hasOnly([
+              'name', 'hue', 'skyline', 'visibility', 'pictureVersion', 'placement', 'createdAt', 'updatedAt'
+            ])
+            && data.name is string
+            && data.name.size() >= 1
+            && data.name.size() <= 40
+            && data.hue is int
+            && isNumber(data.hue, 0, 359)
+            && data.skyline is bool
+            // Public themes are switched off until they can be filtered, reported and blocked.
+            && data.visibility == 'private'
+            && data.updatedAt == request.time
+            && isPicture(data);
+        }
+
+        function picturePath() {
+          return /databases/$(database)/documents/users/$(uid)/pictures/$(themeId);
+        }
+
+        // The theme and its picture change together, so that neither is ever left without the other.
+        function matchesPicture(data) {
+          return 'pictureVersion' in data
+            ? existsAfter(picturePath()) && getAfter(picturePath()).data.version == data.pictureVersion
+            : !existsAfter(picturePath());
+        }
+
+        allow read: if isOwner();
+        allow create: if isOwner()
+          && hasAccountAfter()
+          && isId(themeId)
+          && isTheme(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && matchesPicture(request.resource.data);
+        allow update: if isOwner()
+          && hasAccountAfter()
+          && isTheme(request.resource.data)
+          && keeps('createdAt')
+          && matchesPicture(request.resource.data);
+        // No account is needed here: deleting an account removes it first, then its themes.
+        allow delete: if isOwner() && !existsAfter(picturePath());
+      }
+
+      match /pictures/{themeId} {
+        // The first bytes of the file, which say what it really is.
+        function isFile(data) {
+          return data.data is bytes
+            && data.data.size() <= 700000
+            && (
+              (data.type == 'image/jpeg' && data.data.toBase64().matches('^_9j_.*'))
+              || (data.type == 'image/png' && data.data.toBase64().matches('^iVBORw0KGgo.*'))
+              || (data.type == 'image/webp' && data.data.toBase64().matches('^UklGR.{6}XRUJQ.*'))
+            );
+        }
+
+        function isPictureFile(data) {
+          return data.keys().hasAll(['version', 'type', 'width', 'height', 'data', 'updatedAt'])
+            && data.keys().hasOnly(['version', 'type', 'width', 'height', 'data', 'updatedAt'])
+            && isId(data.version)
+            && data.width is int
+            && isNumber(data.width, 1, 1200)
+            && data.height is int
+            && isNumber(data.height, 1, 1200)
+            && data.updatedAt == request.time
+            && isFile(data);
+        }
+
+        function themePath() {
+          return /databases/$(database)/documents/users/$(uid)/themes/$(themeId);
+        }
+
+        allow read: if isOwner();
+        allow delete: if isOwner()
+          && (!existsAfter(themePath()) || !('pictureVersion' in getAfter(themePath()).data));
+        allow create, update: if isOwner()
+          && hasAccountAfter()
+          && isPictureFile(request.resource.data)
+          && existsAfter(themePath())
+          && getAfter(themePath()).data.get('pictureVersion', '') == request.resource.data.version;
+      }
+    }
+  }
+}
