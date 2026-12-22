@@ -4,6 +4,9 @@ updates:
     directory: /android
     schedule:
       interval: weekly
+    # A new release waits a week, in case it was tampered with. Security updates do not wait.
+    cooldown:
+      default-days: 7
     # A dependency joins the first group that matches it.
     groups:
       testing:
@@ -28,3 +31,5 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
