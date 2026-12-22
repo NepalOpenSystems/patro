@@ -7,15 +7,13 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "node scripts/fonts.mjs && vite",
+    "build": "node scripts/fonts.mjs && vite build",
     "preview": "vite preview",
     "format": "biome format .",
     "lint": "biome lint --error-on-warnings . && tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "playwright test",
-    "predev": "node scripts/fonts.mjs",
-    "prebuild": "node scripts/fonts.mjs"
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
