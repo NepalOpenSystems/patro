@@ -27,6 +27,16 @@ updates:
       - dependency-name: "io.nlopez.compose.rules:ktlint"
         versions: [">= 0.7.0"]
 
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      web-tools:
+        dependency-type: development
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
