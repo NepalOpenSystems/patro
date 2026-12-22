@@ -22,17 +22,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.createFontFamilyResolver
-import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.createBitmap
 import io.github.nepalopensystems.patro.calendar.Sky
 import io.github.nepalopensystems.patro.data.Settings
@@ -44,13 +38,12 @@ import io.github.nepalopensystems.patro.sky.SkyDay
 import io.github.nepalopensystems.patro.sky.SkyFrame
 import io.github.nepalopensystems.patro.sky.SkyLand
 import io.github.nepalopensystems.patro.sky.SkyMoon
-import io.github.nepalopensystems.patro.sky.SkyTrack
+import io.github.nepalopensystems.patro.sky.SunPath
 import io.github.nepalopensystems.patro.sky.design
 import io.github.nepalopensystems.patro.sky.moonPose
-import io.github.nepalopensystems.patro.ui.BaseText
 import io.github.nepalopensystems.patro.ui.Simrik
-import io.github.nepalopensystems.patro.ui.patroFonts
 import io.github.nepalopensystems.patro.ui.setMoon
+import io.github.nepalopensystems.patro.widget.WidgetType.Weight
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -129,15 +122,7 @@ internal class WidgetColors(
  * widget is one picture. Lengths are the design's units; a bigger widget gets the same layout, scaled and spread out.
  */
 internal class WidgetArt(context: Context, private val settings: Settings, private val content: WidgetContent) {
-    private val fonts = patroFonts(settings.font, content.isNepali)
-    private val measurer =
-        TextMeasurer(
-            createFontFamilyResolver(context),
-            LocaleList(context.resources.configuration.locales.toLanguageTags()),
-            Density(1f),
-            LayoutDirection.Ltr,
-            cacheSize = 0,
-        )
+    private val type = WidgetType(context, settings.font, content.isNepali)
 
     /** [width] and [height] are in pixels. */
     fun draw(kind: WidgetKind, width: Int, height: Int, colors: WidgetColors): Bitmap {
@@ -188,7 +173,7 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
         val pose = sighted.copy(o = sighted.o * (room / 10f).coerceIn(0f, 1f))
         val frame = SkyFrame(day, minute, Double.NaN, pose, pose, percent)
         val ball = SkyMoon()
-        val track = SkyTrack(measurer, fonts.text, settings.language)
+        val path = SunPath()
         val size = Size(area.width * unit, (BOTTOM - ceiling) * density)
         CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, canvas, size) {
             with(BrushBackdrop(ceiling)) { draw(frame, 0f) }
@@ -202,50 +187,52 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
             }
             with(SkyLand()) { draw(frame, day.place.skyline, 1f) }
             design {
-                with(track) { dayPath(frame, ball.litShape(pose.e)) }
-                if (frame.isDay) drawCircle(Color(GOLD), 22f, Offset(frame.sunX, frame.sunY), 0.28f)
+                with(path) { dayPath(frame, ball.litShape(pose.e)) }
+                if (frame.isDay) {
+                    drawCircle(Color(GOLD), 22f, Offset(frame.sunX, frame.sunY), 0.28f)
+                    with(path) { sun(frame) }
+                }
             }
-            if (frame.isDay) with(track) { drawSun(frame, false, 0f) }
         }
     }
 
     private fun DrawScope.today(area: Size) {
         val right = area.width - 16f
-        val number = text(content.big, 16f, 9f, 50f, 52f, Color.White, FontWeight.SemiBold)
+        val number = text(content.big, 16f, 9f, 50f, 52f, Color.White, Weight.SEMI_BOLD)
         val x = 16f + number + 9f
-        text(content.monthYear, x, 17f, 16f, 18f, Color.White, FontWeight.SemiBold)
+        text(content.monthYear, x, 17f, 16f, 18f, Color.White, Weight.SEMI_BOLD)
         text(content.weekday, x, 35f, 14f, 18f, Color.White)
         val rows = listOf(content.otherDate to 16f, content.tithi to 14f).filter { it.first.isNotEmpty() }
         rows.forEachIndexed { i, (line, size) ->
-            val weight = if (size == 16f) FontWeight.SemiBold else FontWeight.Normal
+            val weight = if (size == 16f) Weight.SEMI_BOLD else Weight.NORMAL
             text(line, right, 17f + 18 * i, size, 18f, Color.White, weight, Side.RIGHT)
         }
         val bottom = area.height - 25f
-        text(content.sunrise, 16f, bottom, 14f, 20f, Color.White, FontWeight.SemiBold)
-        text(content.sunset, right, bottom, 14f, 20f, Color.White, FontWeight.SemiBold, Side.RIGHT)
+        text(content.sunrise, 16f, bottom, 14f, 20f, Color.White, Weight.SEMI_BOLD)
+        text(content.sunset, right, bottom, 14f, 20f, Color.White, Weight.SEMI_BOLD, Side.RIGHT)
     }
 
     // Date
 
     private fun DrawScope.date(area: Size, colors: WidgetColors) {
-        text(content.big, 16f, 12f, 68f, 70f, colors.accent, FontWeight.SemiBold)
+        text(content.big, 16f, 12f, 68f, 70f, colors.accent, Weight.SEMI_BOLD)
         // On the big number's baseline
-        text(content.small, area.width - 16, 24.5f, 30f, 70f, colors.soft, FontWeight.Medium, Side.RIGHT)
+        text(content.small, area.width - 16, 24.5f, 30f, 70f, colors.soft, Weight.MEDIUM, Side.RIGHT)
         val room = area.width - 32
         val lines = if (content.tithi.isEmpty()) 1 else 2
         val top = area.height - 14 - 19 * lines
         val line = "${content.month}, ${content.weekday}"
-        text(line, 16f, top, 15f, 19f, colors.ink, FontWeight.SemiBold, room = room)
+        text(line, 16f, top, 15f, 19f, colors.ink, Weight.SEMI_BOLD, room = room)
         text(content.tithi, 16f, top + 19, 14f, 18f, colors.soft, room = room)
     }
 
     private fun DrawScope.smallDate(area: Size, colors: WidgetColors) {
         val middle = area.height / 2
-        val x = 16 + text(content.big, 16f, middle - 25, 46f, 50f, colors.accent, FontWeight.SemiBold) + 11
+        val x = 16 + text(content.big, 16f, middle - 25, 46f, 50f, colors.accent, Weight.SEMI_BOLD) + 11
         val room = area.width - x - 14
         val line = listOf(content.month, content.otherShort).filter { it.isNotEmpty() }.joinToString(", ")
         val top = if (content.tithi.isEmpty()) middle - 9 else middle - 18
-        text(line, x, top, 15f, 18f, colors.ink, FontWeight.SemiBold, room = room)
+        text(line, x, top, 15f, 18f, colors.ink, Weight.SEMI_BOLD, room = room)
         text(content.tithi, x, top + 18, 14f, 18f, colors.soft, room = room)
     }
 
@@ -287,7 +274,7 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
                 }
             }
         }
-        text(content.runningTithi, 0f, 33f, 19f, 22f, Color.White, FontWeight.SemiBold, Side.MIDDLE, 96f)
+        text(content.runningTithi, 0f, 33f, 19f, 22f, Color.White, Weight.SEMI_BOLD, Side.MIDDLE, 96f)
     }
 
     // Week and month
@@ -298,7 +285,7 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
         val row = 50 + (spare / 2).coerceAtMost(14f)
         val top = 14 + (area.height - (if (next == null) 81f else 108f) - row) / 2
         val right = area.width - 18
-        text(content.monthYear, 18f, top, 17f, 22f, colors.ink, FontWeight.SemiBold)
+        text(content.monthYear, 18f, top, 17f, 22f, colors.ink, Weight.SEMI_BOLD)
         if (settings.showSecondDate) {
             text(content.otherMonthYear, right, top, 13f, 22f, colors.soft, side = Side.RIGHT)
         }
@@ -307,7 +294,7 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
         val (name, away) = next
         val line = top + 45 + row + 9
         val width = text(away, right, line, 13f, 18f, colors.soft, side = Side.RIGHT)
-        text(name, 18f, line, 13f, 18f, colors.accent, FontWeight.SemiBold, room = right - width - 28)
+        text(name, 18f, line, 13f, 18f, colors.accent, Weight.SEMI_BOLD, room = right - width - 28)
     }
 
     private fun DrawScope.weekStrip(area: Size, colors: WidgetColors) {
@@ -318,10 +305,10 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
 
     private fun DrawScope.month(area: Size, colors: WidgetColors) {
         val right = area.width - 18
-        val x = 18 + text(content.big, 18f, 12f, 44f, 46f, colors.accent, FontWeight.SemiBold) + 9
-        text(content.monthYear, x, 16.5f, 17f, 20f, colors.ink, FontWeight.SemiBold)
+        val x = 18 + text(content.big, 18f, 12f, 44f, 46f, colors.accent, Weight.SEMI_BOLD) + 9
+        text(content.monthYear, x, 16.5f, 17f, 20f, colors.ink, Weight.SEMI_BOLD)
         text(content.weekday, x, 36.5f, 13f, 17f, colors.soft)
-        text(content.otherDate, right, 16.5f, 17f, 20f, colors.ink, FontWeight.SemiBold, Side.RIGHT)
+        text(content.otherDate, right, 16.5f, 17f, 20f, colors.ink, Weight.SEMI_BOLD, Side.RIGHT)
         text(content.tithi, right, 36.5f, 13f, 17f, colors.soft, side = Side.RIGHT)
         val cells = content.monthCells()
         val row = (area.height - 86) / (cells.size / 7)
@@ -333,7 +320,7 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
         content.weekdays.forEachIndexed { i, name ->
             val color = if (i == 6) colors.accent else colors.soft
             val centre = bounds.left + column * (i + 0.5f)
-            text(name, centre, bounds.top, 12f, 17f, color, FontWeight.Medium, Side.MIDDLE, column)
+            text(name, centre, bounds.top, 12f, 17f, color, Weight.MEDIUM, Side.MIDDLE, column)
         }
         cells.forEachIndexed { i, cell ->
             val at = Offset(bounds.left + column * (i % 7), bounds.top + 17 + row * (i / 7))
@@ -345,15 +332,15 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
         if (cell.today) drawRoundRect(colors.today, box.topLeft, box.size, CornerRadius(13f))
         val fade = if (cell.inMonth) 1f else 0.4f
         fun shade(color: Color) = if (cell.today) Color.White else color.copy(alpha = fade)
-        val number = measure(cell.big, if (box.height > 44) 19f else 17f, FontWeight.SemiBold)
-        val other = measure(cell.small, 11f, FontWeight.Medium)
-        val top = box.center.y - if (cell.tithi.isEmpty()) 10.5f else 17f
-        val baseline = top + 10.5f + number.layoutInput.style.fontSize.value * 0.33f
+        val size = if (box.height > 44) 19f else 17f
+        val number = width(cell.big, size, Weight.SEMI_BOLD)
         val gap = if (cell.small.isEmpty()) 0f else 2f
-        val left = box.center.x - (number.size.width + gap + other.size.width) / 2
-        val ink = shade(if (cell.dayOff) colors.accent else colors.ink)
-        put(number, left, baseline, ink)
-        put(other, left + number.size.width + gap, baseline, shade(if (cell.dayOff) colors.accent else colors.soft))
+        val left = box.center.x - (number + gap + width(cell.small, 11f, Weight.MEDIUM)) / 2
+        val top = box.center.y - if (cell.tithi.isEmpty()) 10.5f else 17f
+        val baseline = top + 10.5f + size * 0.33f
+        put(cell.big, left, baseline, size, shade(if (cell.dayOff) colors.accent else colors.ink), Weight.SEMI_BOLD)
+        val soft = shade(if (cell.dayOff) colors.accent else colors.soft)
+        put(cell.small, left + number + gap, baseline, 11f, soft, Weight.MEDIUM)
         text(
             cell.tithi,
             box.center.x,
@@ -361,10 +348,10 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
             11f,
             13f,
             shade(if (cell.keyTithi) colors.gold else colors.soft),
-            if (cell.keyTithi) FontWeight.SemiBold else FontWeight.Normal,
+            if (cell.keyTithi) Weight.SEMI_BOLD else Weight.NORMAL,
             Side.MIDDLE,
             box.width - 2,
-            fonts.narrow,
+            isNarrow = true,
         )
     }
 
@@ -380,34 +367,41 @@ internal class WidgetArt(context: Context, private val settings: Settings, priva
         size: Float,
         line: Float,
         color: Color,
-        weight: FontWeight = FontWeight.Normal,
+        weight: Weight = Weight.NORMAL,
         side: Side = Side.LEFT,
         room: Float = Float.MAX_VALUE,
-        family: FontFamily = fonts.text,
+        isNarrow: Boolean = false,
     ): Float {
         if (text.isEmpty()) return 0f
-        var layout = measure(text, size, weight, family)
-        if (layout.size.width > room) layout = measure(text, size * room / layout.size.width, weight, family)
-        val width = layout.size.width.toFloat()
+        val natural = width(text, size, weight, isNarrow)
+        val shrink = min(1f, room / natural)
+        val width = natural * shrink
         val left = when (side) {
             Side.LEFT -> x
             Side.MIDDLE -> x - width / 2
             Side.RIGHT -> x - width
         }
-        put(layout, left, y + line / 2 + size * 0.33f, color)
+        put(text, left, y + line / 2 + size * 0.33f, size * shrink, color, weight, isNarrow)
         return width
     }
 
-    private fun measure(text: String, size: Float, weight: FontWeight, family: FontFamily = fonts.text) =
-        measurer.measure(
-            text,
-            BaseText.merge(TextStyle(fontSize = size.sp, fontWeight = weight, fontFamily = family)),
-            softWrap = false,
-            maxLines = 1,
-        )
+    private fun width(text: String, size: Float, weight: Weight, isNarrow: Boolean = false): Float =
+        type.paint(weight, isNarrow).apply { textSize = size }.measureText(text)
 
-    private fun DrawScope.put(layout: TextLayoutResult, left: Float, baseline: Float, color: Color) =
-        drawText(layout, color, Offset(left, baseline - layout.firstBaseline))
+    private fun DrawScope.put(
+        text: String,
+        left: Float,
+        baseline: Float,
+        size: Float,
+        color: Color,
+        weight: Weight,
+        isNarrow: Boolean = false,
+    ) {
+        val paint = type.paint(weight, isNarrow)
+        paint.textSize = size
+        paint.color = color.toArgb()
+        drawContext.canvas.nativeCanvas.drawText(text, left, baseline, paint)
+    }
 
     private companion object {
         /** How much of the sky picture the design's 338 wide widget shows, and where that ends. */
