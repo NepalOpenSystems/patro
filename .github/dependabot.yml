@@ -4,27 +4,32 @@ updates:
     directory: /android
     schedule:
       interval: weekly
+    # A new release waits a week, in case it was tampered with. Security updates do not wait.
+    cooldown:
+      default-days: 7
     # A dependency joins the first group that matches it.
     groups:
       testing:
         patterns:
-          - 'org.junit*'
-          - 'androidx.test*'
-          - 'androidx.benchmark*'
-          - 'androidx.baselineprofile*'
-          - 'androidx.compose.ui:ui-test*'
+          - "org.junit*"
+          - "androidx.test*"
+          - "androidx.benchmark*"
+          - "androidx.baselineprofile*"
+          - "androidx.compose.ui:ui-test*"
       androidx-compose:
         patterns:
-          - 'androidx.*'
+          - "androidx.*"
       kotlin:
         patterns:
-          - 'org.jetbrains.kotlin*'
+          - "org.jetbrains.kotlin*"
     ignore:
       # 0.7 needs ktlint 2, which Spotless cannot run yet. Drop this once it can.
-      - dependency-name: 'io.nlopez.compose.rules:ktlint'
-        versions: ['>= 0.7.0']
+      - dependency-name: "io.nlopez.compose.rules:ktlint"
+        versions: [">= 0.7.0"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7

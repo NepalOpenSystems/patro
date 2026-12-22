@@ -15,3 +15,7 @@ captures/
 DerivedData/
 xcuserdata/
 macos/Config/Local.xcconfig
+
+# moon
+.moon/cache/
+.moon/hooks/

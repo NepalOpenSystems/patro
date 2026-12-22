@@ -6,7 +6,7 @@ import Testing
 @testable import PatroUI
 
 private let fonts = URL(filePath: #filePath)
-    .appending(path: "../../../../../android/app/src/main/res/font").standardized
+    .appending(path: "../../../../../fonts/res/font").standardized
 
 @MainActor
 func render(_ view: some View, to name: String) throws -> NSBitmapImageRep {

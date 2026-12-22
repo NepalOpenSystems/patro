@@ -46,7 +46,7 @@ struct WidgetTests {
     }
 
     @Test func pictures() throws {
-        let fonts = URL(filePath: #filePath).appending(path: "../../../../../android/app/src/main/res/font")
+        let fonts = URL(filePath: #filePath).appending(path: "../../../../../fonts/res/font")
             .standardized
         Typeface.anek.register(from: try #require(Bundle(url: fonts)))
         let nyc = try #require(Place.byID("nyc"))
@@ -77,7 +77,7 @@ struct WidgetTests {
 
     /// The narrowest day in the month and week widgets is just under 45 points wide.
     @Test func namesFitTheirDay() throws {
-        let fonts = URL(filePath: #filePath).appending(path: "../../../../../android/app/src/main/res/font")
+        let fonts = URL(filePath: #filePath).appending(path: "../../../../../fonts/res/font")
             .standardized
         Typeface.anek.register(from: try #require(Bundle(url: fonts)))
         for language in Language.allCases {

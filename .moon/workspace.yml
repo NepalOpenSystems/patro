@@ -1,0 +1,17 @@
+$schema: https://moonrepo.dev/schemas/workspace.json
+
+# A folder joins by adding a moon.yml with some of these tasks: format, lint, test, build.
+projects:
+  globs:
+    - "*/moon.yml"
+  sources:
+    repo: .
+
+vcs:
+  client: git
+  provider: github
+  defaultBranch: main
+  # `moon sync vcs-hooks` turns this on for your own copy.
+  hooks:
+    pre-commit:
+      - moon run :format --affected --status=staged

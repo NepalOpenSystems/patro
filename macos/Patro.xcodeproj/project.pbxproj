@@ -59,7 +59,7 @@
 		BC19795A35DFDBCD4AF11CBC /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		D42360E5A3A27A50218D9C4E /* Widgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgets-Info.plist"; sourceTree = "<group>"; };
 		E000682B91508FBE54F01E35 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
-		9BCF1049543ECFE4E23D163D /* licenses */ = {isa = PBXFileReference; lastKnownFileType = folder; name = licenses; path = ../android/licenses; sourceTree = SOURCE_ROOT; };
+		9BCF1049543ECFE4E23D163D /* licenses */ = {isa = PBXFileReference; lastKnownFileType = folder; name = licenses; path = ../fonts/licenses; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -119,7 +119,7 @@
 				9BCF1049543ECFE4E23D163D /* licenses */,
 			);
 			name = Fonts;
-			path = ../android/app/src/main/res/font;
+			path = ../fonts/res/font;
 			sourceTree = "<group>";
 		};
 		713DDEF3A03C8A373A3333F3 /* Products */ = {

@@ -35,6 +35,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
+    // The fonts every platform shares.
+    sourceSets.named("main") { res.directories.add("../../fonts/res") }
+
     buildFeatures { compose = true }
 
     lint {
@@ -45,6 +48,11 @@ android {
 
     testOptions {
         unitTests.all { it.useJUnitPlatform() }
+        managedDevices.localDevices.create("pixel") {
+            device = "Pixel 9"
+            apiLevel = 37
+            systemImageSource = "aosp-atd"
+        }
     }
 }
 

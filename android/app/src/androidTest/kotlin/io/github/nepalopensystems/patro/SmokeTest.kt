@@ -25,7 +25,8 @@ class SmokeTest {
 
     @Test
     fun picksALanguageAndVisitsEveryTab() {
-        waitFor(isTab)
+        // On a new install the language prompt hides everything behind it.
+        compose.waitUntil(TIMEOUT_MILLIS) { exists(isTab) || exists(englishChoice) }
         pickEnglish()
 
         visit(tab = "Month", expect = hasContentDescription("Show one week"))

@@ -13,18 +13,41 @@ account.
 
 ## These must pass
 
-Run them from `android/`. CI runs the same ones on every pull request.
+[moon](https://moonrepo.dev/moon) runs the checks. It comes from [proto](https://moonrepo.dev/proto), which installs the
+exact tools in `.prototools`, Java and Node included.
 
 ```bash
-./gradlew spotlessCheck                         # formatting (ktlint and the Compose rules)
-./gradlew :app:lint :calendar:lint              # Android lint, warnings are errors
-./gradlew :calendar:test :app:testDebugUnitTest # unit tests
-./gradlew :app:assembleRelease                  # the R8 release build
+brew install proto && proto setup   # or see https://moonrepo.dev/docs/proto/install
+proto trust                         # this repository's tool list, after you have read .prototools
+proto install
 ```
 
-`./gradlew spotlessApply` fixes most formatting for you. Kotlin warnings fail the build.
+```bash
+moon run :format :lint :test :build             # everything your computer can check
+moon run :format :lint :test :build --affected  # only what your changes affect
+moon run android:test                           # one check of one app
+```
 
-With a phone or emulator connected:
+GitHub runs the same checks on every pull request, on Linux and on a Mac, for what the change affects. It also runs the
+Android tests on an emulator.
+
+Each app's `moon.yml` lists its checks. They call the app's own tools, which you can also run yourself:
+
+| Folder     | Format                                    | Lint                                            | Test                            |
+| ---------- | ----------------------------------------- | ----------------------------------------------- | ------------------------------- |
+| `android/` | ktlint, through Spotless                  | Android lint                                    | JUnit                           |
+| `macos/`   | swift-format                              | Swift warnings as errors                        | Swift Testing                   |
+| `core/`    |                                           |                                                 | The vectors match the reference |
+| The rest   | dprint, for JSON, Markdown, TOML and YAML | actionlint and zizmor, for the GitHub workflows |                                 |
+
+To fix formatting: `./gradlew spotlessApply` in `android/`, `xcrun swift-format format -i -r .` in `macos/PatroKit`, and
+`dprint fmt` at the top. Warnings fail the build in Kotlin and in Swift.
+
+`moon sync vcs-hooks` adds a Git hook that checks the formatting of what you are about to commit.
+
+To add an app, give its folder a `moon.yml` with the same task names: `format`, `lint`, `test` and `build`.
+
+With a phone or emulator connected, from `android/`:
 
 ```bash
 ./gradlew :app:connectedDebugAndroidTest             # smoke test
@@ -32,15 +55,7 @@ With a phone or emulator connected:
 ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest  # startup and frame times, on a real phone
 ```
 
-For the Mac app, run these from `macos/`:
-
-```bash
-xcrun swift-format lint --strict -r Patro Widgets PatroKit/Sources PatroKit/Tests PatroKit/Package.swift
-swift test --package-path PatroKit
-xcodebuild -scheme Patro -configuration Release -derivedDataPath build
-```
-
-`xcrun swift-format format -i -r` with the same folders fixes the formatting. Swift warnings fail the build. To look at
+For the Mac app, to look at
 every view, set `PATRO_SNAPSHOTS` to a folder and run the tests: they write a picture of each.
 
 ## The test vector rule

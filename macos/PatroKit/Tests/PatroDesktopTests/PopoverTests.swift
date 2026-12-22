@@ -37,7 +37,7 @@ func width(_ text: String, _ font: NSFont) -> Double {
 }
 
 func fontBundle() throws -> Bundle {
-    let fonts = URL(filePath: #filePath).appending(path: "../../../../../android/app/src/main/res/font").standardized
+    let fonts = URL(filePath: #filePath).appending(path: "../../../../../fonts/res/font").standardized
     return try #require(Bundle(url: fonts))
 }
 

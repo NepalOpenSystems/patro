@@ -1,0 +1,16 @@
+$schema: https://moonrepo.dev/schemas/project.json
+
+# The files that belong to no single app.
+tasks:
+  format:
+    command: dprint check
+    toolchains: system
+    inputs:
+      - "**/*.{json,md,toml,yml,yaml}"
+      - .prototools
+  lint:
+    command: actionlint
+    toolchains: system
+    inputs:
+      - .github/workflows/*
+      - .prototools
