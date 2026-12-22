@@ -1,0 +1,35 @@
+$schema: https://moonrepo.dev/schemas/project.json
+
+taskOptions:
+  outputStyle: buffer-only-failure
+
+fileGroups:
+  firebase:
+    - "**/*"
+    - "!node_modules/**"
+    - "!*-debug.log"
+    - /.prototools
+    - /.github/workflows/checks.yml
+
+tasks:
+  install:
+    command: npm ci --no-audit --no-fund
+    toolchains: system
+    inputs: [package.json, package-lock.json, /.prototools]
+    outputs: [node_modules/.package-lock.json]
+  format:
+    command: npm run format
+    toolchains: system
+    deps: [install]
+    inputs: ["@group(firebase)"]
+  lint:
+    command: npm run lint
+    toolchains: system
+    deps: [install]
+    inputs: ["@group(firebase)"]
+  # Starts the Firebase emulators, which need Java. Nothing leaves this computer.
+  test:
+    command: npm test
+    toolchains: system
+    deps: [install]
+    inputs: ["@group(firebase)"]

@@ -147,3 +147,35 @@ for (const [device, viewport] of Object.entries({ phone: PHONE, desktop: DESKTOP
     }
   }
 }
+
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+  [1280, 800],
+] as const) {
+  test(`the preview stays in view while Settings scrolls at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await openSettings(page);
+    const week = page.locator(".preview-week");
+    await page
+      .locator(".dialog[data-name='settings'] .dialog-scroll")
+      .evaluate((it) => it.scrollTo(0, it.scrollHeight));
+    await expect(week).toBeInViewport({ ratio: 1 });
+
+    // Going back up with the keyboard never ends behind it.
+    const settings = page.locator(".dialog-scroll :is(button, input, a):visible");
+    await settings.last().focus();
+    for (let i = await settings.count(); i > 1; i--) {
+      await page.keyboard.press("Shift+Tab");
+      const isHidden = await page.evaluate(() => {
+        const { activeElement: it } = document;
+        const stay = document.querySelector(".preview-stay");
+        if (!it?.closest(".dialog-scroll") || !stay) return false;
+        const row = it.closest("label") ?? it;
+        return row.getBoundingClientRect().top < stay.getBoundingClientRect().bottom - 1;
+      });
+      expect(isHidden).toBe(false);
+    }
+  });
+}

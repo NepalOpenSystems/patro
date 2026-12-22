@@ -26,7 +26,7 @@ struct BarContent: Equatable {
             switch preferences.barText {
             case .date: label
             case .tithi: label + ", " + Names.tithi(tithi.index, language)
-            case .time: Self.time(preferences.other, instant, language)
+            case .time: preferences.other.map { Self.time($0, instant, language) } ?? label
             case .none: ""
             }
         elongation = tithi.elongation

@@ -1,0 +1,7 @@
+node_modules/
+*-debug.log
+.firebase/
+.firebaserc
+# Keys of service accounts must never be here.
+*service-account*.json
+*-firebase-adminsdk-*.json

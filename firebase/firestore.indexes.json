@@ -1,0 +1,8 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "pictures", "fieldPath": "data", "indexes": [] },
+    { "collectionGroup": "themes", "fieldPath": "placement", "indexes": [] },
+    { "collectionGroup": "settings", "fieldPath": "places", "indexes": [] }
+  ]
+}

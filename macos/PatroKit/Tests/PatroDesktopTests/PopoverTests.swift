@@ -46,7 +46,10 @@ func preferences(home: Place = .kathmandu) throws -> Preferences {
     let bundle = try fontBundle()
     for face in Typeface.allCases { face.register(from: bundle) }
     let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
-    return Preferences(store: store, home: home)
+    let folder = URL.temporaryDirectory.appending(path: "patro-tests-\(UUID().uuidString)")
+    let preferences = Preferences(store: store, here: home, themeFolder: folder)
+    preferences.answerOffer(true)
+    return preferences
 }
 
 @MainActor
@@ -57,7 +60,7 @@ struct PopoverTests {
     @Test func opensOnToday() throws {
         let model = PopoverModel(preferences: try preferences(), now: morning)
         #expect(model.place == .kathmandu && model.selected == 20809 && model.today == 20809)
-        #expect(model.places == [.kathmandu, .sydney])
+        #expect(model.places == [.kathmandu])
         #expect(PatroCalendar.day(model.selected)?.day == 7)
     }
 
@@ -73,7 +76,9 @@ struct PopoverTests {
     }
 
     @Test func pickingADayInTheNextMonthTurnsThePage() throws {
-        let model = PopoverModel(preferences: try preferences(), now: morning)
+        let preferences = try preferences()
+        preferences.setOther(.sydney)
+        let model = PopoverModel(preferences: preferences, now: morning)
         let month = model.month
         model.pick(day: try #require(PatroCalendar.day(PatroCalendar.monthStart(month + 1))))
         #expect(model.month == month + 1)
@@ -124,6 +129,36 @@ struct PopoverTests {
             for language in Language.allCases {
                 preferences.language = language
                 try render(PopoverView(model: model), dark: true, to: "font-\(face)-\(language.rawValue)")
+            }
+        }
+    }
+
+    @Test func offerPictures() throws {
+        for language in Language.allCases {
+            let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
+            let preferences = Preferences(store: store, here: .sydney)
+            preferences.language = language
+            let model = PopoverModel(preferences: preferences, now: morning)
+            model.isOpen = true
+            for theme in [DrawnTheme.himal, .phewa] {
+                preferences.themes.use(.drawn(theme))
+                let isDark = language == .english
+                try render(PopoverView(model: model), dark: isDark, to: "offer-\(language.rawValue)-\(theme)")
+            }
+            for face in Typeface.allCases {
+                preferences.typeface = face
+                try render(PopoverView(model: model), to: "offer-\(language.rawValue)-\(face)")
+            }
+        }
+    }
+
+    @Test func themePictures() throws {
+        let preferences = try preferences(home: .sydney)
+        let model = PopoverModel(preferences: preferences, now: morning)
+        for theme in DrawnTheme.allCases {
+            preferences.themes.use(.drawn(theme))
+            for dark in [false, true] {
+                try render(PopoverView(model: model), dark: dark, to: "popover-\(theme)-\(dark)")
             }
         }
     }

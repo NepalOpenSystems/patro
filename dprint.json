@@ -12,6 +12,7 @@
     "**/.gradle",
     "**/*.xcassets",
     "**/.swiftpm",
+    "**/package-lock.json",
     ".moon/cache",
     "core/test-vectors",
     "design",

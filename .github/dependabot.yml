@@ -37,6 +37,13 @@ updates:
       web-tools:
         dependency-type: development
 
+  - package-ecosystem: npm
+    directory: /firebase
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

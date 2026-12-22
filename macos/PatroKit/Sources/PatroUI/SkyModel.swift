@@ -12,6 +12,9 @@ public struct SkyStyle: Sendable {
     public var isQuiet = false
     /// Widgets: a plain sky behind text, with no moon or snow.
     public var isCalm = false
+    /// The time by the sun stays under this, clear of what a view writes over the sky.
+    public var pillTop = 0.0
+    public var showsMoon = true
     /// Widgets: white shapes for the tinted and clear looks.
     public var isFlat = false
     /// Widgets: no town, for small sizes.
@@ -26,6 +29,14 @@ public struct SkyStyle: Sendable {
         style.isQuiet = true
         style.showsLabels = false
         style.showsPill = false
+        return style
+    }
+
+    /// Only the picture, for small samples and cards.
+    public static func plain(crop: CGRect) -> SkyStyle {
+        var style = widget(crop: crop)
+        style.showsPath = false
+        style.showsMoon = false
         return style
     }
 }
@@ -96,16 +107,16 @@ struct SkyDay {
     }
 
     /// The real moon: across for its hour angle on the sun's own scale, up for its height.
-    func moon(_ minute: Double, style: SkyStyle) -> MoonPose {
+    func moon(_ minute: Double, over scene: Landscape, style: SkyStyle) -> MoonPose {
         let moon = Astronomy.moon(serial, minute: minute, at: place)
         let night = SkyColors(sun, minute: minute).stars
         let up = sin(moon.altitude * .pi / 180)
         let gap = min(moon.elongation, 360 - moon.elongation)
-        let base = place.skyline == .kathmandu ? 268.0 : 288.0
+        let base = scene.hasMountains ? 268.0 : 288.0
         let x = Self.x(sun.noon + moon.hourAngle * 4)
         let y = up > 0 ? base - (base - 127) * pow(up, 0.7) : base - moon.altitude * 5
-        var opacity = moon.lit < 0.012 || style.isCalm ? 0 : max(night, gap > 50 ? 0.85 : 0)
-        opacity *= Scenery.moonClearance(x: x, y: y, skyline: place.skyline)
+        var opacity = moon.lit < 0.012 || style.isCalm || !style.showsMoon ? 0 : max(night, gap > 50 ? 0.85 : 0)
+        opacity *= Scenery.moonClearance(x: x, y: y, over: scene)
         if let zone = style.moonZone {
             opacity *= min(max(min(x - zone.left, y - zone.top, zone.right - x) / 10, 0), 1)
         }

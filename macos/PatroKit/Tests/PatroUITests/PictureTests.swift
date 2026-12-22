@@ -69,3 +69,41 @@ struct PictureTests {
         #expect(bitmap.pixelsWide == 680)
     }
 }
+
+@MainActor
+struct ThemeTests {
+    init() throws {
+        let bundle = try #require(Bundle(url: fonts))
+        Typeface.anek.register(from: bundle)
+    }
+
+    @Test(arguments: DrawnTheme.allCases) func themes(theme: DrawnTheme) throws {
+        for minute in [330.0, 700, 1018, 1260] {
+            let view = SkyView(
+                serial: 20809, minute: minute, now: 700, place: .kathmandu, theme: SkyTheme(.drawn(theme)),
+                language: .english, style: SkyStyle(crop: CGRect(x: 0, y: 59, width: 390, height: 326)))
+            _ = try render(view.frame(width: 340, height: 284), to: "theme-\(theme.rawValue)-\(Int(minute))")
+        }
+    }
+
+    @Test func themeCoversWideWidgets() throws {
+        let style = SkyStyle(crop: CGRect(x: -330, y: 200, width: 1050, height: 180))
+        for theme in DrawnTheme.allCases {
+            let view = SkyView(
+                serial: 20809, minute: 700, place: .kathmandu, theme: SkyTheme(.drawn(theme)), language: .english,
+                style: style)
+            _ = try render(view.frame(width: 700, height: 120), to: "theme-wide-\(theme.rawValue)")
+        }
+    }
+
+    @Test func arcs() {
+        let circle = Path(svg: "M10 0a10 10 0 1 1 0 20 10 10 0 1 1 0-20z").boundingRect
+        #expect(abs(circle.minX) < 0.01 && abs(circle.maxX - 20) < 0.01 && abs(circle.maxY - 20) < 0.01)
+        // A radius too small for the distance grows to fit.
+        let small = Path(svg: "M0 0a1 1 0 0 1 20 0").boundingRect
+        #expect(abs(small.minY + 10) < 0.01 && abs(small.maxX - 20) < 0.01)
+        // A quarter turn stays inside its corner.
+        let corner = Path(svg: "M0 0a10 10 0 0 1 10 10").boundingRect
+        #expect(abs(corner.width - 10) < 0.01 && abs(corner.height - 10) < 0.01)
+    }
+}

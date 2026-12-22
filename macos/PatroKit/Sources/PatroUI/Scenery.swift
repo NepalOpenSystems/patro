@@ -77,13 +77,13 @@ enum Scenery {
     }
 
     /// 1 for a moon in the open sky, falling to 0 as it comes down to the hills, so that they never cut through it.
-    static func moonClearance(x: Double, y: Double, skyline: Skyline) -> Double {
+    static func moonClearance(x: Double, y: Double, over scene: Landscape) -> Double {
         var room = 99.0
         for d in stride(from: -20.0, through: 20, by: 4) {
             let edge = y + (MoonShape.radius * MoonShape.radius - d * d).squareRoot()
-            room = min(room, (skyline == .kathmandu ? ridge(at: x + d) : 276) - edge)
+            room = min(room, (scene.hasMountains ? ridge(at: x + d) : scene.clearSky) - edge)
         }
-        let k = min(max((skyline == .kathmandu ? room + 16 : room) / 14, 0), 1)
+        let k = min(max((scene.hasMountains ? room + 16 : room) / 14, 0), 1)
         return k * k * (3 - 2 * k)
     }
 

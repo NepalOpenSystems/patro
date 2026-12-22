@@ -1,0 +1,20 @@
+import Foundation
+
+/// The project's pages on GitHub.
+enum Links {
+    static let source = page("")
+    static let issues = page("issues")
+    static let contributing = page("blob/main/CONTRIBUTING.md")
+
+    /// Opens a new issue with the place filled in. Nothing is sent until the person sends it.
+    static func ask(forPlace name: String) -> URL? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)
+        guard !name.isEmpty else { return nil }
+        return page("issues/new").appending(queryItems: [URLQueryItem(name: "title", value: "Add a place: \(name)")])
+    }
+
+    private static func page(_ path: String) -> URL {
+        // swift-format-ignore: NeverForceUnwrap
+        URL(string: "https://github.com/NepalOpenSystems/patro/" + path)!
+    }
+}
