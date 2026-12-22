@@ -1,8 +1,9 @@
 import { batch, computed, signal } from "@preact/signals";
 import { addMonthsBs, day as dayOf, END_DAY, FIRST_DAY, monthStart, type PatroDay } from "./calendar/calendar.ts";
 import type { Language } from "./calendar/names.ts";
-import { KATHMANDU, type LocalMoment, local, type Place, placeById, placeForZone, SYDNEY } from "./calendar/places.ts";
+import { KATHMANDU, type LocalMoment, local, type Place, placeById, placeForZone } from "./calendar/places.ts";
 import { settings, update } from "./settings.ts";
+import { HIMAL, type OwnTheme, THEMES, type Theme, themeFrom } from "./theme/themes.ts";
 import { wide } from "./ui/layout.ts";
 import { ease, reduceMotion, tween } from "./ui/motion.ts";
 
@@ -11,7 +12,8 @@ import { ease, reduceMotion, tween } from "./ui/motion.ts";
 // that would have to render again.
 
 export type Screen = "today" | "month" | "world" | "convert";
-export type Overlay = "settings" | "places";
+/** What can lie over the screens. The last three fill a phone, as pages of their own. */
+export type Overlay = "settings" | "places" | "account" | "feedback" | "themes" | "devices" | "source";
 
 const SCREENS: readonly string[] = ["today", "month", "world", "convert"] satisfies Screen[];
 
@@ -76,34 +78,66 @@ function findHome(): Place {
   }
 }
 
-export const home: Place = findHome();
-export const other: Place = home.id === KATHMANDU.id ? SYDNEY : KATHMANDU;
+/** Where the person seems to be, from the time zone. It is only theirs to add: see `places`. */
+export const here: Place = findHome();
+
+const knownPlace = (id: string) => (id === here.id ? here : placeById(id));
+
+/** The places in World time, the one the person is in first. Without it, Nepal leads. */
+export const places = computed<readonly Place[]>(() => {
+  const { places: saved, welcomed } = settings.value;
+  // Before there was a question, the place the person is in was simply there.
+  const ids = saved ?? (welcomed ? [KATHMANDU.id, here.id] : [KATHMANDU.id]);
+  const chosen = [...new Set(ids.map(knownPlace).filter((it) => it !== undefined))];
+  const first = chosen.includes(here) ? here : KATHMANDU;
+  return [first, ...chosen.filter((it) => it !== first)];
+});
+
+export const home = computed<Place>(() => places.value[0] ?? KATHMANDU);
+/** The next place after home. Null while there is only one clock. */
+export const other = computed<Place | null>(() => places.value[1] ?? null);
 
 const placeChoice = signal<Place | null>(null);
-export const place = computed(() => placeChoice.value ?? (settings.value.openWithOther ? other : home));
-
-const knownPlace = (id: string) => (id === home.id ? home : placeById(id));
-
-/** The places in World time. Home always comes with them. */
-export const places = computed<readonly Place[]>(() => {
-  const ids = settings.value.places ?? [home.id, other.id];
-  const chosen = ids.map(knownPlace).filter((it) => it !== undefined);
-  return chosen.includes(home) ? chosen : [home, ...chosen];
-});
+export const place = computed(
+  () => placeChoice.value ?? (settings.value.openWithOther ? other.value : null) ?? home.value,
+);
 
 export function placeName(of: Place): string {
   return of.id === KATHMANDU.id ? text("नेपाल", "Nepal") : text(of.ne, of.en);
 }
 
 export function togglePlace(which: Place): void {
-  if (which.id === home.id) return;
-  const list = places.value;
-  const next = list.includes(which) ? list.filter((it) => it !== which) : [...list, which];
+  if (which === home.value) return;
+  // The saved order is kept, since it is shared with the person's other devices.
+  const ids = settings.value.places ?? places.value.map((it) => it.id);
+  const next = ids.includes(which.id) ? ids.filter((it) => it !== which.id) : [...ids, which.id];
   batch(() => {
     if (placeChoice.value === which) placeChoice.value = null;
-    update({ places: next.map((it) => it.id) });
+    update({ places: next });
   });
 }
+
+/** The answer to the question on first open. */
+export function choosePlaces(chosen: readonly Place[]): void {
+  batch(() => {
+    placeChoice.value = null;
+    const list = new Set([...chosen.filter((it) => it === here), KATHMANDU, ...chosen]);
+    update({ places: [...list].map((it) => it.id) });
+    backToToday();
+  });
+}
+
+// The theme
+
+/** A theme on trial in the calendar, which is not chosen yet. */
+export const tryout = signal<OwnTheme | null>(null);
+
+export const theme = computed<Theme>(() => {
+  if (tryout.value) return themeFrom(tryout.value);
+  const { theme: id, ownThemes } = settings.value;
+  const own = ownThemes.find((it) => it.id === id);
+  return own ? themeFrom(own) : (THEMES.find((it) => it.id === id) ?? HIMAL);
+});
 
 /** The clock in the chosen place at the shown instant. */
 export const moment = computed<LocalMoment>(() => local(place.value, instant.value));
@@ -232,7 +266,17 @@ const screenInAddress = (): Screen => {
 };
 
 export const screen = signal<Screen>(screenInAddress());
-export const overlay = signal<Overlay | null>(null);
+/** What lies over the screens, the last one on top. */
+export const overlays = signal<readonly Overlay[]>([]);
+export const covered = computed(() => overlays.value.length > 0);
+
+export function openOverlay(which: Overlay): void {
+  overlays.value = [...overlays.value.filter((it) => it !== which), which];
+}
+
+export function closeOverlay(which: Overlay): void {
+  if (overlays.value.includes(which)) overlays.value = overlays.value.filter((it) => it !== which);
+}
 
 /** Wide windows have room for the whole month beside the sky. */
 export const monthOpen = computed(() => wide.value || screen.value === "month");

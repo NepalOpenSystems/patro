@@ -8,13 +8,14 @@ import { settings } from "../settings.ts";
 import {
   dragShift,
   glideShift,
+  here,
   home,
   instant,
   isNepali,
   language,
   now,
+  openOverlay,
   openPlace,
-  overlay,
   placeName,
   places,
   shift,
@@ -27,7 +28,7 @@ import { dragged, duration, HOUR, hourSteps, quarterStep } from "./time.ts";
 import "./world.css";
 
 /** What the home clock reads at a shift: drags and keys settle on its quarter hours. */
-const homeMinute = (at: number) => local(home, now.peek() + at).minute;
+const homeMinute = (at: number) => local(home.peek(), now.peek() + at).minute;
 
 type HourSteps = ReturnType<typeof hourSteps>;
 
@@ -43,8 +44,8 @@ function dateLine(serial: number): string {
 
 /** How far a place is from home, in words. */
 function difference(place: Place, moment: LocalMoment): string {
-  if (place.id === home.id) return text("तपाईं यहाँ", "You are here");
-  const ahead = moment.offset - local(home, instant.value).offset;
+  if (place === here) return text("तपाईं यहाँ", "You are here");
+  const ahead = moment.offset - local(home.value, instant.value).offset;
   if (!ahead) return text("उही समय", "same time");
   const side = ahead < 0 ? text("पछाडि", "behind") : text("अगाडि", "ahead");
   return `${duration(ahead, language.value)} ${side}`;
@@ -237,7 +238,7 @@ export function WorldSheet() {
     <section class="world">
       <div class="screen-head world-head">
         <h2>{text("विश्व समय", "World time")}</h2>
-        <PillButton onClick={() => (overlay.value = "places")}>{text("ठाउँ थप्नुहोस्", "Add place")}</PillButton>
+        <PillButton onClick={() => openOverlay("places")}>{text("ठाउँ थप्नुहोस्", "Add place")}</PillButton>
       </div>
       <PlaceList steps={steps} />
       <TimeButtons steps={steps} />

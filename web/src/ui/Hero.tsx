@@ -26,7 +26,7 @@ function DateBlock({ date, main }: { date: BigDate; main: boolean }) {
 }
 
 /** The two dates. The chosen language's date is the big one. */
-export function Hero() {
+export function HeroDates() {
   const it = day.value;
   const lang = language.value;
   const nepali: BigDate = {
@@ -42,9 +42,17 @@ export function Hero() {
     weekday: WEEKDAYS.en[it.weekday] ?? "",
   };
   return (
-    <div class="hero" data-shown={isCalendar.value}>
+    <>
       <DateBlock date={isNepali.value ? nepali : english} main />
       {settings.value.showSecondDate && <DateBlock date={isNepali.value ? english : nepali} main={false} />}
+    </>
+  );
+}
+
+export function Hero() {
+  return (
+    <div class="hero" data-shown={isCalendar.value}>
+      <HeroDates />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { altitude, moonAt, type SunDay, sunDay } from "../calendar/astronomy.ts";
 import type { Place, Skyline } from "../calendar/places.ts";
-import { mix, skyColors } from "../calendar/sky.ts";
+import { mix, type SkyKeys, skyColors } from "../calendar/sky.ts";
+import type { Art, Theme } from "../theme/themes.ts";
+import type { SceneryName } from "./scenery.ts";
 
 // The sky is laid out in the units of design/Sky.dc.html: the picture is 430 high with the horizon at 322, both measured
 // from its bottom edge up, so that a taller window shows more sky. Its width follows the window.
@@ -12,6 +14,31 @@ export const DESIGN_WIDTH = 390;
 export const MOON_RADIUS = 21;
 /** How far the sun climbs above the horizon when it is overhead. */
 export const SUN_CLIMB = 150;
+
+/** What the land looks like: the skyline of a place, the scenery of a theme, or only hills. */
+export type LandShape = Skyline | SceneryName | "plain";
+
+/** What a theme and a place make of the sky together. */
+export interface SkyLook {
+  /** The same look has the same key, whatever its colours and wherever its picture lies. */
+  readonly key: string;
+  readonly keys: SkyKeys | null;
+  readonly land: LandShape;
+  readonly art: Art | null;
+}
+
+export function skyLook(theme: Theme, place: Place): SkyLook {
+  const land = theme.land === "place" ? place.skyline : theme.land;
+  return { key: `${theme.id} ${land}`, keys: theme.palette?.sky ?? null, land, art: theme.art };
+}
+
+/** The piece of the sky that a canvas shows. `scale` is pixels per design unit, `left` the unit at its left edge. */
+export interface View {
+  readonly pixels: number;
+  readonly scale: number;
+  readonly left: number;
+  readonly width: number;
+}
 
 const RAD = Math.PI / 180;
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -112,14 +139,18 @@ function topAt(x: number, tops: readonly (readonly [number, number])[]): number 
   return a && b ? between(a[1], b[1], (x - a[0]) / (b[0] - a[0])) : 300;
 }
 
+/** The highest land of the themes. Kathmandu's mountains and the hills elsewhere are followed more closely. */
+const LAND_TOPS: Partial<Record<LandShape, number>> = { lali: 248, phewa: 226, saya: 268, dhaka: 240 };
+
 /** 1 for a moon in the open sky, falling to 0 as it comes down to the hills, so that they never cut through it. */
-export function moonClearance(x: number, y: number, skyline: Skyline, width: number): number {
-  const mountains = skyline === "kathmandu";
+export function moonClearance(x: number, y: number, land: LandShape, width: number): number {
+  const mountains = land === "kathmandu";
+  const flat = LAND_TOPS[land];
   const landX = x + (DESIGN_WIDTH - width) / 2;
   let room = 99;
   for (let d = -20; d <= 20; d += 4) {
     const edge = y + Math.sqrt(MOON_RADIUS ** 2 - d * d);
-    room = Math.min(room, topAt(landX + d, mountains ? MOUNTAIN_TOPS : HILL_TOPS) - edge);
+    room = Math.min(room, (flat ?? topAt(landX + d, mountains ? MOUNTAIN_TOPS : HILL_TOPS)) - edge);
   }
   const k = clamp01((mountains ? room + 16 : room) / 14);
   return k * k * (3 - 2 * k);
@@ -128,6 +159,7 @@ export function moonClearance(x: number, y: number, skyline: Skyline, width: num
 /** The real moon: across for its hour angle on the sun's own scale, up for its height. */
 export function moonPose(
   day: SkyDay,
+  land: LandShape,
   minute: number,
   night: number,
   width: number,
@@ -137,10 +169,10 @@ export function moonPose(
   const up = Math.sin(moon.altitude * RAD);
   const e = Math.min(moon.elongation, 360 - moon.elongation);
   const visible = moon.lit < 0.012 ? 0 : Math.max(night, e > 50 ? 0.85 : 0);
-  const base = place.skyline === "kathmandu" ? 268 : 288;
+  const base = land === "kathmandu" ? 268 : 288;
   const x = xAt(sun.noon + moon.hourAngle * 4, width);
   const y = up > 0 ? base - (base - 127) * up ** 0.7 : base - moon.altitude * 5;
-  const o = visible * moonClearance(x, y, place.skyline, width);
+  const o = visible * moonClearance(x, y, land, width);
   return { pose: { x, y, e, o, face: moon.face, tilt: moon.tilt }, percent: Math.round(moon.lit * 100) };
 }
 
@@ -156,6 +188,7 @@ export const skyDay = (serial: number, place: Place): SkyDay => ({ serial, place
 /** Everything that is drawn at one moment. */
 export interface SkyFrame {
   readonly day: SkyDay;
+  readonly look: SkyLook;
   readonly width: number;
   readonly minute: number;
   readonly isDay: boolean;
@@ -175,19 +208,37 @@ export interface SkyFrame {
   readonly land: string;
 }
 
+/** Another look that is being faded away from. `k` is how far the new one has come in. */
+export interface OldLook {
+  readonly look: SkyLook;
+  readonly k: number;
+}
+
 export function skyFrame(
   day: SkyDay,
+  look: SkyLook,
   minute: number,
   now: number | null,
   width: number,
-  slide: (goal: MoonPose) => MoonPose,
+  slide: (goal: MoonPose) => MoonPose = (goal) => goal,
+  old: OldLook | null = null,
 ): SkyFrame {
-  const { stars: night, ...colors } = skyColors(day.sun, minute);
-  const { pose: goal, percent } = moonPose(day, minute, night, width);
+  const { stars: night, ...shades } = skyColors(day.sun, minute, look.keys);
+  let colors = shades;
+  if (old && old.k < 1 && old.look.keys !== look.keys) {
+    const from = skyColors(day.sun, minute, old.look.keys);
+    colors = {
+      top: mix(from.top, shades.top, old.k),
+      low: mix(from.low, shades.low, old.k),
+      land: mix(from.land, shades.land, old.k),
+    };
+  }
+  const { pose: goal, percent } = moonPose(day, look.land, minute, night, width);
   const moon = slide(goal);
   const moonSeen = goal.y < 246 && goal.o > 0.3;
   return {
     day,
+    look,
     width,
     minute,
     isDay: minute >= day.sun.rise && minute <= day.sun.set,
@@ -202,13 +253,6 @@ export function skyFrame(
     stars: night * (1 - (moonSeen ? 0.45 * litShare(moon.e) : 0)),
     ...colors,
   };
-}
-
-/** The mountains or far hills behind the town. */
-export function behindColor(frame: SkyFrame, skyline: Skyline): string {
-  if (skyline !== "kathmandu") return mix(frame.low, frame.top, 0.3);
-  const moonlit = mix("#5f70a6", "#a9b8e4", frame.moonSeen ? litShare(frame.moon.e) : 0);
-  return mix(frame.low, frame.night > 0.5 ? moonlit : "#ffffff", 0.6);
 }
 
 /**

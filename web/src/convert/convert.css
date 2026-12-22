@@ -196,8 +196,24 @@
   height: 50px;
   margin-top: 16px;
   border-radius: 17px;
-  background: var(--simrik);
+  background: var(--now);
   color: #fff;
   font-size: 1.0625rem;
   font-weight: 600;
+}
+
+.convert-forecast {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--mute);
+  font-size: 0.90625rem;
+  line-height: 20px;
+
+  & b {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }

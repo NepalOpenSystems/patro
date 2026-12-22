@@ -26,11 +26,18 @@ export default defineConfig({
       workbox: {
         // The whole app and its first font are saved on the first visit, the other fonts when they are first shown.
         globPatterns: ["**/*.{js,css,html,svg,png}", "**/anek-*.woff2"],
+        // Only people with an account need Firebase, which is larger than the app.
+        globIgnores: ["**/firebase-*.js"],
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.destination === "font",
             handler: "CacheFirst",
             options: { cacheName: "fonts", expiration: { maxEntries: 32 } },
+          },
+          {
+            urlPattern: /\/firebase-[^/]+\.js$/,
+            handler: "CacheFirst",
+            options: { cacheName: "account", expiration: { maxEntries: 2 } },
           },
         ],
       },

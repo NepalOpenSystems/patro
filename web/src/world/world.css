@@ -410,7 +410,7 @@
   }
 
   & .world-now.shifted {
-    background: var(--simrik);
+    background: var(--now);
     color: #fff;
   }
 }

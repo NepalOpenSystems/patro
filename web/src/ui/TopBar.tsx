@@ -9,7 +9,8 @@ import {
   isNepali,
   language,
   now,
-  overlay,
+  openOverlay,
+  other,
   place,
   placeName,
   places,
@@ -20,7 +21,7 @@ import {
   text,
 } from "../state.ts";
 import { wide } from "./layout.ts";
-import { Icon } from "./parts.tsx";
+import { Icon, PLUS } from "./parts.tsx";
 import "./TopBar.css";
 
 const SLIDERS =
@@ -30,17 +31,22 @@ const BACK = "M3 6.5h6.5a3.5 3.5 0 0 1 0 7H6M5.8 3.5l-3 3 3 3";
 
 /** Home, and one more place: the one the sky shows, or else the first of the others. */
 const chips = computed<readonly Place[]>(() => {
-  const away = place.value === home ? undefined : place.value;
-  const second = away ?? (settings.value.showSecondClock ? places.value.find((it) => it !== home) : undefined);
-  return second ? [home, second] : [home];
+  const away = place.value === home.value ? null : place.value;
+  const second = away ?? (settings.value.showSecondClock ? other.value : null);
+  return second ? [home.value, second] : [home.value];
 });
 
 function PlaceChip({ of }: { of: Place }) {
   const { serial, minute } = local(of, now.value);
-  const days = serial - local(home, now.value).serial;
+  const days = serial - local(home.value, now.value).serial;
   const relative = days < 0 ? `, ${text("हिजो", "yesterday")}` : days > 0 ? `, ${text("भोलि", "tomorrow")}` : "";
   return (
-    <button type="button" class="chip press" aria-pressed={of === place.value} onClick={() => showPlace(of)}>
+    <button
+      type="button"
+      class="chip press"
+      aria-pressed={other.value !== null && of === place.value}
+      onClick={() => showPlace(of)}
+    >
       <span>{placeName(of) + relative}</span>
       <strong>{clock(minute, language.value)}</strong>
     </button>
@@ -54,6 +60,16 @@ export function TopBar() {
         {chips.value.map((it) => (
           <PlaceChip key={it.id} of={it} />
         ))}
+        {!other.value && (
+          <button
+            type="button"
+            class="chip chip-add press"
+            aria-label={text("ठाउँ थप्नुहोस्", "Add place")}
+            onClick={() => openOverlay("places")}
+          >
+            <Icon path={PLUS} size={20} stroke={2.2} />
+          </button>
+        )}
       </div>
       <button
         type="button"
@@ -68,9 +84,7 @@ export function TopBar() {
         type="button"
         class="icon-button press"
         aria-label={text("सेटिङ", "Settings")}
-        onClick={() => {
-          overlay.value = "settings";
-        }}
+        onClick={() => openOverlay("settings")}
       >
         <Icon path={SLIDERS} />
       </button>

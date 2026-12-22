@@ -15,8 +15,10 @@
   --moon-rim: light-dark(#24305a, #46547f);
   --gold: light-dark(#8a5a00, #ffd25e);
   --switch-off: light-dark(#a3aec4, #56669a);
-  --switch-on: light-dark(#c4203a, #d8405a);
-  --simrik: #c4203a;
+  /* What is chosen, today, and drawings on the panels. The themes change these with the colours above: theme/themes.ts. */
+  --accent: light-dark(#c4203a, #d43c56);
+  --now: #c4203a;
+  --accent-ink: light-dark(#c4203a, #e793a2);
 
   /* One small overshoot. The sheet, the weeks, the highlights and the thumbs all move on it together. */
   --spring: linear(
@@ -56,6 +58,14 @@
   --font-narrow: "Anek Narrow";
 }
 
+/* A page of grouped cards, and what lies in a card. */
+:root,
+[data-tone] {
+  --page: light-dark(var(--bar), var(--bg));
+  --card: light-dark(var(--bg), var(--bar));
+  --inset: light-dark(var(--bar), var(--selected));
+}
+
 :root[data-look="light"] {
   color-scheme: light;
 }
@@ -74,6 +84,85 @@
 
 :root[data-font="baloo"] {
   --font: "Baloo 2", "Anek Devanagari", sans-serif;
+}
+
+/* Only colours the browser knows to be colours can fade from one theme to the next. See ui/look.ts. */
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --mute {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --grab {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --selected {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --bar {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --thumb {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --switch-off {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --now {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --accent-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+:root[data-toning] {
+  transition: 0.7s ease;
+  transition-property:
+    --bg, --ink, --mute, --line, --grab, --selected, --bar, --thumb, --switch-off, --accent, --now, --accent-ink;
 }
 
 *,
@@ -103,7 +192,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   margin: 0;
   padding: 0;
   border: 0;
@@ -124,6 +214,7 @@ button:disabled {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
   font: inherit;
@@ -165,6 +256,30 @@ p {
       background: var(--selected);
     }
   }
+}
+
+/* The one thing to do next. */
+.main-button {
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 24px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.wide-button {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 18px;
+}
+
+.quiet-button {
+  min-height: 46px;
+  padding: 0 22px;
+  color: var(--mute);
+  font-weight: 600;
 }
 
 .icon-button {

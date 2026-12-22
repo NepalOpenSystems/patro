@@ -5,6 +5,7 @@ import { clock, number, tithiName } from "../calendar/names.ts";
 import { KATHMANDU, local } from "../calendar/places.ts";
 import { settings } from "../settings.ts";
 import {
+  covered,
   day,
   dragShift,
   glideShift,
@@ -14,13 +15,14 @@ import {
   language,
   minute,
   now,
-  overlay,
   place,
   screen,
   selected,
   shift,
   text,
+  theme,
 } from "../state.ts";
+import { pictureCount, pictureOf } from "../theme/pictures.ts";
 import { layout, wide } from "../ui/layout.ts";
 import { reduceMotion } from "../ui/motion.ts";
 import { BOTTOM, HORIZON, pillAt, type SkyFrame, xAt, yAt } from "./model.ts";
@@ -123,7 +125,7 @@ export function Sky() {
   useEffect(() => {
     const [box, picture] = [root.current, canvas.current];
     if (!box || !picture) return;
-    let render = createRenderer(picture);
+    let render = createRenderer(picture, pictureOf);
     const measure = () => ({ width: box.clientWidth, height: box.clientHeight, canvas: picture.clientWidth });
     let size = measure();
     let wanted = true;
@@ -180,6 +182,7 @@ export function Sky() {
         busy,
       } = motion.current.frame(
         {
+          theme: theme.peek(),
           place: place.peek(),
           serial: selected.peek(),
           minute: minute.peek(),
@@ -189,7 +192,7 @@ export function Sky() {
         time,
         still,
       );
-      if (render) render(frame, moving, unit * density);
+      if (render) render(frame, moving, { scale: unit * density });
       else if (box) box.style.background = `linear-gradient(${frame.top} 30%, ${frame.low} 75%, ${frame.land} 75%)`;
       placeWords(frame, unit);
 
@@ -208,7 +211,9 @@ export function Sky() {
 
     const stopEffect = effect(() => {
       // Anything the picture shows, and what lets it rest.
-      [place, selected, minute, now, language, layout, reduceMotion, isWatched, pokes].map((it) => it.value);
+      [theme, pictureCount, place, selected, minute, now, language, layout, reduceMotion, isWatched, pokes].map(
+        (it) => it.value,
+      );
       ask();
     });
     const observer = new ResizeObserver(() => {
@@ -218,7 +223,7 @@ export function Sky() {
     observer.observe(box);
     const lose = (event: Event) => event.preventDefault();
     const restore = () => {
-      render = createRenderer(picture);
+      render = createRenderer(picture, pictureOf);
       ask();
     };
     picture.addEventListener("webglcontextlost", lose);
@@ -275,4 +280,4 @@ export function Sky() {
 }
 
 /** Nothing twinkles behind a sheet or a dialog that covers it. */
-const isWatched = computed(() => overlay.value === null && (wide.value || isCalendar.value));
+const isWatched = computed(() => !covered.value && (wide.value || isCalendar.value));

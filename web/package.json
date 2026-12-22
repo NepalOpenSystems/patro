@@ -17,6 +17,8 @@
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
+    "firebase": "13.5.1",
+    "idb-keyval": "6.3.0",
     "preact": "11.3.0"
   },
   "devDependencies": {

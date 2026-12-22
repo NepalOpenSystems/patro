@@ -25,7 +25,7 @@
   padding: 4px;
   border: 0;
   border-radius: 15px;
-  background: var(--bar);
+  background: var(--inset);
 
   & button {
     position: relative;
@@ -33,6 +33,11 @@
     font-size: 0.96875rem;
     font-weight: 600;
     white-space: nowrap;
+  }
+
+  & svg {
+    display: block;
+    margin: auto;
   }
 }
 

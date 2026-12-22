@@ -1,4 +1,6 @@
-import { type Language, tithiName, WEEKDAYS } from "../calendar/names.ts";
+import { type Language, number, tithiName, WEEKDAYS } from "../calendar/names.ts";
+import { giveFeedback } from "../feedback/feedback.ts";
+import { bothDates } from "../month/ahead.ts";
 import { settings } from "../settings.ts";
 import { convertToday, day, goTo, language, text, todaySerial } from "../state.ts";
 import { MoonIcon, PillButton } from "../ui/parts.tsx";
@@ -20,6 +22,9 @@ function WheelGroup({ title, wheels, lang }: { title: string; wheels: [Field, st
   );
 }
 
+/** The government publishes the calendar one year ahead. Later years are worked out. */
+const LAST_OFFICIAL_YEAR = 2083;
+
 /** The weekday, how far the date is from today, and its tithi. */
 function Summary() {
   const shown = day.value;
@@ -40,6 +45,22 @@ function Summary() {
         </p>
       )}
     </div>
+  );
+}
+
+/** Asks for corrections right where the calendar is least sure. */
+function Forecast() {
+  const shown = day.value;
+  const lang = language.value;
+  return (
+    <button
+      type="button"
+      class="convert-forecast"
+      onClick={() => giveFeedback("date", `${bothDates(shown, lang, true)} ${number(shown.adYear, lang)}`)}
+    >
+      {text("आधिकारिक पात्रो नआउँदासम्म यो अनुमान हो।", "A forecast until the official calendar is out.")}{" "}
+      <b>{text("मिलेन?", "Looks wrong?")}</b>
+    </button>
   );
 }
 
@@ -89,6 +110,7 @@ export function ConvertSheet() {
         <button type="button" class="convert-see press" onClick={() => goTo("month")}>
           {text("पात्रोमा हेर्नुहोस्", "See in calendar")}
         </button>
+        {day.value.year > LAST_OFFICIAL_YEAR && <Forecast />}
       </div>
     </div>
   );

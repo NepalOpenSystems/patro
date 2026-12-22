@@ -38,6 +38,10 @@ const DUSK: Keys = [
   key(200, "#1762B0", "#A9D8F2", "#1D4F78"),
 ];
 
+/** The top, the bottom and the land at the five keys, for a theme with its own sky. It is the same at dawn and dusk. */
+export type SkyKeys = readonly [SkyKey, SkyKey, SkyKey, SkyKey, SkyKey];
+type SkyKey = readonly [top: string, low: string, land: string];
+
 /** Blends two `#rrggbb` colours; `t` is 0 for `a` and 1 for `b`. */
 export function mix(a: string, b: string, t: number): string {
   let out = "#";
@@ -51,9 +55,21 @@ export function mix(a: string, b: string, t: number): string {
   return out;
 }
 
-export function skyColors(sun: SunDay, minute: number): SkyColors {
+const themeKeys = new WeakMap<SkyKeys, Keys>();
+
+function keysOf(own: SkyKeys): Keys {
+  let keys = themeKeys.get(own);
+  if (!keys) {
+    const [a, b, c, d, e] = own;
+    keys = [key(-95, ...a), key(-35, ...b), key(4, ...c), key(70, ...d), key(200, ...e)];
+    themeKeys.set(own, keys);
+  }
+  return keys;
+}
+
+export function skyColors(sun: SunDay, minute: number, own: SkyKeys | null = null): SkyColors {
   const morning = minute < sun.noon;
-  const keys = morning ? DAWN : DUSK;
+  const keys = own ? keysOf(own) : morning ? DAWN : DUSK;
   const [first, second, third, fourth, last] = keys;
   const x = Math.max(first.minute, Math.min(last.minute, morning ? minute - sun.rise : sun.set - minute));
   let from = first;

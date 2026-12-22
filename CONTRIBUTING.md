@@ -57,7 +57,8 @@ With a phone or emulator connected, from `android/`:
 ```
 
 For the web app, `moon run web:test-browser` opens it in Google Chrome: every font, language and window size, both looks,
-accessibility and offline use.
+accessibility and offline use. The tests of accounts need the emulators in `firebase/` and are skipped without them:
+start them with `npm run emulators`, then run `VITE_FIREBASE_EMULATOR=1 npx playwright test account` in `web/`.
 
 For the Mac app, to look at every view, set `PATRO_SNAPSHOTS` to a folder and run the tests: they write a picture of each.
 

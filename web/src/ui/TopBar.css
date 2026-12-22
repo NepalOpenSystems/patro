@@ -62,6 +62,12 @@
   }
 }
 
+.chip-add {
+  align-items: center;
+  width: 48px;
+  padding: 0;
+}
+
 .language {
   font-size: 1.0625rem;
   font-weight: 600;
