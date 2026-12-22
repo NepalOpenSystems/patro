@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -40,9 +41,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,11 +62,15 @@ import io.github.nepalopensystems.patro.calendar.Place
 import io.github.nepalopensystems.patro.calendar.local
 import io.github.nepalopensystems.patro.convert.ConverterSheet
 import io.github.nepalopensystems.patro.month.CalendarSheet
+import io.github.nepalopensystems.patro.pages.Pages
+import io.github.nepalopensystems.patro.settings.AccountPanel
+import io.github.nepalopensystems.patro.settings.FeedbackPanel
 import io.github.nepalopensystems.patro.settings.PlacesPanel
 import io.github.nepalopensystems.patro.settings.SettingsPanel
 import io.github.nepalopensystems.patro.settings.WelcomePrompt
 import io.github.nepalopensystems.patro.sky.SkyScene
 import io.github.nepalopensystems.patro.world.WorldSheet
+import kotlinx.coroutines.delay
 
 /** Height of the bottom bar above the system navigation. */
 val BottomBarHeight = 78.dp
@@ -80,14 +87,96 @@ fun Metrics.sheetRoom(screen: Screen): Dp = height - bottom - BottomBarHeight - 
 
 @Composable
 fun Shell(state: PatroState, modifier: Modifier = Modifier) {
-    BackHandler(state.overlay != null || state.screen != Screen.TODAY) {
-        if (state.overlay != null) state.overlay = null else state.goTo(Screen.TODAY)
+    BackHandler(state.peek != null || state.overlay != null || state.screen != Screen.TODAY) {
+        if (state.peek !=
+            null
+        ) {
+            state.endPeek()
+        } else if (state.overlay != null) {
+            state.closeOverlay()
+        } else {
+            state.goTo(Screen.TODAY)
+        }
     }
     Box(modifier.fillMaxSize()) {
         // Screen readers stay on the language prompt until it is answered.
         val behind = if (state.settings.welcomed) Modifier else Modifier.clearAndSetSemantics { }
         Box(Modifier.fillMaxSize().then(behind)) { Screens(state) }
+        if (state.peek != null) PeekBar(state, Modifier.align(Alignment.BottomCenter))
+        Pages(state, Modifier.fillMaxSize())
+        Toast(state, Modifier.align(Alignment.BottomCenter))
         if (!state.settings.welcomed) WelcomePrompt(state, Modifier.fillMaxSize())
+    }
+}
+
+/** While a theme that is being made is tried out on the real calendar: the way back to it. */
+@Composable
+private fun PeekBar(state: PatroState, modifier: Modifier = Modifier) {
+    val colors = LocalColors.current
+    Row(
+        modifier
+            .padding(bottom = LocalMetrics.current.bottom + BottomBarHeight + 10.dp)
+            .background(colors.ink, RoundedCornerShape(26.dp))
+            .padding(start = 18.dp, end = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Label(state.text("यस्तो देखिन्छ", "This is how it looks"), size = 15.sp, color = colors.background)
+        MainButton(
+            state.text("थिममा फर्कनुहोस्", "Back to the theme"),
+            Modifier.padding(vertical = 4.dp),
+            height = 48.dp,
+            size = 15.sp,
+        ) { state.endPeek() }
+    }
+}
+
+@Composable
+private fun Toast(state: PatroState, modifier: Modifier = Modifier) {
+    val text = state.toast
+    var last by remember { mutableStateOf("") }
+    if (text != null) last = text
+    LaunchedEffect(text) {
+        if (text == null) return@LaunchedEffect
+        delay(if (state.undo == null) 2_400 else 5_000)
+        state.toast = null
+        state.undo = null
+    }
+    val colors = LocalColors.current
+    AnimatedVisibility(
+        text != null,
+        modifier.padding(bottom = LocalMetrics.current.bottom + if (state.page == null) 104.dp else 24.dp),
+        enter = fadeIn(tween(200)) + slideInVertically(patroSpring()) { it },
+        exit = fadeOut(tween(200)),
+    ) {
+        Row(
+            Modifier.background(colors.ink, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Label(
+                last,
+                Modifier.weight(1f, fill = false).semantics {
+                    liveRegion = LiveRegionMode.Polite
+                }.padding(vertical = 9.dp),
+                weight = FontWeight.SemiBold,
+                color = colors.background,
+                maxLines = 2,
+            )
+            state.undo?.let { undo ->
+                Box(
+                    Modifier.height(48.dp).pressable {
+                        undo()
+                        state.toast = null
+                        state.undo = null
+                    }.padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val color = if (colors.isDark) Color(0xFF7A5200) else Color(0xFFFFD25E)
+                    Label(state.text("फिर्ता", "Undo"), weight = FontWeight.Bold, color = color)
+                }
+            }
+        }
     }
 }
 
@@ -148,7 +237,8 @@ private fun TopBar(state: PatroState, modifier: Modifier = Modifier) {
     }
     Row(modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (place in places) PlaceChip(state, place)
+            for (place in places) PlaceChip(state, place, alone = places.size == 1)
+            if (state.places.size == 1 && state.settings.welcomed) AddPlace(state)
         }
         Box(
             Modifier.size(44.dp)
@@ -174,9 +264,28 @@ private fun TopBar(state: PatroState, modifier: Modifier = Modifier) {
     }
 }
 
+/** While there is one clock, the way to add another stands beside it. */
 @Composable
-private fun PlaceChip(state: PatroState, place: Place) {
-    val active = place == state.place
+private fun AddPlace(state: PatroState) {
+    val label = state.text("ठाउँ थप्नुहोस्", "Add place")
+    Box(
+        Modifier
+            .size(48.dp)
+            .pressable { state.overlay = Overlay.PLACES }
+            .semantics { contentDescription = label }
+            .background(ChipShade, RoundedCornerShape(16.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        LineIcon("M10 4v12M4 10h12", Color.White, size = 20.dp, viewport = 20f, stroke = 2.2f)
+    }
+}
+
+private val ChipShade = Color(0x470A1436)
+
+/** The clock of a place. One that is [alone] has nothing to be chosen from. */
+@Composable
+private fun PlaceChip(state: PatroState, place: Place, alone: Boolean) {
+    val active = place == state.place && !alone
     val clock = place.local(state.now)
     val days = clock.serial - state.home.local(state.now).serial
     val relative = when {
@@ -185,7 +294,7 @@ private fun PlaceChip(state: PatroState, place: Place) {
         else -> ""
     }
     val on = animateFloatAsState(if (active) 1f else 0f, tween(300), label = "chip")
-    val ink = if (active) LightColors.ink else Color.White
+    val ink = if (active) Color(0xFF16213E) else Color.White
     Column(
         Modifier
             .height(48.dp)
@@ -193,7 +302,7 @@ private fun PlaceChip(state: PatroState, place: Place) {
             .graphicsLayer { }
             .pressable { state.showPlace(place) }
             .semantics { selected = active }
-            .background(if (on.value > 0.5f) Color.White.copy(alpha = 0.95f) else Color(0x470A1436))
+            .background(if (on.value > 0.5f) Color.White.copy(alpha = 0.95f) else ChipShade)
             .padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.Center,
     ) {
@@ -222,10 +331,16 @@ private fun Hero(state: PatroState, modifier: Modifier = Modifier) {
         tween(250),
         label = "hero",
     )
+    Dates(state, modifier.graphicsLayer { alpha = visible.value })
+}
+
+/** The day in both calendars, over the sky. */
+@Composable
+internal fun Dates(state: PatroState, modifier: Modifier = Modifier) {
     val day = state.day
     val language = state.language
     Row(
-        modifier.fillMaxWidth().padding(start = 26.dp, end = 24.dp).graphicsLayer { alpha = visible.value },
+        modifier.fillMaxWidth().padding(start = 26.dp, end = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -376,6 +491,7 @@ private fun Overlays(state: PatroState) {
     val open = state.overlay
     var last by remember { mutableStateOf(Overlay.SETTINGS) }
     if (open != null) last = open
+    val cards = last == Overlay.SETTINGS
     val shown = animateFloatAsState(
         if (open != null) 1f else 0f,
         tween(420, easing = CubicBezierEasing(0.2f, 0.9f, 0.25f, 1f)),
@@ -389,7 +505,7 @@ private fun Overlays(state: PatroState) {
                 .fillMaxSize()
                 .graphicsLayer { alpha = shown.value * 0.5f }
                 .background(Color(0xFF0A1024))
-                .pointerInput(Unit) { detectTapGestures { state.overlay = null } },
+                .pointerInput(Unit) { detectTapGestures { state.closeOverlay() } },
         )
         val top = metrics.top + 36.dp
         Column(
@@ -397,35 +513,61 @@ private fun Overlays(state: PatroState) {
                 .width(minOf(metrics.width, 440.dp))
                 .height(metrics.height)
                 .graphicsLayer { translationY = top.toPx() + (1 - shown.value) * metrics.height.toPx() }
-                .background(colors.background, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(
+                    if (cards) colors.page else colors.background,
+                    RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                )
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = top),
         ) {
             Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                val title = if (last ==
-                    Overlay.SETTINGS
+                val title = when (last) {
+                    Overlay.SETTINGS -> state.text("सेटिङ", "Settings")
+
+                    Overlay.PLACES -> state.text("ठाउँहरू", "Places")
+
+                    Overlay.FEEDBACK -> state.text("सुझाव पठाउनुहोस्", "Send feedback")
+
+                    Overlay.ACCOUNT -> if (state.account.isSignedIn) {
+                        state.text("तपाईंको खाता", "Your account")
+                    } else {
+                        state.text("खाता खोल्नुहोस्", "Sign up")
+                    }
+                }
+                val done = if (last == Overlay.FEEDBACK ||
+                    last == Overlay.ACCOUNT
                 ) {
-                    state.text("सेटिङ", "Settings")
+                    state.text("बन्द", "Close")
                 } else {
-                    state.text("ठाउँहरू", "Places")
+                    state.text("भयो", "Done")
                 }
                 Label(title, Modifier.weight(1f), size = 26.sp, weight = FontWeight.Bold)
-                PillButton(state.text("भयो", "Done")) { state.overlay = null }
+                PillButton(done, color = if (cards) colors.card else colors.bar) { state.closeOverlay() }
             }
             val panel = Modifier.fillMaxWidth().weight(1f)
-            if (last == Overlay.SETTINGS) SettingsPanel(state, panel) else PlacesPanel(state, panel)
+            when (last) {
+                Overlay.SETTINGS -> SettingsPanel(state, panel)
+                Overlay.PLACES -> PlacesPanel(state, panel)
+                Overlay.FEEDBACK -> FeedbackPanel(state, panel)
+                Overlay.ACCOUNT -> AccountPanel(state, panel)
+            }
         }
     }
 }
 
 /** A quiet rounded button, such as Done or Add place. */
 @Composable
-fun PillButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun PillButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = LocalColors.current.bar,
+    onClick: () -> Unit,
+) {
     Box(
         modifier
             .height(44.dp)
             .pressable(onClick = onClick)
-            .background(LocalColors.current.bar, RoundedCornerShape(22.dp))
+            .background(color, RoundedCornerShape(22.dp))
             .padding(horizontal = 17.dp),
         contentAlignment = Alignment.Center,
     ) { Label(text, weight = FontWeight.SemiBold) }

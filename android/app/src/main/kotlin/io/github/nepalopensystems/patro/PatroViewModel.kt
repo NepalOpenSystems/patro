@@ -7,12 +7,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.nepalopensystems.patro.account.FirebaseCloud
 import io.github.nepalopensystems.patro.calendar.Astronomy
 import io.github.nepalopensystems.patro.calendar.PatroCalendar
 import io.github.nepalopensystems.patro.calendar.Places
 import io.github.nepalopensystems.patro.calendar.local
 import io.github.nepalopensystems.patro.data.Settings
 import io.github.nepalopensystems.patro.data.SettingsStore
+import io.github.nepalopensystems.patro.data.ThemeStore
+import io.github.nepalopensystems.patro.theme.ThemeShelf
 import io.github.nepalopensystems.patro.widget.Widgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -24,6 +27,7 @@ import java.time.ZoneId
 
 class PatroViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SettingsStore(application)
+    private val themeStore = ThemeStore(application, viewModelScope)
     private val saves = Channel<Settings>(Channel.CONFLATED)
 
     /** Null until the saved settings are read. The splash screen covers that moment. */
@@ -33,11 +37,26 @@ class PatroViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             val settings = store.load()
+            val own = themeStore.load()
+            val themes = ThemeShelf(own, themeStore)
+            themes.prepare(settings.theme)
             val now = nowMinutes()
-            val home = Places.forZone(ZoneId.systemDefault())
+            val here = Places.forZone(ZoneId.systemDefault())
             withContext(Dispatchers.Default) { warmUp(now) }
             // Compose's own dispatcher, so animations started from the state run on the display's frames.
-            state = PatroState(settings, home, now, viewModelScope + AndroidUiDispatcher.Main) { saves.trySend(it) }
+            state = PatroState(
+                settings,
+                here,
+                now,
+                viewModelScope + AndroidUiDispatcher.Main,
+                themes,
+                FirebaseCloud(application),
+                store.account(),
+                store.habits(here.local(now).serial).also { store.saveHabits(it) },
+                { account -> viewModelScope.launch { store.saveAccount(account) } },
+                { habits -> viewModelScope.launch { store.saveHabits(habits) } },
+            ) { saves.trySend(it) }
+            themeStore.tidy(own)
             // Once the app has settled: catch up any widget the system has let go stale.
             delay(3_000)
             withContext(Dispatchers.Default) {

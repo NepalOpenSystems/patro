@@ -19,8 +19,10 @@ import io.github.nepalopensystems.patro.MainActivity
 import io.github.nepalopensystems.patro.R
 import io.github.nepalopensystems.patro.calendar.Places
 import io.github.nepalopensystems.patro.calendar.local
+import io.github.nepalopensystems.patro.chosenPlaces
 import io.github.nepalopensystems.patro.data.Settings
 import io.github.nepalopensystems.patro.data.SettingsStore
+import io.github.nepalopensystems.patro.homeOf
 import io.github.nepalopensystems.patro.nowMinutes
 import java.time.ZoneId
 import kotlin.math.ceil
@@ -87,7 +89,7 @@ internal object Widgets {
      */
     private fun schedule(context: Context) {
         val now = nowMinutes()
-        val minute = home().local(now).minute
+        val minute = here().local(now).minute
         val next = min((minute.toInt() / STEP + 1) * STEP, 1440)
         val at = ((now + next - minute) * 60_000).toLong()
         context.getSystemService(AlarmManager::class.java)
@@ -101,10 +103,10 @@ internal object Widgets {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    private fun home() = Places.forZone(ZoneId.systemDefault())
+    private fun here() = Places.forZone(ZoneId.systemDefault())
 
     private class Painter(private val context: Context, settings: Settings) {
-        private val content = WidgetContent(settings, home(), nowMinutes())
+        private val content = WidgetContent(settings, homeOf(chosenPlaces(settings, here()), here()), nowMinutes())
         private val art = WidgetArt(context, settings, content)
         private val metrics = context.resources.displayMetrics
         private val light = WidgetColors.of(context, isDark = false)

@@ -10,6 +10,11 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.nepalopensystems.patro.account.Account
+import io.github.nepalopensystems.patro.account.Cloud
+import io.github.nepalopensystems.patro.account.SettingsHolder
+import io.github.nepalopensystems.patro.account.SignedIn
+import io.github.nepalopensystems.patro.account.choosingSince
 import io.github.nepalopensystems.patro.calendar.Language
 import io.github.nepalopensystems.patro.calendar.LocalMoment
 import io.github.nepalopensystems.patro.calendar.PatroCalendar
@@ -17,15 +22,45 @@ import io.github.nepalopensystems.patro.calendar.PatroDay
 import io.github.nepalopensystems.patro.calendar.Place
 import io.github.nepalopensystems.patro.calendar.Places
 import io.github.nepalopensystems.patro.calendar.local
+import io.github.nepalopensystems.patro.data.Habits
 import io.github.nepalopensystems.patro.data.Settings
+import io.github.nepalopensystems.patro.sky.scrubTo
+import io.github.nepalopensystems.patro.theme.PatroTheme
+import io.github.nepalopensystems.patro.theme.ThemeMaker
+import io.github.nepalopensystems.patro.theme.ThemeShelf
+import io.github.nepalopensystems.patro.theme.Themes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
+/** The places in the person's order. Before the first choice that is where they are and Nepal, or Nepal alone. */
+internal fun chosenPlaces(settings: Settings, here: Place): List<Place> {
+    val ids = settings.places
+        ?: if (settings.welcomed) listOf(here.id, Places.Kathmandu.id) else listOf(Places.Kathmandu.id)
+    // An account may hold only places that a newer Patro knows.
+    return ids.distinct().mapNotNull {
+        if (it ==
+            here.id
+        ) {
+            here
+        } else {
+            Places.byId(it)
+        }
+    }.ifEmpty { listOf(Places.Kathmandu) }
+}
+
+internal fun homeOf(places: List<Place>, here: Place): Place =
+    if (here in places) here else places.find { it == Places.Kathmandu } ?: places.first()
+
 enum class Screen { TODAY, MONTH, WORLD, CONVERT }
 
-enum class Overlay { SETTINGS, PLACES }
+enum class Overlay { SETTINGS, PLACES, FEEDBACK, ACCOUNT }
+
+enum class FeedbackKind { WRONG_DATE, WISH, BROKEN }
+
+/** Whole pages that slide in over everything, opened from Settings. */
+enum class Page { THEMES, DEVICES, OPEN_SOURCE }
 
 /**
  * The whole app hangs off one instant: the real time, plus the shift the person has dragged. Every screen reads from it.
@@ -36,17 +71,52 @@ enum class Overlay { SETTINGS, PLACES }
 @Stable
 class PatroState(
     settings: Settings,
-    val home: Place,
+    /** Where the phone's time zone says it is. Only a guess: it joins the places when the person agrees. */
+    val here: Place,
     now: Double,
     private val scope: CoroutineScope,
+    val themes: ThemeShelf = ThemeShelf(),
+    cloud: Cloud? = null,
+    signedIn: SignedIn? = null,
+    habits: Habits? = null,
+    onSignedIn: (SignedIn?) -> Unit = {},
+    private val onHabits: (Habits) -> Unit = {},
     private val onSettings: (Settings) -> Unit,
-) {
-    var settings by mutableStateOf(settings)
+) : SettingsHolder {
+    override var settings by mutableStateOf(settings)
         private set
 
+    val account = Account(cloud, signedIn, this, themes, scope, onSignedIn)
+
+    /** For everything the person changes. */
     fun update(change: (Settings) -> Settings) {
-        settings = change(settings)
+        val before = settings
+        val after = change(before).choosingSince(before)
+        settings = after
+        onSettings(after)
+        account.settingsChanged(before, after)
+    }
+
+    override fun receive(settings: Settings) {
+        if (settings == this.settings) return
+        this.settings = settings
         onSettings(settings)
+    }
+
+    private var habits = habits
+
+    private fun remember(habits: Habits) {
+        this.habits = habits
+        onHabits(habits)
+    }
+
+    /** The offer of an account stands on the Today screen, in the place of the dates to come. */
+    var isOfferingAccount by mutableStateOf(false)
+
+    /** [update] for a choice that people would miss on another device. */
+    fun choose(change: (Settings) -> Settings) {
+        habits?.let { remember(it.copy(choices = it.choices + 1)) }
+        update(change)
     }
 
     val language: Language get() = settings.language
@@ -54,6 +124,35 @@ class PatroState(
 
     /** Picks the string for the current language. */
     fun text(ne: String, en: String): String = if (isNepali) ne else en
+
+    // Theme
+
+    /** A theme being tried out on the real calendar, before it is kept. */
+    var peek by mutableStateOf<PatroTheme?>(null)
+
+    /** Shows the theme that is being made on the real calendar, at the time of day it was seen in. */
+    fun startPeek() {
+        peek = maker.preview()
+        overlay = null
+        page = null
+        goTo(Screen.TODAY)
+        scrubTo(maker.minute)
+    }
+
+    fun endPeek() {
+        peek = null
+        backToToday()
+        overlay = Overlay.SETTINGS
+        page = Page.THEMES
+    }
+
+    /** The page where themes are made. */
+    val maker = ThemeMaker(themes)
+
+    /** A theme that is not there, or not yet, shows as Himal. The choice stays. */
+    val theme: PatroTheme by derivedStateOf {
+        peek ?: this.themes.theme(this.settings.theme) ?: Themes.Himal
+    }
 
     // Time
     var now by mutableDoubleStateOf(now)
@@ -91,24 +190,35 @@ class PatroState(
     }
 
     // Places
-    val other: Place = if (home == Places.Kathmandu) Places.Sydney else Places.Kathmandu
-    val start: Place get() = if (settings.openWithOther) other else home
+    val places: List<Place> by derivedStateOf { chosenPlaces(this.settings, here) }
+
+    /** The place the person is in once they have added it, else Nepal. */
+    val home: Place get() = homeOf(places, here)
+
+    /** The first place that is not home. Null while there is only one. */
+    val other: Place? get() = places.find { it != home }
+    val start: Place get() = other?.takeIf { settings.openWithOther } ?: home
     private var placeChoice by mutableStateOf<Place?>(null)
     val place: Place get() = placeChoice ?: start
-    val places: List<Place> by derivedStateOf {
-        val ids = this.settings.places ?: listOf(home.id, other.id)
-        val chosen = ids.mapNotNull { if (it == home.id) home else Places.byId(it) }
-        if (home in chosen) chosen else listOf(home) + chosen
-    }
 
     fun placeName(place: Place): String =
         if (place == Places.Kathmandu) text("नेपाल", "Nepal") else text(place.ne, place.en)
 
     fun togglePlace(place: Place) {
         if (place == home) return
-        val next = if (place in places) places - place else places + place
+        // Ids that this version does not know are kept: a newer Patro on another device may know them.
+        val ids = settings.places ?: places.map(Place::id)
         if (placeChoice == place) placeChoice = null
-        update { it.copy(places = next.map(Place::id)) }
+        choose { it.copy(places = if (place in places) ids - place.id else ids + place.id) }
+    }
+
+    /** Keeps the places picked on first open: the one the person is in, Nepal, then the others in the order picked. */
+    fun startWith(picked: List<Place>) {
+        val (first, rest) = picked.partition { it == here }
+        val list = (first + Places.Kathmandu + rest).distinct()
+        placeChoice = null
+        update { it.copy(places = list.map(Place::id)) }
+        backToToday()
     }
 
     /** The clock in [place] at the shown instant. */
@@ -190,7 +300,8 @@ class PatroState(
     }
 
     fun setLanguage(language: Language) {
-        update { it.copy(language = language) }
+        // Keeping the language that was already there is a choice too.
+        update { it.copy(language = language, chosen = it.chosen + "language") }
         direction = 0
         rolls++
     }
@@ -201,10 +312,67 @@ class PatroState(
         shift = 0.0
     }
 
+    // Feedback
+    var feedbackKind by mutableStateOf(FeedbackKind.WISH)
+
+    /** What goes along with the message, such as the date that looks wrong. The person can take it off. */
+    var feedbackAbout by mutableStateOf<String?>(null)
+
+    fun giveFeedback(kind: FeedbackKind, about: String? = null) {
+        feedbackKind = kind
+        feedbackAbout = about
+        page = null
+        overlay = Overlay.FEEDBACK
+    }
+
+    /** A short note at the bottom of the screen that goes away by itself. */
+    var toast by mutableStateOf<String?>(null)
+
+    /** Takes back what [toast] tells of. */
+    var undo: (() -> Unit)? by mutableStateOf(null)
+
+    fun say(note: String, undo: (() -> Unit)? = null) {
+        toast = note
+        this.undo = undo
+    }
+
     // Where the person is
     var screen by mutableStateOf(Screen.TODAY)
         private set
     var overlay by mutableStateOf<Overlay?>(null)
+    var page by mutableStateOf<Page?>(null)
+
+    /** Closing Settings or Places is the one moment when Patro may offer an account. */
+    fun closeOverlay() {
+        val closed = overlay
+        overlay = null
+        if (closed != Overlay.SETTINGS && closed != Overlay.PLACES) return
+        val habits = habits ?: return
+        val today = here.local(now).serial
+        if (account.isSignedIn || !account.canSignUp || !habits.isTimeToOfferAccount(today)) return
+        remember(habits.copy(offeredAccount = today))
+        isOfferingAccount = true
+        goTo(Screen.TODAY)
+    }
+
+    /** Set when the store may show its rating window, which it does or does not as it likes. */
+    var isTimeToRate by mutableStateOf(false)
+
+    /** Opens the converted date in the calendar. A date that was found is a good moment to ask what Patro is worth. */
+    fun openConverted() {
+        goTo(Screen.MONTH)
+        val habits = habits ?: return
+        val today = here.local(now).serial
+        if (!habits.isTimeToRate(today)) return
+        remember(habits.copy(askedToRate = today))
+        isTimeToRate = true
+    }
+
+    fun openAccount() {
+        isOfferingAccount = false
+        page = null
+        overlay = Overlay.ACCOUNT
+    }
 
     fun goTo(screen: Screen) {
         glide?.cancel()

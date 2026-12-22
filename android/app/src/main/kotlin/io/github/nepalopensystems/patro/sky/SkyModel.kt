@@ -6,6 +6,9 @@ import io.github.nepalopensystems.patro.calendar.Place
 import io.github.nepalopensystems.patro.calendar.Sky
 import io.github.nepalopensystems.patro.calendar.Skyline
 import io.github.nepalopensystems.patro.calendar.SunDay
+import io.github.nepalopensystems.patro.theme.PatroTheme
+import io.github.nepalopensystems.patro.theme.Scenery
+import io.github.nepalopensystems.patro.theme.Themes
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -76,8 +79,9 @@ internal class SkyFrame(
     goal: MoonPose,
     /** The lit percentage of the moon where it is heading. */
     val moonPercent: Int,
+    val theme: PatroTheme = Themes.Himal,
 ) {
-    private val colors = Sky.colors(day.sun, minute)
+    private val colors = Sky.colors(day.sun, minute, theme.sky)
     val top = colors.top
     val low = colors.low
     val land = colors.land
@@ -115,32 +119,39 @@ private fun ridgeAt(x: Float): Float {
     return Ridge[next - 1] + (Ridge[next + 1] - Ridge[next - 1]) * k
 }
 
+private fun hasMountains(skyline: Skyline, scenery: Scenery) = skyline == Skyline.KATHMANDU && scenery == Scenery.PLACE
+
 /** 1 for a moon in the open sky, falling to 0 as it comes down to the hills, so that they never cut through it. */
-internal fun moonClearance(x: Float, y: Float, skyline: Skyline): Float {
-    val mountains = skyline == Skyline.KATHMANDU
+internal fun moonClearance(x: Float, y: Float, skyline: Skyline, scenery: Scenery = Scenery.PLACE): Float {
+    val mountains = hasMountains(skyline, scenery)
     var room = 99f
     for (d in -20..20 step 4) {
         val edge = y + sqrt((MOON_RADIUS * MOON_RADIUS - d * d))
-        room = min(room, (if (mountains) ridgeAt(x + d) else 276f) - edge)
+        room = min(room, (if (mountains) ridgeAt(x + d) else scenery.moonFloor) - edge)
     }
     val k = ((if (mountains) room + 16 else room) / 14).coerceIn(0f, 1f)
     return k * k * (3 - 2 * k)
 }
 
 /** The real moon: across for its hour angle on the sun's own scale, up for its height. */
-internal fun moonPose(day: SkyDay, minute: Double, night: Float): Pair<MoonPose, Int> {
+internal fun moonPose(
+    day: SkyDay,
+    minute: Double,
+    night: Float,
+    scenery: Scenery = Scenery.PLACE,
+): Pair<MoonPose, Int> {
     val moon = Astronomy.moon(day.serial, minute, day.place)
     val up = sin(moon.altitude * PI / 180)
     val gap = min(moon.elongation, 360 - moon.elongation).toFloat()
     val visible = max(night, if (gap > 50) 0.85f else 0f) * (if (moon.lit < 0.012) 0 else 1)
-    val base = if (day.place.skyline == Skyline.KATHMANDU) 268 else 288
+    val base = if (hasMountains(day.place.skyline, scenery)) 268 else 288
     val x = xAt(day.sun.noon + moon.hourAngle * 4)
     val y = (if (up > 0) base - (base - 127) * up.pow(0.7) else base - moon.altitude * 5).toFloat()
     return MoonPose(
         x,
         y,
         gap,
-        visible * moonClearance(x, y, day.place.skyline),
+        visible * moonClearance(x, y, day.place.skyline, scenery),
         moon.face.toFloat(),
         moon.tilt.toFloat(),
     ) to (moon.lit * 100).roundToInt()

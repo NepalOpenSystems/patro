@@ -3,6 +3,7 @@ package io.github.nepalopensystems.patro.ui
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -10,6 +11,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import io.github.nepalopensystems.patro.calendar.Sky
+import io.github.nepalopensystems.patro.theme.Themes
 
 /** The design's colours. Names follow design/Main.dc.html. */
 @Immutable
@@ -29,10 +32,23 @@ data class PatroColors(
     val moonRim: Color,
     val gold: Color,
     val switchOff: Color,
-    val switchOn: Color,
-)
+    /** What is chosen or switched on. */
+    val accent: Color,
+    /** Today and the main buttons. White text on it always reads. */
+    val button: Color,
+) {
+    /** A page of cards, such as Settings: the page, the cards on it, and the fields in a card. */
+    val page: Color get() = if (isDark) background else bar
+    val card: Color get() = if (isDark) bar else background
+    val field: Color get() = if (isDark) selected else bar
 
-/** Today, days off and main buttons, in both themes. */
+    /** Line icons in the accent, lighter in the dark. */
+    val icon: Color get() = if (isDark) blend(accent, Color.White, 0.45) else accent
+}
+
+internal fun blend(a: Color, b: Color, t: Double): Color = Color(Sky.mix(a.toArgb(), b.toArgb(), t))
+
+/** Patro's red: today and the main buttons in the Himal theme, and the days off everywhere. */
 val Simrik = Color(0xFFC4203A)
 
 val LightColors = PatroColors(
@@ -51,7 +67,8 @@ val LightColors = PatroColors(
     moonRim = Color(0xFF24305A),
     gold = Color(0xFF8A5A00),
     switchOff = Color(0xFFA3AEC4),
-    switchOn = Simrik,
+    accent = Simrik,
+    button = Simrik,
 )
 
 val DarkColors = PatroColors(
@@ -70,7 +87,8 @@ val DarkColors = PatroColors(
     moonRim = Color(0xFF46547F),
     gold = Color(0xFFFFD25E),
     switchOff = Color(0xFF56669A),
-    switchOn = Color(0xFFD8405A),
+    accent = Color(0xFFD8405A),
+    button = Simrik,
 )
 
 /**
@@ -81,6 +99,7 @@ val DarkColors = PatroColors(
 data class Metrics(val width: Dp, val height: Dp, val top: Dp, val bottom: Dp)
 
 val LocalColors = staticCompositionLocalOf { LightColors }
+val LocalTheme = staticCompositionLocalOf { Themes.Himal }
 val LocalFonts = staticCompositionLocalOf { PatroFonts(FontFamily.Default, FontFamily.Default) }
 val LocalMetrics = staticCompositionLocalOf<Metrics> { error("No metrics") }
 

@@ -13,12 +13,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import io.github.nepalopensystems.patro.PatroState
 import io.github.nepalopensystems.patro.calendar.Sky
 import io.github.nepalopensystems.patro.calendar.Skyline
 import io.github.nepalopensystems.patro.calendar.local
+import io.github.nepalopensystems.patro.theme.PatroTheme
+import io.github.nepalopensystems.patro.ui.LocalTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -39,7 +42,7 @@ private data class MoonSight(val date: Long, val seen: Boolean)
  * The sky's own animations. Values are read while drawing. Each "shown" key says which place or date the running
  * animation belongs to: until it catches up, the frame holds what was last drawn, so nothing jumps for a frame.
  */
-internal class SkyMotion(private val state: PatroState) {
+internal class SkyMotion(private val state: PatroState, private val theme: State<PatroTheme>) {
     private val glide = Animatable(1f)
     private var placeShown by mutableStateOf(state.place)
     private var fromMinute = 0.0
@@ -96,21 +99,22 @@ internal class SkyMotion(private val state: PatroState) {
             if (k < 1f) minute = fromMinute + (minute - fromMinute) * k
             lastMinute = minute
         }
+        val theme = theme.value
         val night = Sky.colors(day.sun, minute).stars
-        val (goal, percent) = moonPose(day, minute, night)
+        val (goal, percent) = moonPose(day, minute, night, theme.scenery)
         val date = date()
         val settled = date == dateShown
         val k = if (settled) slide.value else 0f
         val from = if (settled) fromMoon else lastMoon
         val moon = if (k < 1f && from != null) {
             val between = from.towards(goal, k)
-            between.copy(o = min(between.o, moonClearance(between.x, between.y, day.place.skyline)))
+            between.copy(o = min(between.o, moonClearance(between.x, between.y, day.place.skyline, theme.scenery)))
         } else {
             goal
         }
         if (settled) lastMoon = moon
         val now = if (state.isLive) day.place.local(state.now).minute else Double.NaN
-        return SkyFrame(day, minute, now, moon, goal, percent)
+        return SkyFrame(day, minute, now, moon, goal, percent, theme)
     }
 
     val frame: State<SkyFrame> = derivedStateOf(::compute)
@@ -178,4 +182,7 @@ internal class SkyMotion(private val state: PatroState) {
 }
 
 @Composable
-internal fun rememberSkyMotion(state: PatroState): SkyMotion = remember(state) { SkyMotion(state) }
+internal fun rememberSkyMotion(state: PatroState): SkyMotion {
+    val theme = rememberUpdatedState(LocalTheme.current)
+    return remember(state) { SkyMotion(state, theme) }
+}

@@ -21,6 +21,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import io.github.nepalopensystems.patro.PatroState
 import io.github.nepalopensystems.patro.data.Look
+import io.github.nepalopensystems.patro.theme.PatroTheme
 import kotlin.math.hypot
 
 private const val DESIGN_WIDTH = 390f
@@ -54,11 +56,12 @@ fun PatroApp(state: PatroState, modifier: Modifier = Modifier) {
         Look.LIGHT -> false
         Look.DARK -> true
     }
-    ThemeReveal(wantDark, modifier) { dark ->
+    ThemeReveal(Worn(state.theme, wantDark), modifier) { worn ->
+        val dark = worn.dark
         val resolver = LocalContext.current.contentResolver
         val still = remember { Global.getFloat(resolver, Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
         SideEffect { state.reduceMotion = still }
-        val colors = if (dark) DarkColors else LightColors
+        val colors = worn.colors
         NavigationBarIcons(light = dark)
         BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
             val real = LocalDensity.current
@@ -78,6 +81,7 @@ fun PatroApp(state: PatroState, modifier: Modifier = Modifier) {
             CompositionLocalProvider(
                 LocalDensity provides density,
                 LocalMetrics provides metrics,
+                LocalTheme provides worn.theme,
                 LocalColors provides colors,
                 LocalFonts provides remember(state.settings.font, state.isNepali) {
                     patroFonts(state.settings.font, state.isNepali)
@@ -98,31 +102,40 @@ private fun NavigationBarIcons(light: Boolean) {
     }
 }
 
+/** A theme in one of its two looks. */
+private class Worn(val theme: PatroTheme, val dark: Boolean) {
+    val colors = theme.colors(dark)
+
+    /** Whether going from one to the other is a change to show off, not just a picture that has been read. */
+    fun looksLike(other: Worn) = theme.id == other.theme.id && colors == other.colors
+}
+
 /**
- * Light to dark: the new theme opens as a circle. The old theme is kept as one picture on the GPU with a growing hole in
+ * A new look: the new theme opens as a circle. The old theme is kept as one picture on the GPU with a growing hole in
  * it, so nothing recomposes while it plays.
  */
 @Composable
-private fun ThemeReveal(dark: Boolean, modifier: Modifier = Modifier, content: @Composable (Boolean) -> Unit) {
-    var shown by remember { mutableStateOf(dark) }
+private fun ThemeReveal(wanted: Worn, modifier: Modifier = Modifier, content: @Composable (Worn) -> Unit) {
+    var shown by remember { mutableStateOf(wanted) }
     var before by remember { mutableStateOf<ImageBitmap?>(null) }
     var recording by remember { mutableStateOf(false) }
     val progress = remember { Animatable(0f) }
     val layer = rememberGraphicsLayer()
     val hole = remember { Path() }
-    LaunchedEffect(dark) {
-        if (dark == shown) return@LaunchedEffect
+    val latest by rememberUpdatedState(wanted)
+    LaunchedEffect(wanted.theme.id, wanted.colors) {
+        if (wanted.looksLike(shown)) return@LaunchedEffect
         try {
             recording = true
             repeat(2) { withFrameNanos { } }
             before = layer.toImageBitmap()
             recording = false
             progress.snapTo(0f)
-            shown = dark
+            shown = latest
             progress.animateTo(1f, tween(700, easing = CubicBezierEasing(0.45f, 0.05f, 0.3f, 1f)))
         } finally {
             recording = false
-            shown = dark
+            shown = latest
             before = null
         }
     }
@@ -141,5 +154,5 @@ private fun ThemeReveal(dark: Boolean, modifier: Modifier = Modifier, content: @
                 clipPath(hole, ClipOp.Difference) { drawImage(it) }
             }
         },
-    ) { content(shown) }
+    ) { content(if (wanted.looksLike(shown)) wanted else shown) }
 }

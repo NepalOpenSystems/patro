@@ -39,6 +39,7 @@ import io.github.nepalopensystems.patro.calendar.PatroDay
 import io.github.nepalopensystems.patro.calendar.Place
 import io.github.nepalopensystems.patro.calendar.Places
 import io.github.nepalopensystems.patro.calendar.local
+import io.github.nepalopensystems.patro.settings.AccountOffer
 import io.github.nepalopensystems.patro.ui.Label
 import io.github.nepalopensystems.patro.ui.LocalColors
 import io.github.nepalopensystems.patro.ui.pressable
@@ -69,7 +70,7 @@ fun TithiSection(state: PatroState, available: Dp, sixRows: Boolean, modifier: M
     Layout(
         content = {
             TithiBlock(state)
-            Upcoming(state)
+            if (state.isOfferingAccount) AccountOffer(state) else Upcoming(state)
         },
         modifier = modifier,
     ) { (block, upcoming), constraints ->
