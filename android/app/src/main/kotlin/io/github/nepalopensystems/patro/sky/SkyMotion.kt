@@ -23,6 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlin.math.min
 
 internal val CssEaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 internal val CssEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
@@ -101,7 +102,12 @@ internal class SkyMotion(private val state: PatroState) {
         val settled = date == dateShown
         val k = if (settled) slide.value else 0f
         val from = if (settled) fromMoon else lastMoon
-        val moon = if (k < 1f && from != null) from.towards(goal, k) else goal
+        val moon = if (k < 1f && from != null) {
+            val between = from.towards(goal, k)
+            between.copy(o = min(between.o, moonClearance(between.x, between.y, day.place.skyline)))
+        } else {
+            goal
+        }
         if (settled) lastMoon = moon
         val now = if (state.isLive) day.place.local(state.now).minute else Double.NaN
         return SkyFrame(day, minute, now, moon, goal, percent)

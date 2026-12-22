@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /** The sky's gradient and stars. [seconds] drives the twinkle. */
@@ -28,6 +29,7 @@ layout(color) uniform half4 top;
 layout(color) uniform half4 low;
 uniform float stars;
 uniform float time;
+uniform float3 moon;
 
 float hash(float2 p) {
     float3 q = fract(float3(p.xyx) * 0.1031);
@@ -43,7 +45,7 @@ half4 main(float2 pixel) {
         float a = hash(cell);
         float b = hash(cell + 19.19);
         float2 star = (cell + 0.06 + 0.88 * float2(a, b)) * 40.0;
-        if (star.y <= 250.0) {
+        if (star.y <= 250.0 && distance(star, moon.xy) > moon.z) {
             float radius = 0.5 + 0.9 * hash(cell + 47.47);
             float cover = clamp((radius - distance(p, star)) * scale + 0.5, 0.0, 1.0);
             float twinkle = 0.72 + 0.28 * sin(time * (0.8 + 1.6 * a) + 6.2832 * b);
@@ -70,6 +72,7 @@ private class ShaderBackdrop : SkyBackdrop {
         shader.setColorUniform("low", frame.low)
         shader.setFloatUniform("stars", frame.stars)
         shader.setFloatUniform("time", seconds)
+        shader.setFloatUniform("moon", frame.moon.x, frame.moon.y, frame.moonGap)
         drawRect(brush)
     }
 }
@@ -114,11 +117,13 @@ private class BrushBackdrop : SkyBackdrop {
             var dx = floor(left / WIDTH) * WIDTH
             while (dx < right) {
                 for (i in 0 until STARS) {
+                    val at = Offset(stars[i * 3] + dx, stars[i * 3 + 1] + dy)
+                    if (hypot(at.x - frame.moon.x, at.y - frame.moon.y) < frame.moonGap) continue
                     val twinkle = 0.72f + 0.28f * sin(seconds * (0.8f + i % 7 * 0.25f) + i)
                     drawCircle(
                         Color.White,
                         stars[i * 3 + 2],
-                        Offset(stars[i * 3] + dx, stars[i * 3 + 1] + dy),
+                        at,
                         alpha = frame.stars * twinkle,
                     )
                 }

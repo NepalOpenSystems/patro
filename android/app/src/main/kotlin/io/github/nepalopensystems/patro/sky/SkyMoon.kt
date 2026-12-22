@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -13,7 +14,6 @@ import io.github.nepalopensystems.patro.calendar.Sky
 import io.github.nepalopensystems.patro.ui.setMoon
 import io.github.nepalopensystems.patro.ui.svgPath
 import kotlin.math.abs
-import kotlin.math.min
 
 /** Side of the square layer the moon and its sparks are drawn in. */
 internal const val MOON_BOX = 140f
@@ -44,8 +44,8 @@ private val SparkScales = floatArrayOf(1f, 0.65f, 0.85f)
 
 internal class SkyMoon {
     private val spark = svgPath("M0-5.500 1.300-1.300 5.500 0 1.300 1.300 0 5.500-1.300 1.300-5.500 0-1.300-1.300z")
-    private val dark = Path()
-    private var darkFor = Float.NaN
+    private val litPart = Path()
+    private var litFor = Float.NaN
 
     fun DrawScope.draw(frame: SkyFrame, motion: SkyMotion) {
         val seconds = motion.burst.value
@@ -73,17 +73,27 @@ internal class SkyMoon {
         val raw = Sky.mix(frame.top, frame.low, 0.45)
         val lit = Sky.mix(0xFFFFF3CF.toInt(), WHITE, away * 0.8)
         val spot = Sky.mix(0xFFEBD49C.toInt(), Sky.mix(WHITE, raw, 0.32), away)
-        val off = Sky.mix(raw, if (frame.night > 0.5f) 0xFF3A4A7C.toInt() else raw, 0.45)
-        rotate(pose.tilt, Offset.Zero) {
-            drawCircle(Color(lit), 21f, Offset.Zero)
-            val color = Color(spot)
-            for (i in Craters.indices step 3) drawCircle(color, Craters[i + 2], Offset(Craters[i], Craters[i + 1]))
+        val shape = litShape(pose.e)
+        rotate(pose.face, Offset.Zero) {
+            drawPath(shape, Color(lit))
+            clipPath(shape) {
+                rotate(pose.tilt - pose.face, Offset.Zero) {
+                    val color = Color(spot)
+                    for (i in Craters.indices step 3) {
+                        drawCircle(color, Craters[i + 2], Offset(Craters[i], Craters[i + 1]))
+                    }
+                }
+            }
         }
-        if (!(abs(pose.e - darkFor) < 0.1f)) {
-            darkFor = pose.e
-            dark.setMoon(180.0 + min(179.9f, pose.e), 21.4f)
+    }
+
+    /** Only the lit part is drawn; the rest of the moon is plain sky. */
+    fun litShape(elongation: Float): Path {
+        if (!(abs(elongation - litFor) < 0.1f)) {
+            litFor = elongation
+            litPart.setMoon(elongation.coerceIn(0.5f, 179.9f).toDouble(), MOON_RADIUS)
         }
-        rotate(pose.face, Offset.Zero) { drawPath(dark, Color(off)) }
+        return litPart
     }
 
     /** [t] runs 0 to 1 over the flight; outside it nothing shows. */

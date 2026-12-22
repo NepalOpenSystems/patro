@@ -46,7 +46,8 @@ body{margin:0}
 <defs>
 <linearGradient id="{{ gid }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="{{ s.top }}"></stop><stop offset="1" stop-color="{{ s.low }}"></stop></linearGradient>
 <radialGradient id="{{ glid }}"><stop offset="0.2" stop-color="#FFF1C4" stop-opacity="0.38"></stop><stop offset="0.5" stop-color="#FFF1C4" stop-opacity="0.16"></stop><stop offset="1" stop-color="#FFF1C4" stop-opacity="0"></stop></radialGradient>
-<mask id="{{ mkid }}" maskUnits="userSpaceOnUse" x="-400" y="0" width="1190" height="452"><rect x="-400" y="0" width="1190" height="452" fill="#ffffff"></rect><circle cx="{{ mo.x }}" cy="{{ mo.y }}" r="{{ mo.hole }}" fill="#000000"></circle></mask>
+<mask id="{{ mkid }}" maskUnits="userSpaceOnUse" x="-400" y="0" width="1190" height="452"><rect x="-400" y="0" width="1190" height="452" fill="#ffffff"></rect><g transform="{{ mo.at }}"><path d="{{ mo.shape }}" transform="{{ mo.face }}" fill="#000000" stroke="#000000" stroke-width="7" stroke-linejoin="round" opacity="{{ mo.hole }}"></path></g></mask>
+<clipPath id="{{ cpid }}"><path d="{{ mo.shape }}" transform="{{ mo.face }}"></path></clipPath>
 </defs>
 <rect x="-400" y="0" width="1190" height="324" fill="{{ gfill }}"></rect>
 <g fill="#ffffff" opacity="{{ s.stars }}">
@@ -56,8 +57,7 @@ body{margin:0}
 <g transform="{{ mo.at }}" opacity="{{ mo.o }}">
 <g class="{{ mo.fly }}" fill="#FFE9A8" opacity="{{ mo.spk }}"><sc-for list="{{ sparks }}" as="k" hint-placeholder-count="0"><g transform="{{ k.at }}"><path class="spk" d="M0-5.500 1.300-1.300 5.500 0 1.300 1.300 0 5.500-1.300 1.300-5.500 0-1.300-1.300z"></path></g></sc-for></g>
 <g class="{{ mo.cls }}">
-<g transform="{{ mo.turn }}"><circle r="21" fill="{{ mo.lit }}"></circle><g fill="{{ mo.spot }}"><circle cx="-6" cy="-7" r="4.600"></circle><circle cx="4.500" cy="-9.500" r="2.600"></circle><circle cx="6.500" cy="2.500" r="5.200"></circle><circle cx="-5" cy="7.500" r="3.400"></circle><circle cx="-12.500" cy="1.500" r="2"></circle><circle cx="4" cy="13" r="2"></circle></g></g>
-<path d="{{ mo.dark }}" transform="{{ mo.face }}" fill="{{ mo.off }}"></path>
+<g clip-path="{{ clip }}"><g transform="{{ mo.turn }}"><circle r="22" fill="{{ mo.lit }}"></circle><g fill="{{ mo.spot }}"><circle cx="-6" cy="-7" r="4.600"></circle><circle cx="4.500" cy="-9.500" r="2.600"></circle><circle cx="6.500" cy="2.500" r="5.200"></circle><circle cx="-5" cy="7.500" r="3.400"></circle><circle cx="-12.500" cy="1.500" r="2"></circle><circle cx="4" cy="13" r="2"></circle></g></g></g>
 </g>
 </g>
 </sc-if>
@@ -142,15 +142,22 @@ class Component extends DCLogic {
     if (wet) { const d = 1 - night; s.top = P.mix(s.top, P.mix('#141C3A', '#56708F', d), wet); s.low = P.mix(s.low, P.mix('#2B3758', '#B4C4D3', d), wet); s.land = P.mix(s.land, P.mix('#121B3B', '#2C4359', d), wet * 0.7); }
     // The real moon: across for its hour angle on the sun's own scale, up for its height
     const m0 = P.moonAt(day.serial, min, pid), up = Math.sin(m0.alt * Math.PI / 180), gap = Math.min(m0.e, 360 - m0.e), key = day.serial + pid;
-    const goal = { x: X(sol.noon + m0.ha * 4), y: up > 0 ? 292 - 165 * Math.pow(up, 0.7) : 292 - m0.alt * 5, e: gap, face: m0.face, tilt: m0.tilt, o: Math.max(night, gap > 50 ? 0.85 : 0) * (m0.lit < 0.012 ? 0 : 1) * (1 - wet * 0.7) };
+    const ktm = scene === 'ktm', base = ktm ? 268 : 288;
+    if (!this.rg) { let x = -400, y = 300; const v = '40-14 46-22 38 24 44-18 52-30 40 32 38-14 42 20 36-10 24-14 30-28 14 6 12-14 20 30 26 10 34-34 24-22 12 9 10-7 26 38 30 8 34-26 28-20 30 32 26 8 32-24 40 26 50-20 48 24 60-26 60 30 80-14'.match(/-?\d+/g).map(Number); this.rg = [[x, y]]; for (let i = 0; i < v.length; i += 2) this.rg.push([x += v[i], y += v[i + 1]]); }
+    const top = x => { const i = this.rg.findIndex(q => q[0] > x); if (i < 1) return 300; const a = this.rg[i - 1], b = this.rg[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
+    // How much of the disc a hill would hide, as distance along the ridge's nearest point
+    const clearOf = (x, y) => { let c = 99; for (let d = -20; d <= 20; d += 4) c = Math.min(c, (ktm ? top(x + d) : 276) - (y + Math.sqrt(441 - d * d))); const k = Math.max(0, Math.min(1, ktm ? (c + 16) / 14 : c / 14)); return k * k * (3 - 2 * k); };
+    const goal = { x: X(sol.noon + m0.ha * 4), y: up > 0 ? base - (base - 127) * Math.pow(up, 0.7) : base - m0.alt * 5, e: gap, face: m0.face, tilt: m0.tilt, o: Math.max(night, gap > 50 ? 0.85 : 0) * (m0.lit < 0.012 ? 0 : 1) * (1 - wet * 0.7) };
+    goal.o *= clearOf(goal.x, goal.y);
     if (this.key && this.key !== key) { this.from = this.shown; this.k = 0; this.fresh = true; }
     const near = (a, b, k) => a + ((b - a + 540) % 360 - 180) * k, kk = this.from && this.k < 1 ? 1 - Math.pow(1 - this.k, 3) : 1, a0 = this.from, q3 = goal;
     const mn = kk < 1 ? { x: a0.x + (q3.x - a0.x) * kk, y: a0.y + (q3.y - a0.y) * kk, e: a0.e + (q3.e - a0.e) * kk, o: a0.o + (q3.o - a0.o) * kk, face: near(a0.face, q3.face, kk), tilt: near(a0.tilt, q3.tilt, kk) } : goal;
+    if (kk < 1) mn.o = Math.min(mn.o, clearOf(mn.x, mn.y));
     this.shown = mn;
     const seen = goal.y < 246 && goal.o > 0.3, lit = (1 - Math.cos(mn.e * Math.PI / 180)) / 2;
     if (this.pop == null) { this.pop = 0; this.cls = seen ? 'pop' : ''; } else if (seen && !this.seen) { this.pop++; this.cls = 'pop'; } else if (this.key !== key && seen) { this.pop++; this.cls = 'bob'; }
     this.seen = seen; this.key = key;
-    const AB = this.pop % 2 ? 'B' : 'A', f1 = v => v.toFixed(1), box = (this.props.crop ?? '0 0 390 430').split(' ').map(Number), away = 1 - night, off = P.mix(raw, night > 0.5 ? '#3A4A7C' : raw, 0.45);
+    const AB = this.pop % 2 ? 'B' : 'A', f1 = v => v.toFixed(1), box = (this.props.crop ?? '0 0 390 430').split(' ').map(Number), away = 1 - night;
     if (!this.sp) this.sp = [12, 58, 101, 150, 204, 252, 310].map((d, i) => ({ at: `rotate(${d}) translate(0 ${-34 - i % 3 * 5}) scale(${[1, 0.65, 0.85][i % 3]})` }));
     if (W === 'rain' && !this.dr) { let g = 11; const z = () => (g = (g * 16807) % 2147483647) / 2147483647; let a = ''; for (let i = 0; i < 46; i++) { const x = Math.round(z() * 420 - 20), y = Math.round(z() * 430); a += `M${x} ${y}l-1.600 15M${x - 30} ${y + 430}l-1.600 15`; } this.dr = a; }
     if (W === 'snow' && !this.fl) { let g = 23; const z = () => (g = (g * 16807) % 2147483647) / 2147483647; let a = ''; for (let i = 0; i < 46; i++) { const x = Math.round(z() * 420), y = Math.round(z() * 430); a += `M${x} ${y}h.01M${x - 30} ${y + 430}h.01`; } this.fl = a; }
@@ -161,15 +168,15 @@ class Component extends DCLogic {
     s.stars = night * (1 - 0.45 * lit * (seen ? 1 : 0)) * (1 - wet);
     if (!this.gid) this.gid = 'sky' + Math.random().toString(36).slice(2, 8);
     const ne = l === 'ne';
-    return { s, min, sc: { ktm: scene === 'ktm', far: scene !== 'ktm', syd: scene === 'syd', gulf: scene === 'gulf', city: scene === 'city' }, farHill: P.mix(s.low, s.top, 0.3), h: (this.props.h ?? 430) + 'px', path: !this.props.bare, box: this.props.crop ?? '0 0 390 430', gid: this.gid, gfill: 'url(#' + this.gid + ')', stars: s.stars > 0 ? this.st : [],
+    return { s, min, sc: { ktm: scene === 'ktm', far: scene !== 'ktm', syd: scene === 'syd', gulf: scene === 'gulf', city: scene === 'city' }, farHill: P.mix(s.low, s.top, 0.3), h: (this.props.h ?? 430) + 'px', path: !this.props.bare, box: this.props.crop ?? '0 0 390 430', gid: this.gid, gfill: 'url(#' + this.gid + ')', cpid: this.gid + 'c', clip: 'url(#' + this.gid + 'c)', stars: s.stars > 0 ? (mn.o > 0.3 ? this.st.filter(q => Math.hypot(q.x - mn.x, q.y - mn.y) > 24) : this.st) : [],
       snow: P.mix(s.low, night > 0.5 ? P.mix('#5F70A6', '#A9B8E4', seen ? lit : 0) : '#ffffff', 0.6), snowShade: P.mix(s.low, s.top, 0.4), hill: P.mix(s.land, s.low, 0.32),
       arcDay: line(sol.rise, sol.set), arcDone: line(sol.rise, Math.max(sol.rise, Math.min(sol.set, min))), arcN1: line(0, sol.rise), arcN2: line(sol.set, 1440),
       dots: night > 0.3 ? '#A9B7E6' : P.mix(s.top, '#ffffff', 0.12), lx: X(sol.rise) + 6, rx2: X(sol.set) - 6, rx: X(sol.rise), sx: X(sol.set), riseT: P.clock(sol.rise, l), setT: P.clock(sol.set, l), riseL: ne ? 'सूर्योदय' : 'Sunrise', setL: ne ? 'सूर्यास्त' : 'Sunset',
       showLabels: this.props.labels ?? true, showNow: this.props.pill ?? true, ghost: far, gx: X(now || 0), gy: Y(now || 0), gtx: Math.max(56, Math.min(334, X(now || 0))), gty: Y(now || 0) + (Math.abs(X(now || 0) - x) < 100 ? 27 : -17), gT: (ne ? 'अहिले ' : 'Now ') + P.clock(now || 0, l), font: this.props.font || "'Anek Devanagari', 'Mukta', 'Kohinoor Devanagari', sans-serif",
       at: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, pillAt: `translate(${Math.max(58, Math.min(332, x)).toFixed(1)} ${(y - 40).toFixed(1)})`,
       isDay, isNight: !isDay, sunO: 1 - wet * 0.55, sparks: this.sp, glow: 'url(#' + this.gid + 'g)', glid: this.gid + 'g', mkid: this.gid + 'm', mask: 'url(#' + this.gid + 'm)', dotO: 1 - 0.68 * night, doneO: 1 - 0.75 * night,
-      mo: { on: mn.o > 0.02 && mn.y < 345, x: f1(mn.x), y: f1(mn.y), hole: mn.o > 0.3 ? 25 : 0, at: `translate(${f1(mn.x)} ${f1(mn.y)})`, o: f1(mn.o * 10) / 10, glow: (mn.o * lit * night * (1 - wet * 0.5)).toFixed(2), spk: night.toFixed(2), cls: 'ball ' + this.cls + AB, fly: 'f' + AB, lit: P.mix('#FFF3CF', '#ffffff', away * 0.8), spot: P.mix('#EBD49C', P.mix('#ffffff', raw, 0.32), away), off,
-        turn: `rotate(${f1(mn.tilt)})`, face: `rotate(${f1(mn.face)})`, dark: P.moon(180 + Math.min(179.9, mn.e), 21.4), tap: goal.y < 262 && goal.o > 0.3, lx: f1((goal.x - box[0]) / box[2] * 100), ty: f1((goal.y - box[1]) / box[3] * 100) },
+      mo: { on: mn.o > 0.02 && mn.y < 345, x: f1(mn.x), y: f1(mn.y), hole: Math.max(0, Math.min(1, (mn.o - 0.35) / 0.3)).toFixed(2), at: `translate(${f1(mn.x)} ${f1(mn.y)})`, o: f1(mn.o * 10) / 10, glow: (mn.o * lit * night * (1 - wet * 0.5)).toFixed(2), spk: night.toFixed(2), cls: 'ball ' + this.cls + AB, fly: 'f' + AB, lit: P.mix('#FFF3CF', '#ffffff', away * 0.8), spot: P.mix('#EBD49C', P.mix('#ffffff', raw, 0.32), away),
+        turn: `rotate(${f1(mn.tilt)})`, face: `rotate(${f1(mn.face)})`, shape: P.moon(Math.max(0.5, Math.min(179.9, mn.e)), 21), tap: goal.y < 262 && goal.o > 0.3, lx: f1((goal.x - box[0]) / box[2] * 100), ty: f1((goal.y - box[1]) / box[3] * 100) },
       tip: !!this.state?.tip && goal.y < 262 && goal.o > 0.3, tipT: (this.props.tithi === false ? (ne ? 'चन्द्रमा' : 'Moon') : (this.props.moonName || P.tithiName(T.k, l))) + ', ' + (ne ? P.digits(pc) + '% उज्यालो' : pc + '% lit'), poke: () => { this.pop++; this.cls = 'bob'; clearTimeout(this.tt); this.setState({ tip: false }); this.tt = setTimeout(() => { this.setState({ tip: true }); this.tt = setTimeout(() => this.setState({ tip: false }), 2800); }, 20); },
       wx: { cloud: wet > 0 && W !== 'fog', rain: W === 'rain', snow: W === 'snow', fog: W === 'fog', c: P.mix(P.mix(s.low, s.top, 0.35), '#ffffff', night > 0.5 ? 0.16 : 0.55) }, drops: this.dr || '', flakes: this.fl || '',
       timeT: P.clock(min, l),

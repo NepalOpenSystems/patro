@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -92,9 +93,15 @@ internal fun SkyStrip(state: PatroState, place: Place, moment: () -> LocalMoment
                 drawRect(sky.sky, Offset(-offset, 0f), Size(STRIP_WIDTH, STRIP_HEIGHT))
             }
             drawRect(haze, size = Size(STRIP_WIDTH, STRIP_HEIGHT))
+            val neighbour = offset + if (offset > 0) -STRIP_WIDTH else STRIP_WIDTH
             translate(left = offset) { tile(sky, time) }
-            translate(left = offset + if (offset > 0) -STRIP_WIDTH else STRIP_WIDTH) { tile(sky, time) }
-            land(place.skyline, land, light.toFloat())
+            translate(left = neighbour) { tile(sky, time) }
+            farLand(place.skyline, light.toFloat())
+            if (sky.hasMoon) {
+                translate(left = offset) { moon(sky, time) }
+                translate(left = neighbour) { moon(sky, time) }
+            }
+            land(place.skyline, land)
             if (ghostAlpha > 0f) ghost(ghostX, sky.height(nowMinute).coerceAtMost(45f), ghostAlpha)
             drawLine(Color.White, Offset(MIDDLE, 0f), Offset(MIDDLE, STRIP_HEIGHT), 2.5f)
             translate(MIDDLE, sky.height(minute)) {
@@ -168,7 +175,7 @@ private val ghostRing = Stroke(1.6f, pathEffect = PathEffect.dashPathEffect(floa
 /** 0 to 1 and back once every [period] seconds, easing at both ends. */
 private fun wave(time: Float, period: Float): Float = 0.5f - 0.5f * cos(2 * PI.toFloat() * time / period)
 
-/** Stars, sunrise and sunset, the sun's path, clouds and the moon. */
+/** Stars, sunrise and sunset, the sun's path and clouds. */
 private fun DrawScope.tile(day: SkyDay, time: Float?) {
     for (i in 0..2) {
         val dim = if (time == null) 0f else 0.75f * wave(time + starLeads[i], starPeriods[i])
@@ -185,7 +192,6 @@ private fun DrawScope.tile(day: SkyDay, time: Float?) {
     }
     horizonMark(day.riseX, Color(0xFFFFD25E), riseArrow, time)
     horizonMark(day.setX, Color(0xFFFFB05C), setArrow, time)
-    if (day.hasMoon) moon(day, time)
 }
 
 private fun DrawScope.glow(x: Float) {
@@ -217,21 +223,30 @@ private fun DrawScope.moon(day: SkyDay, time: Float?) {
     translate(day.moonX, day.moonY - if (time == null) 0f else 1.5f * wave(time, 7f)) {
         val pale = Color(0xFFFFF1C9)
         val crater = Color(0xFFE6CF96)
-        drawCircle(pale, 13f, Offset.Zero, alpha = 0.13f)
-        drawCircle(pale, 7.5f, Offset.Zero)
-        drawCircle(crater, 1.7f, Offset(-2.2f, -2.4f))
-        drawCircle(crater, 1.9f, Offset(2.4f, 1f))
-        drawCircle(crater, 1.2f, Offset(-1.8f, 3.2f))
-        rotate(day.moonFace, Offset.Zero) { drawPath(day.moonShadow, Color(0xFF2E4078)) }
+        drawCircle(pale, 13f, Offset.Zero, alpha = day.moonHalo)
+        rotate(day.moonFace, Offset.Zero) {
+            drawPath(day.moonShape, pale)
+            clipPath(day.moonShape) {
+                rotate(-day.moonFace, Offset.Zero) {
+                    drawCircle(crater, 1.7f, Offset(-2.2f, -2.4f))
+                    drawCircle(crater, 1.9f, Offset(2.4f, 1f))
+                    drawCircle(crater, 1.2f, Offset(-1.8f, 3.2f))
+                }
+            }
+        }
     }
 }
 
-private fun DrawScope.land(skyline: Skyline, color: Color, light: Float) {
+/** The far mountains or hills, which stay behind the moon. */
+private fun DrawScope.farLand(skyline: Skyline, light: Float) {
     if (skyline == Skyline.KATHMANDU) {
         drawPath(himalaya, Color.White, 0.28f + 0.42f * light)
     } else {
         drawPath(farHills, Color.White, 0.16f)
     }
+}
+
+private fun DrawScope.land(skyline: Skyline, color: Color) {
     drawPath(hills, color, 0.55f)
     val marks = when (skyline) {
         Skyline.KATHMANDU -> kathmanduMarks

@@ -77,7 +77,7 @@ fun SkyScene(state: PatroState, modifier: Modifier = Modifier) {
             with(land) { draw(frame.value, motion.fromSkyline(), motion.skylineProgress()) }
         }
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-            with(track) { drawSunPath(frame.value, motion.ghost.value, datesEnd) }
+            with(track) { drawSunPath(frame.value, motion.ghost.value, datesEnd, moon.litShape(frame.value.moon.e)) }
         }
         SunGlow({ frame.value }, { seconds.value })
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {

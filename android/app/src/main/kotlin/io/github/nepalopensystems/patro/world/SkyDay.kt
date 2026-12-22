@@ -78,15 +78,17 @@ internal class SkyDay(place: Place, serial: Int) {
     val moonX: Float
     val moonY: Float
     val moonFace: Float
-    val moonShadow = Path()
+    val moonShape = Path()
+    val moonHalo: Float
 
     init {
         val moon = moonMinute?.let { Astronomy.moon(serial, it, place) }
         moonX = moonMinute?.let(::tileX) ?: 0f
         moonY = moon?.let { (30 - 14 * sin(max(0.0, it.altitude) * PI / 180)).toFloat() } ?: 0f
         moonFace = moon?.face?.toFloat() ?: 0f
+        moonHalo = moon?.let { (0.14 * it.lit * it.lit).toFloat() } ?: 0f
         if (moon != null) {
-            moonShadow.setMoon(180 + min(179.9, min(moon.elongation, 360 - moon.elongation)), 7.9f)
+            moonShape.setMoon(min(moon.elongation, 360 - moon.elongation).coerceIn(0.5, 179.9), 7.5f)
         }
     }
 
