@@ -1,5 +1,7 @@
 import { effect } from "@preact/signals";
 import { type FontChoice, type Look, settings, update } from "../settings.ts";
+import { theme } from "../state.ts";
+import { themeVariables } from "../theme/themes.ts";
 import { reduceMotion } from "./motion.ts";
 
 const root = document.documentElement;
@@ -11,6 +13,26 @@ effect(() => {
   root.dataset.look = look;
   root.dataset.font = font;
   root.lang = language;
+});
+
+let toned: string[] = [];
+let toning = 0;
+let shownTheme = "";
+
+// The panels take the colours of the theme. They change slowly when another theme is picked, but not when one is made
+// and its colour is dragged, nor when the look changes, which has its own animation.
+effect(() => {
+  const { id } = theme.value;
+  const variables = Object.entries(themeVariables(theme.value));
+  if (shownTheme && shownTheme !== id) {
+    root.dataset.toning = "";
+    clearTimeout(toning);
+    toning = window.setTimeout(() => delete root.dataset.toning, 800);
+  }
+  shownTheme = id;
+  for (const name of toned) root.style.removeProperty(name);
+  for (const [name, value] of variables) root.style.setProperty(name, value);
+  toned = variables.map(([name]) => name);
 });
 
 /** Changes between light and dark as a circle that opens from the point that was pressed. */

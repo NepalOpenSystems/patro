@@ -1,5 +1,6 @@
-import { effect, signal } from "@preact/signals";
+import { computed, effect, signal } from "@preact/signals";
 import type { Language } from "./calendar/names.ts";
+import { type Art, HIMAL, type OwnTheme } from "./theme/themes.ts";
 
 export type Look = "auto" | "light" | "dark";
 export type FontChoice = "anek" | "mukta" | "noto" | "baloo";
@@ -9,15 +10,19 @@ export interface Settings {
   readonly language: Language;
   readonly look: Look;
   readonly font: FontChoice;
+  /** The id of one of the drawn themes, or of one the person made. */
+  readonly theme: string;
+  /** The themes the person made, newest first. Their pictures are in theme/pictures.ts. */
+  readonly ownThemes: readonly OwnTheme[];
   readonly showTithi: boolean;
   readonly showHolidays: boolean;
   readonly showSecondDate: boolean;
   readonly showSecondClock: boolean;
-  /** False opens on the place the person is in, true on the other place. */
+  /** False opens on the first place, true on the other one. */
   readonly openWithOther: boolean;
-  /** Ids of the places in World time. Null until the list is first edited. */
+  /** Ids of the places in World time. Null until the person was asked about the place they are in. */
   readonly places: readonly string[] | null;
-  /** False until a language has been picked on first open. */
+  /** False until the questions on first open have been answered. */
   readonly welcomed: boolean;
 }
 
@@ -25,6 +30,8 @@ export const DEFAULTS: Settings = {
   language: "ne",
   look: "auto",
   font: "anek",
+  theme: HIMAL.id,
+  ownThemes: [],
   showTithi: true,
   showHolidays: true,
   showSecondDate: true,
@@ -35,34 +42,63 @@ export const DEFAULTS: Settings = {
 };
 
 const KEY = "patro";
-const LANGUAGES: readonly unknown[] = ["ne", "en"] satisfies Language[];
-const LOOKS: readonly unknown[] = ["auto", "light", "dark"] satisfies Look[];
-const FONTS: readonly unknown[] = ["anek", "mukta", "noto", "baloo"] satisfies FontChoice[];
 
-/** Reads saved settings. Anything missing or damaged falls back to its default. */
-export function parseSettings(json: string | null): Settings {
-  let saved: Partial<Record<keyof Settings, unknown>> = {};
-  try {
-    const value: unknown = JSON.parse(json ?? "{}");
-    if (typeof value === "object" && value !== null) saved = value;
-  } catch {
-    // Not ours, or cut short: start again from the defaults.
-  }
-  const flag = (
-    key: "showTithi" | "showHolidays" | "showSecondDate" | "showSecondClock" | "openWithOther" | "welcomed",
-  ) => (typeof saved[key] === "boolean" ? saved[key] : DEFAULTS[key]);
-  return {
-    language: LANGUAGES.includes(saved.language) ? (saved.language as Language) : DEFAULTS.language,
-    look: LOOKS.includes(saved.look) ? (saved.look as Look) : DEFAULTS.look,
-    font: FONTS.includes(saved.font) ? (saved.font as FontChoice) : DEFAULTS.font,
-    showTithi: flag("showTithi"),
-    showHolidays: flag("showHolidays"),
-    showSecondDate: flag("showSecondDate"),
-    showSecondClock: flag("showSecondClock"),
-    openWithOther: flag("openWithOther"),
-    places: Array.isArray(saved.places) ? saved.places.filter((id) => typeof id === "string") : DEFAULTS.places,
-    welcomed: flag("welcomed"),
-  };
+const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+export const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+function parseArt(value: unknown): Art | null {
+  if (!isObject(value)) return null;
+  const { picture, x, y, width, front, soft } = value;
+  if (typeof picture !== "string" || !isNumber(x) || !isNumber(y)) return null;
+  if (!isNumber(width) || width <= 0) return null;
+  return { picture, x, y, width, front: front !== false, soft: soft === true };
+}
+
+function parseOwnTheme(value: unknown): OwnTheme | null {
+  if (!isObject(value)) return null;
+  const { id, name, hue, skyline, art, account } = value;
+  if (typeof id !== "string" || typeof name !== "string" || !isNumber(hue)) return null;
+  const own = { id, name, hue, skyline: skyline !== false, art: parseArt(art) };
+  return typeof account === "string" ? { ...own, account } : own;
+}
+
+type Check<T> = (value: unknown) => T | undefined;
+
+const oneOf =
+  <T extends string>(...choices: T[]): Check<T> =>
+  (value) =>
+    choices.find((it) => it === value);
+const flag: Check<boolean> = (value) => (typeof value === "boolean" ? value : undefined);
+const text: Check<string> = (value) => (typeof value === "string" ? value : undefined);
+const texts: Check<readonly string[]> = (value) =>
+  Array.isArray(value) ? value.filter((it) => typeof it === "string") : undefined;
+const ownThemes: Check<readonly OwnTheme[]> = (value) =>
+  Array.isArray(value) ? value.map(parseOwnTheme).filter((it) => it !== null) : undefined;
+
+const CHECKS: { readonly [K in keyof Settings]: Check<Settings[K]> } = {
+  language: oneOf("ne", "en"),
+  look: oneOf("auto", "light", "dark"),
+  font: oneOf("anek", "mukta", "noto", "baloo"),
+  theme: text,
+  ownThemes,
+  showTithi: flag,
+  showHolidays: flag,
+  showSecondDate: flag,
+  showSecondClock: flag,
+  openWithOther: flag,
+  places: texts,
+  welcomed: flag,
+};
+
+/** What the person has chosen. Whatever they never touched is left out, so that it follows the app's own default. */
+export type Chosen = Partial<Settings>;
+
+/** Reads what was saved. Anything damaged is dropped. */
+export function parseChosen(value: unknown): Chosen {
+  if (!isObject(value)) return {};
+  const found = Object.entries(CHECKS).map(([key, check]) => [key, check(value[key])]);
+  return Object.fromEntries(found.filter(([, it]) => it !== undefined));
 }
 
 function read(): string | null {
@@ -73,14 +109,23 @@ function read(): string | null {
   }
 }
 
-export const settings = signal<Settings>(parseSettings(read()));
+function parse(json: string | null): Chosen {
+  try {
+    return parseChosen(JSON.parse(json ?? "{}"));
+  } catch {
+    return {}; // Not ours, or cut short: start again from the defaults.
+  }
+}
 
-export function update(change: Partial<Settings>): void {
-  settings.value = { ...settings.value, ...change };
+export const chosen = signal<Chosen>(parse(read()));
+export const settings = computed<Settings>(() => ({ ...DEFAULTS, ...chosen.value }));
+
+export function update(change: Chosen): void {
+  chosen.value = { ...chosen.value, ...change };
 }
 
 effect(() => {
-  const json = JSON.stringify(settings.value);
+  const json = JSON.stringify(chosen.value);
   try {
     localStorage.setItem(KEY, json);
   } catch {
@@ -90,5 +135,5 @@ effect(() => {
 
 // Another tab changed the settings.
 addEventListener("storage", (event) => {
-  if (event.key === KEY) settings.value = parseSettings(event.newValue);
+  if (event.key === KEY) chosen.value = parse(event.newValue);
 });

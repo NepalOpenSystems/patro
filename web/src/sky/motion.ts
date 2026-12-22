@@ -1,6 +1,17 @@
-import type { Place, Skyline } from "../calendar/places.ts";
+import type { Place } from "../calendar/places.ts";
+import type { Theme } from "../theme/themes.ts";
 import { ease } from "../ui/motion.ts";
-import { type MoonPose, moonBetween, moonClearance, type SkyDay, type SkyFrame, skyDay, skyFrame } from "./model.ts";
+import {
+  type MoonPose,
+  moonBetween,
+  moonClearance,
+  type SkyDay,
+  type SkyFrame,
+  type SkyLook,
+  skyDay,
+  skyFrame,
+  skyLook,
+} from "./model.ts";
 import type { SkyMotion } from "./renderer.ts";
 
 const GLIDE = 750;
@@ -14,6 +25,7 @@ const BOB = 750;
 
 /** What the app wants the sky to show. */
 export interface SkyWish {
+  readonly theme: Theme;
   readonly place: Place;
   readonly serial: number;
   readonly minute: number;
@@ -38,7 +50,7 @@ const bobX = (t: number) => keyframes(t, [0, 0.3, 0.58, 0.8, 1], [1, 1.2, 0.94, 
 const bobY = (t: number) => keyframes(t, [0, 0.3, 0.58, 0.8, 1], [1, 1.12, 0.98, 1.03, 1]);
 
 /**
- * The sky's own animations. A new place makes the sun glide to its time and the skylines cross over, a new date makes the
+ * The sky's own animations. A new place makes the sun glide to its time, a new place or theme makes the land cross over, a new date makes the
  * moon slide through its phases, and a moon that comes into view pops. Everything is worked out from the time of the
  * frame, so it runs the same at any frame rate.
  */
@@ -51,8 +63,10 @@ export function createMotion() {
   let lastGhost = false;
 
   let fromMinute = 0;
-  let oldSkyline: Skyline = "city";
   let glideStart = never;
+  let look: SkyLook | null = null;
+  let oldLook: SkyLook | null = null;
+  let fadeStart = never;
   let fromMoon: MoonPose | null = null;
   let slideStart = never;
   let ghostStart = never;
@@ -72,7 +86,6 @@ export function createMotion() {
       const newDate = newPlace || day?.serial !== wish.serial;
       if (day && newPlace && !still) {
         fromMinute = lastMinute;
-        oldSkyline = day.place.skyline;
         glideStart = time;
       }
       if (day && newDate && !still) {
@@ -80,16 +93,25 @@ export function createMotion() {
         slideStart = time;
       }
       if (!day || newDate) day = skyDay(wish.serial, wish.place);
+      const newLook = skyLook(wish.theme, wish.place);
+      if (look && look.key !== newLook.key && !still) {
+        oldLook = look;
+        fadeStart = time;
+      }
+      look = newLook;
+      const fade = share(time, fadeStart, FADE);
+      const from = fade < 1 ? oldLook : null;
 
       const glide = ease.outCubic(share(time, glideStart, GLIDE));
       const minute = fromMinute + (wish.minute - fromMinute) * glide;
       const slide = ease.outCubic(share(time, slideStart, SLIDE));
-      const { skyline } = wish.place;
-      const frame = skyFrame(day, minute, wish.now, wish.width, (goal) => {
+      const slideMoon = (goal: MoonPose) => {
         if (slide >= 1 || !fromMoon) return goal;
         const moon = moonBetween(fromMoon, goal, slide);
-        return { ...moon, o: Math.min(moon.o, moonClearance(moon.x, moon.y, skyline, wish.width)) };
-      });
+        return { ...moon, o: Math.min(moon.o, moonClearance(moon.x, moon.y, newLook.land, wish.width)) };
+      };
+      const old = from && { look: from, k: fade };
+      const frame = skyFrame(day, look, minute, wish.now, wish.width, slideMoon, old);
       lastMinute = minute;
       lastMoon = frame.moon;
 
@@ -101,7 +123,6 @@ export function createMotion() {
       if (frame.ghost !== null && !lastGhost && !still) ghostStart = time;
       lastGhost = frame.ghost !== null;
 
-      const fade = skyline === oldSkyline ? 1 : share(time, glideStart, FADE);
       const burst = time - burstStart;
       const t = burst / (popping ? POP : BOB);
       const flight = (burst - SPARKS_AT) / SPARKS;
@@ -109,13 +130,13 @@ export function createMotion() {
         frame,
         motion: {
           seconds: still ? 0 : (time / 1000) % 3600,
-          oldSkyline,
+          oldLook: from ?? look,
           fade,
           ghost: ease.outCubic(share(time, ghostStart, FADE)),
           moonScale: t >= 1 ? [1, 1] : popping ? [popAt(t), popAt(t)] : [bobX(t), bobY(t)],
           spark: flight > 0 && flight < 1 ? flight : -1,
         },
-        busy: time - Math.max(glideStart, slideStart, ghostStart) < GLIDE || burst < SPARKS_AT + SPARKS,
+        busy: time - Math.max(glideStart, slideStart, ghostStart, fadeStart) < GLIDE || burst < SPARKS_AT + SPARKS,
       };
     },
   };

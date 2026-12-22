@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
+import { isAsking } from "../account/ask.ts";
+import { KeepChoices } from "../account/KeepChoices.tsx";
 import { FIRST_YEAR } from "../calendar/calendar.ts";
 import { MONTHS, number, WEEKDAYS, WEEKDAYS_SHORT } from "../calendar/names.ts";
 import { settings } from "../settings.ts";
@@ -86,7 +88,7 @@ function Below() {
   return (
     <>
       {showTithi && <TithiBlock />}
-      {showTithi && <Upcoming />}
+      {isAsking() ? <KeepChoices /> : showTithi && <Upcoming />}
       {showHolidays && (wide.value || !showTithi) && <HolidayList withToday={!showTithi} />}
     </>
   );

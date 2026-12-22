@@ -56,6 +56,10 @@ npm run test:browser   # check the app itself, in Google Chrome
 `src/calendar` is plain TypeScript for the calendar, sun and moon. The rest of `src` has one folder for each part of the
 screen. The sky is one WebGL shader.
 
+An account is optional and keeps the theme, places and settings the same on every device. Firebase loads only for people
+who have one. To try accounts without the real project, start the emulators in `firebase/` and run
+`VITE_FIREBASE_EMULATOR=1 npm run dev`.
+
 ## Checks
 
 [moon](https://moonrepo.dev/moon) runs every app's checks, on your computer and on GitHub, and only for what changed.

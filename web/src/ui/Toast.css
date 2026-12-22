@@ -1,0 +1,37 @@
+.toast {
+  position: absolute;
+  right: 12px;
+  bottom: 104px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+
+  .dialog & {
+    bottom: 28px;
+  }
+
+  & p {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 44px;
+    padding: 6px 18px;
+    border-radius: 22px;
+    background: var(--ink);
+    box-shadow: 0 8px 24px rgb(8 14 40 / 30%);
+    color: var(--bg);
+    font-weight: 600;
+    animation: rise 0.4s var(--settle);
+  }
+
+  & button {
+    min-height: 44px;
+    margin: -6px -8px -6px 0;
+    padding: 0 8px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    pointer-events: auto;
+  }
+}

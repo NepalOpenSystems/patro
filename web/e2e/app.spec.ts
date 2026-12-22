@@ -1,16 +1,66 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { open } from "./app.ts";
+import { open, openSettings, PAGES } from "./app.ts";
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
 
-test("the first visit asks for a language, and remembers it", async ({ page }) => {
+test("the first visit asks for a language and a place, and remembers both", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("dialog").getByRole("button", { name: "English" }).click();
+  await page.getByRole("button", { name: "Doha" }).click();
+  await page.getByRole("button", { name: "Add 2 places" }).click();
   await expect(page.locator(".app")).not.toHaveAttribute("inert");
   await page.reload();
-  await expect(page.getByRole("button", { name: "World" })).toBeVisible();
+  await expect(page.locator(".chip").first()).toContainText("Sydney");
+  await expect(page.locator(".chip").nth(1)).toContainText("Nepal");
+});
+
+test("nobody is put in Sydney without saying so", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("dialog").getByRole("button", { name: "English" }).click();
+  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.locator(".chip").first()).toContainText("Nepal");
+  await expect(page.locator(".top-bar")).not.toContainText("Sydney");
+});
+
+test("a theme of one's own is made, used and kept", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await open(page);
+  await openSettings(page);
+  await page.getByRole("button", { name: /Make your own theme/ }).click();
+  await page.getByRole("button", { name: "Make a theme" }).click();
+  await page.locator(".samples button").first().click();
+  await page.getByRole("button", { name: "Next: colours" }).click();
+  await page.getByRole("button", { name: "Next: name" }).click();
+  await page.getByLabel("Theme name").fill("Our village");
+  await page.getByRole("button", { name: "Save theme" }).click();
+  await page.locator(".theme-page .main-button").click();
+  await expect(page.locator(".theme-page .main-button")).toHaveText("In use now");
+  await page.reload();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("patro") ?? "{}"));
+  expect(saved.ownThemes).toMatchObject([{ id: saved.theme, name: "Our village", art: { front: true } }]);
+});
+
+test("an account is offered once, and only when there is something to keep", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await open(page);
+  await expect(page.getByText("Keep these choices?")).toBeHidden();
+  await page.evaluate(() => localStorage.setItem("patro-ask", '{"since":1,"changes":2,"answered":false}'));
+  await page.reload();
+  await expect(page.getByText("Keep these choices?")).toBeVisible();
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.reload();
+  await expect(page.locator(".upcoming")).toBeVisible();
+  await expect(page.getByText("Keep these choices?")).toBeHidden();
+});
+
+test("nothing of Firebase loads without an account", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (it) => asked.push(it.url()));
+  await open(page);
+  await page.waitForTimeout(1000);
+  expect(asked.filter((it) => /firebase|googleapis/.test(it))).toEqual([]);
 });
 
 test("damaged settings fall back to the defaults", async ({ page }) => {
@@ -63,30 +113,37 @@ test("works without a network after the first visit", async ({ page, context }) 
   expect(await page.evaluate(() => document.fonts.check('16px "Anek Devanagari"'))).toBe(true);
 });
 
-for (const [name, viewport] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
+for (const [device, viewport] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
   for (const look of ["light", "dark"]) {
-    test(`has no accessibility faults on a ${name} in ${look}`, async ({ page }) => {
-      await page.setViewportSize(viewport);
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      const check = async (what: string) => {
-        const { violations } = await new AxeBuilder({ page })
-          // A day reads as "21 Baisakh, 4 May, Tritiya": all that is seen, with the months said between.
-          .disableRules("label-content-name-mismatch")
-          // Days of the months around are dimmed on purpose, and are a step away in their own month.
-          .exclude('.day[data-outside="true"]')
-          .analyze();
-        const found = violations.map((it) => `${it.id}: ${it.nodes.map((node) => node.target).join(" ")}`);
-        expect(found, what).toEqual([]);
-      };
-      for (const language of ["ne", "en"]) {
+    for (const language of ["ne", "en"]) {
+      test(`has no accessibility faults on a ${device} in ${look}, ${language}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        const check = async (what: string) => {
+          const { violations } = await new AxeBuilder({ page })
+            // A day reads as "21 Baisakh, 4 May, Tritiya": all that is seen, with the months said between.
+            .disableRules("label-content-name-mismatch")
+            // Days of the months around are dimmed on purpose, and are a step away in their own month.
+            .exclude('.day[data-outside="true"]')
+            .analyze();
+          const found = violations.map((it) => `${it.id}: ${it.nodes.map((node) => node.target).join(" ")}`);
+          expect(found, what).toEqual([]);
+        };
         for (const screen of ["today", "month", "world", "convert"]) {
           await open(page, { look, language }, `./#${screen}`);
-          await check(`${screen}, ${language}`);
+          await check(screen);
         }
-        await page.locator(".top-bar button").last().click();
-        await page.getByRole("dialog").waitFor();
-        await check(`settings, ${language}`);
-      }
-    });
+        await openSettings(page);
+        await check("settings");
+        for (const [name, opener] of Object.entries(PAGES)) {
+          await page.getByRole("dialog").locator(opener).first().click();
+          const dialog = page.locator(`dialog[data-name="${name}"]`);
+          await dialog.waitFor();
+          await check(name);
+          await page.keyboard.press("Escape");
+          await expect(dialog).toBeHidden();
+        }
+      });
+    }
   }
 }

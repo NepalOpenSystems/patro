@@ -139,7 +139,7 @@
   }
 
   &[data-today="true"]::before {
-    background: var(--simrik);
+    background: var(--now);
   }
 }
 
