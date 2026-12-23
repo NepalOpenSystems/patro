@@ -99,6 +99,7 @@ final class Pages {
         case .devices: language("अरू उपकरणमा पात्रो", "Patro on your other devices")
         case .account: language("तपाईंको खाता", "Your account")
         case .openSource: language("पात्रो खुला स्रोत हो", "Patro is open source")
+        case .share: language("साथीलाई पठाउनुहोस्", "Share with a friend")
         }
     }
 
@@ -123,7 +124,9 @@ struct PageContent: View {
             switch page {
             case .themes: ThemesPage(preferences: settings.preferences)
             case .devices: DevicesPage(settings: settings)
-            case .openSource: OpenSourcePage(preferences: settings.preferences)
+            case .openSource:
+                OpenSourcePage(preferences: settings.preferences) { settings.openPage(.share) }
+            case .share: SharePage(preferences: settings.preferences)
             case .account:
                 if let account = settings.account {
                     AccountPage(account: account, preferences: settings.preferences, close: close)
@@ -164,7 +167,7 @@ final class PageWindow: NSWindow, NSWindowDelegate {
     private static func height(_ page: Page) -> Double {
         switch page {
         case .themes: 780
-        case .devices, .openSource: 844
+        case .devices, .openSource, .share: 844
         case .account: 660
         }
     }

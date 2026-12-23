@@ -6,6 +6,10 @@ enum Links {
     static let issues = page("issues")
     static let contributing = page("blob/main/CONTRIBUTING.md")
 
+    /// Where an invited friend lands. It must match `core/invite.json`.
+    // swift-format-ignore: NeverForceUnwrap
+    static let invite = URL(string: "https://github.com/NepalOpenSystems/patro")!
+
     /// Opens a new issue with the place filled in. Nothing is sent until the person sends it.
     static func ask(forPlace name: String) -> URL? {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)

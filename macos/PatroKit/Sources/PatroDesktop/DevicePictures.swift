@@ -465,9 +465,11 @@ struct DeviceScreen: View {
 /// The link to the source, for a phone's camera. Drawn as squares, so it stays sharp at any size.
 struct QRCode: View {
     /// Dark squares in a box `side` wide.
-    static let code: (path: Path, side: Int) = {
+    static let code = draw(Links.source)
+
+    static func draw(_ link: URL) -> (path: Path, side: Int) {
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(Links.source.absoluteString.utf8)
+        filter.message = Data(link.absoluteString.utf8)
         filter.correctionLevel = "M"
         guard let output = filter.outputImage,
             let image = CIContext()
@@ -488,7 +490,7 @@ struct QRCode: View {
             path.addRect(CGRect(x: index % side, y: index / side, width: 1, height: 1))
         }
         return (path, side)
-    }()
+    }
 
     var body: some View {
         Canvas { context, size in

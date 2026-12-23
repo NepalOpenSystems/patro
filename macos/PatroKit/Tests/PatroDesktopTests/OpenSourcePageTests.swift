@@ -31,7 +31,8 @@ struct OpenSourcePageTests {
         try draw(preferences, height: tall, dark: true, to: "open-en-dark")
         try draw(preferences, threads: OpenSourcePage.Way.allCases, height: 844, dark: true, to: "open-en-dark-all")
         preferences.themes.use(.drawn(.phewa))
-        try draw(preferences, threads: [.theme, .code, .tell], note: "Link copied", height: 844, to: "open-en-phewa")
+        try draw(
+            preferences, threads: [.theme, .code, .tell], note: "Weaving your thread", height: 844, to: "open-en-phewa")
         try draw(preferences, threads: [.tell], height: tall, dark: true, to: "open-en-phewa-dark")
     }
 

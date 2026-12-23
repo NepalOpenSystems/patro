@@ -17,6 +17,7 @@ fileGroups:
     - "!**/xcuserdata/**"
     - "!Config/Local.xcconfig"
     - /core/test-vectors/**/*
+    - /core/invite.json
     - /fonts/**/*
     - /.github/workflows/checks.yml
 
