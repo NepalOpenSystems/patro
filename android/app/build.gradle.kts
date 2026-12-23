@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -10,6 +11,12 @@ plugins {
 // A release passes its version, such as 1.2.0, and the signing key. Without a key the release build is left unsigned.
 val patroVersion = providers.gradleProperty("patroVersion").getOrElse("0.1.0")
 val keystore = providers.environmentVariable("PATRO_KEYSTORE").orNull
+
+// Where an invited friend lands, and the QR code of that address. Every app reads the same file.
+val invite = JsonSlurper().parseText(
+    providers.fileContents(layout.projectDirectory.file("../../core/invite.json")).asText.get(),
+) as Map<*, *>
+val inviteCode = invite["code"] as Map<*, *>
 
 android {
     namespace = "io.github.nepalopensystems.patro"
@@ -26,6 +33,9 @@ android {
         // 1.2.3 is 10203, so a newer version always has a higher code.
         versionCode = patroVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "INVITE_LINK", "\"${invite["link"]}\"")
+        buildConfigField("int", "INVITE_CODE_SIZE", "${inviteCode["size"]}")
+        buildConfigField("String", "INVITE_CODE_PATH", "\"${inviteCode["path"]}\"")
     }
 
     signingConfigs {

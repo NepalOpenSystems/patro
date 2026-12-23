@@ -186,6 +186,7 @@ private const val STAR = "M12 3.5l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3
 private const val SPEECH =
     "M6.5 4.5h11A2.5 2.5 0 0 1 20 7v7a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 4v-4h-1A2.5 2.5 0 0 1 4 14V7" +
         "a2.5 2.5 0 0 1 2.5-2.5zM8.5 9h7M8.5 12.3h4.5"
+private const val PLANE = "M20.5 3.5L10 14M20.5 3.5L14 20.5L10 14L3.5 10z"
 internal const val ONWARD = "M7 4l5 5-5 5"
 private const val OUTWARD = "M6 5h7v7M13 5l-8 8"
 
@@ -194,10 +195,15 @@ private fun AboutGroup(state: PatroState) {
     val context = LocalContext.current
     Group(state.text("पात्रोबारे", "About Patro"), Rows) {
         LinkRow(
+            PLANE,
+            state.text("साथीलाई पठाउनुहोस्", "Share with a friend"),
+            state.text("आजको पाना र पात्रोको लिङ्क", "Today’s page, with a link to Patro"),
+            divided = false,
+        ) { state.openShare() }
+        LinkRow(
             DEVICES,
             state.text("अरू उपकरणमा पात्रो", "Patro on your other devices"),
             state.text("फोन, Mac, वेब। राख्ने तरिका हेर्नुहोस्", "Phone, Mac or web. See how to add it"),
-            divided = false,
         ) { state.page = Page.DEVICES }
         LinkRow(
             HEART,

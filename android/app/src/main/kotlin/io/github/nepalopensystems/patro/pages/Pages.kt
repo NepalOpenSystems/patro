@@ -47,13 +47,14 @@ fun Pages(state: PatroState, modifier: Modifier = Modifier) {
         enter = slideInHorizontally(tween(420, easing = SettleEasing)) { it },
         exit = slideOutHorizontally(tween(320, easing = SettleEasing)) { it },
     ) {
-        BackHandler(open != null) { state.page = null }
+        BackHandler(open != null) { if (open == Page.SHARE) state.closeShare() else state.page = null }
         val onSky = last == Page.THEMES && state.maker.view == ThemeMaker.View.EDIT
         DarkStatusIcons(!LocalColors.current.isDark && !onSky)
         val title = when (last) {
             Page.THEMES -> state.text("आफ्नै थिम", "Your own themes")
             Page.DEVICES -> state.text("अरू उपकरणमा पात्रो", "Patro on your other devices")
             Page.OPEN_SOURCE -> state.text("यो पात्रो सबैको हो", "Patro is open source")
+            Page.SHARE -> state.text("साथीलाई पठाउनुहोस्", "Share with a friend")
         }
         val page = Modifier
             .fillMaxSize()
@@ -70,6 +71,8 @@ fun Pages(state: PatroState, modifier: Modifier = Modifier) {
             )
 
             Page.OPEN_SOURCE -> OpenSourcePage(state, page)
+
+            Page.SHARE -> SharePage(state, page)
         }
     }
 }

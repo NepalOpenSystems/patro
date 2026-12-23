@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.nepalopensystems.patro.BuildConfig
 import io.github.nepalopensystems.patro.PatroState
 import io.github.nepalopensystems.patro.calendar.Names
 import io.github.nepalopensystems.patro.theme.Themes
@@ -385,7 +386,7 @@ internal fun NotBuilt(
 /** The code to point another phone at, on white so that any camera reads it. */
 @Composable
 internal fun CodeCard(state: PatroState, still: Boolean, modifier: Modifier = Modifier) {
-    val code = remember { svgPath(QR_PATH) }
+    val code = remember { svgPath(BuildConfig.INVITE_CODE_PATH) }
     val description = state.text("पात्रोको लिङ्कको QR कोड", "QR code with the link to Patro")
     val arrive = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { arrive.animateTo(1f, tween(500, delayMillis = 250, easing = SettleEasing)) }
@@ -398,7 +399,7 @@ internal fun CodeCard(state: PatroState, still: Boolean, modifier: Modifier = Mo
     ) {
         Box(Modifier.background(Color.White, RoundedCornerShape(24.dp)).padding(14.dp)) {
             Canvas(Modifier.size(122.dp).semantics { contentDescription = description }) {
-                scale(size.width / QR_SIZE, Offset.Zero) { drawPath(code, QrInk) }
+                scale(size.width / BuildConfig.INVITE_CODE_SIZE, Offset.Zero) { drawPath(code, QrInk) }
             }
         }
         Label(

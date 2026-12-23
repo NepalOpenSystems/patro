@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.nepalopensystems.patro.BuildConfig
 import io.github.nepalopensystems.patro.R
 import io.github.nepalopensystems.patro.calendar.Language
 import io.github.nepalopensystems.patro.calendar.Names
@@ -342,7 +343,7 @@ private fun AppIcon(size: Dp, modifier: Modifier = Modifier) {
 /** The other phone's camera, looking at the code. */
 @Composable
 private fun CameraView(sky: DeviceSky, still: Boolean) {
-    val code = remember { svgPath(QR_PATH) }
+    val code = remember { svgPath(BuildConfig.INVITE_CODE_PATH) }
     val corners = remember {
         svgPath("M2 20V9a7 7 0 0 1 7-7h11M64 2h11a7 7 0 0 1 7 7v11M82 64v11a7 7 0 0 1-7 7H64M20 82H9a7 7 0 0 1-7-7V64")
     }
@@ -353,7 +354,7 @@ private fun CameraView(sky: DeviceSky, still: Boolean) {
                 val canvas = drawContext.canvas
                 canvas.save()
                 canvas.translate(18f, 18f)
-                canvas.scale(48f / QR_SIZE, 48f / QR_SIZE)
+                canvas.scale(48f / BuildConfig.INVITE_CODE_SIZE, 48f / BuildConfig.INVITE_CODE_SIZE)
                 drawPath(code, QrInk)
                 canvas.restore()
                 drawPath(corners, ScanGold, style = Stroke(3.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))

@@ -60,7 +60,7 @@ enum class Overlay { SETTINGS, PLACES, FEEDBACK, ACCOUNT }
 enum class FeedbackKind { WRONG_DATE, WISH, BROKEN }
 
 /** Whole pages that slide in over everything, opened from Settings. */
-enum class Page { THEMES, DEVICES, OPEN_SOURCE }
+enum class Page { THEMES, DEVICES, OPEN_SOURCE, SHARE }
 
 /**
  * The whole app hangs off one instant: the real time, plus the shift the person has dragged. Every screen reads from it.
@@ -347,6 +347,19 @@ class PatroState(
         private set
     var overlay by mutableStateOf<Overlay?>(null)
     var page by mutableStateOf<Page?>(null)
+
+    /** The page to go back to from the share page, which another page can open. */
+    private var pageUnder: Page? = null
+
+    fun openShare() {
+        pageUnder = page
+        page = Page.SHARE
+    }
+
+    fun closeShare() {
+        page = pageUnder
+        pageUnder = null
+    }
 
     /** Closing Settings or Places is the one moment when Patro may offer an account. */
     fun closeOverlay() {
