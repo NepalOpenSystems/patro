@@ -7,7 +7,8 @@ The calendar maths every platform shares.
 - `places/places.json` is the one list of places. Each row is id, Nepali name, English name, country, time zone, latitude,
   longitude, skyline and, if any, other names to search by. The first rows, as many as `popular` says, are offered first,
   and the first place of a time zone is the guess for where a person is. **Never change or remove an id**: people have
-  saved them. Coordinates come from Wikidata (CC0), names are checked by hand.
+  saved them. Coordinates come from Wikidata (CC0), except Damak, Birtamod and
+  Phuket, which were set by hand. The Nepali names are our own.
 - `reference/places.mjs` is the search. `test-vectors/search.json` holds its expected results.
 - After changing a place, run `node core/reference/generate-places.mjs`, which writes the tables for Kotlin and Swift.
 - Regenerate the vectors after changing the reference: `node core/reference/generate-vectors.mjs`.
