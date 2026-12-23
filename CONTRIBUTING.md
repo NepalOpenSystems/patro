@@ -2,6 +2,8 @@
 
 Thank you for helping. Read [AGENTS.md](AGENTS.md) first: it is the short list of rules for this repository.
 
+What you contribute comes under the repository's licence, the [Apache License 2.0](LICENSE).
+
 ## Set up
 
 1. Install the latest stable Android Studio. Its bundled JDK is enough; any JDK 21 or newer works.
