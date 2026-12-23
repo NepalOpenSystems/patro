@@ -1,7 +1,16 @@
 import { batch, computed, signal } from "@preact/signals";
+import { MOST_PLACES } from "./account/shared.ts";
 import { addMonthsBs, day as dayOf, END_DAY, FIRST_DAY, monthStart, type PatroDay } from "./calendar/calendar.ts";
 import type { Language } from "./calendar/names.ts";
-import { KATHMANDU, type LocalMoment, local, type Place, placeById, placeForZone } from "./calendar/places.ts";
+import {
+  KATHMANDU,
+  type LocalMoment,
+  local,
+  type Place,
+  placeById,
+  placeForZone,
+  STAND_IN,
+} from "./calendar/places.ts";
 import { chosen, settings, update } from "./settings.ts";
 import { HIMAL, type OwnTheme, THEMES, type Theme, themeFrom } from "./theme/themes.ts";
 import { wide } from "./ui/layout.ts";
@@ -81,7 +90,13 @@ function findHome(): Place {
 /** Where the person seems to be, from the time zone. It is only theirs to add: see `places`. */
 export const here: Place = findHome();
 
-const knownPlace = (id: string) => (id === here.id ? here : placeById(id));
+/** A "here" saved before the list had a place for this zone now means that place. */
+const currentId = (id: string) => (id === STAND_IN ? here.id : id);
+
+const knownPlace = (saved: string) => {
+  const id = currentId(saved);
+  return id === here.id ? here : placeById(id);
+};
 
 const secondClock = computed(() => knownPlace(settings.value.otherPlace ?? ""));
 
@@ -112,18 +127,27 @@ export function placeName(of: Place): string {
   return of.id === KATHMANDU.id ? text("नेपाल", "Nepal") : text(of.ne, of.en);
 }
 
-export function togglePlace(which: Place): void {
-  if (which === home.value) return;
+/** Whether a list of saved ids has no room for one more. The stand-in does not count. */
+export const isFull = (ids: readonly string[]) => ids.filter((it) => it !== STAND_IN).length >= MOST_PLACES;
+
+export const fullText = () =>
+  text("३० वटासम्म ठाउँ राख्न सकिन्छ। पहिले एउटा हटाउनुहोस्।", "You can keep up to 30 places. Remove one first.");
+
+/** Adds or removes a place. False when the list has no room for it. */
+export function togglePlace(which: Place): boolean {
+  if (which === home.value) return true;
   const isListed = places.value.includes(which);
   // The saved order is kept, since it is shared with the person's other devices.
   const ids = settings.value.places ?? places.value.map((it) => it.id);
-  const next = isListed ? ids.filter((it) => it !== which.id) : [...ids, which.id];
+  if (!isListed && isFull(ids)) return false;
+  const next = isListed ? ids.filter((it) => currentId(it) !== which.id) : [...ids, which.id];
   batch(() => {
     if (placeChoice.value === which) placeChoice.value = null;
     const { otherPlace, ...rest } = chosen.value;
-    const isSecond = isListed && otherPlace === which.id;
+    const isSecond = isListed && otherPlace !== undefined && currentId(otherPlace ?? "") === which.id;
     chosen.value = { ...(isSecond ? rest : chosen.value), places: next };
   });
+  return true;
 }
 
 /** The answer to the question on first open. */

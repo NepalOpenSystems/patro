@@ -5,7 +5,7 @@
   src: url("../.fonts/anek-latin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+  unicode-range: U+20-7E, U+B7, U+C0-17F, U+2013, U+2019, U+2026;
 }
 
 @font-face {
@@ -21,7 +21,7 @@
   src: url("../.fonts/anek-narrow.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+  unicode-range: U+20-7E, U+B7, U+C0-17F, U+2013, U+2019, U+2026;
 }
 
 @font-face {
@@ -29,7 +29,7 @@
   src: url("../.fonts/mukta-400-latin.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
-  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+  unicode-range: U+20-7E, U+B7, U+C0-17F, U+2013, U+2019, U+2026;
 }
 
 @font-face {
@@ -45,7 +45,7 @@
   src: url("../.fonts/mukta-500-latin.woff2") format("woff2");
   font-weight: 500;
   font-display: swap;
-  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+  unicode-range: U+20-7E, U+B7, U+C0-17F, U+2013, U+2019, U+2026;
 }
 
 @font-face {
@@ -61,7 +61,7 @@
   src: url("../.fonts/mukta-600-latin.woff2") format("woff2");
   font-weight: 600;
   font-display: swap;
-  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+  unicode-range: U+20-7E, U+B7, U+C0-17F, U+2013, U+2019, U+2026;
 }
 
 @font-face {
@@ -77,7 +77,7 @@
   src: url("../.fonts/mukta-700-latin.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
-  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+  unicode-range: U+20-7E, U+B7, U+C0-17F, U+2013, U+2019, U+2026;
 }
 
 @font-face {
@@ -93,7 +93,7 @@
   src: url("../.fonts/noto-latin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+  unicode-range: U+20-7E, U+B7, U+C0-17F, U+2013, U+2019, U+2026;
 }
 
 @font-face {
@@ -109,7 +109,7 @@
   src: url("../.fonts/baloo-latin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
-  unicode-range: U+20-7E, U+B7, U+2013, U+2019, U+2026;
+  unicode-range: U+20-7E, U+B7, U+C0-17F, U+2013, U+2019, U+2026;
 }
 
 @font-face {

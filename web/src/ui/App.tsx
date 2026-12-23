@@ -51,7 +51,8 @@ export function App() {
           </div>
         </main>
         {!wide.value && <Tabs />}
-        {!covered.value && <Toast />}
+        {/* The first-open questions have their own. */}
+        {!covered.value && settings.value.welcomed && <Toast />}
         {tryout.value && !covered.value && (
           <button type="button" class="main-button peek-back press" onClick={endPeek}>
             {text("थिममा फर्कनुहोस्", "Back to the theme")}
