@@ -68,10 +68,18 @@ Each app keeps its own build tool. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How accurate it is
 
-- Dates cover 1975 to 2100 BS. Month lengths for coming years are forecasts until the official patro is published.
-- The day's tithi is the one running at sunrise in Kathmandu.
-- Everything is calculated on the device. The app needs no network and no account. With an account, it keeps your
-  settings and themes the same on your devices.
+Patro is made by volunteers, not the government. For a puja, legal work or anything else that matters, check the official
+patro too. The apps say the same under Settings, About Patro.
+
+- **Dates** cover 1975 to 2100 BS. Years after 2083 are forecasts: a month can turn out a day longer or shorter once the
+  official patro is published.
+- **Tithi** is the one running at sunrise in Kathmandu. When it changes close to sunrise, another patro can be a day apart.
+- **Holidays** are in for 2083 only. Eid, and holidays for one area or community, may be missing. The government can also add
+  or move a day.
+- **Sun and moon** times are worked out for flat, open land. Hills can make them look earlier or later.
+
+Everything is calculated on the device. The app needs no network and no account. With an account, it keeps your settings and
+themes the same on your devices.
 
 Found a wrong date? Please open an issue with the date and your source.
 

@@ -1,3 +1,4 @@
+import { LAST_OFFICIAL_YEAR } from "../calendar/calendar.ts";
 import { type Language, number, tithiName, WEEKDAYS } from "../calendar/names.ts";
 import { giveFeedback } from "../feedback/feedback.ts";
 import { bothDates } from "../month/ahead.ts";
@@ -21,9 +22,6 @@ function WheelGroup({ title, wheels, lang }: { title: string; wheels: [Field, st
     </fieldset>
   );
 }
-
-/** The government publishes the calendar one year ahead. Later years are worked out. */
-const LAST_OFFICIAL_YEAR = 2083;
 
 /** The weekday, how far the date is from today, and its tithi. */
 function Summary() {

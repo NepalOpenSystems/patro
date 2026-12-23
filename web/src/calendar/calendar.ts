@@ -26,6 +26,8 @@ export const FIRST_DAY: number = Date.UTC(1918, 3, 13) / 86_400_000;
 export const MONTH_COUNT: number = MONTH_TABLE.length;
 export const FIRST_YEAR = 1975;
 export const LAST_YEAR = 2100;
+/** The government publishes the calendar one year ahead. Later years are worked out. */
+export const LAST_OFFICIAL_YEAR = 2083;
 
 /** First day of every month, plus the day after the last one. */
 const monthStarts: number[] = [FIRST_DAY];

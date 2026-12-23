@@ -55,7 +55,7 @@ internal fun homeOf(places: List<Place>, here: Place): Place =
 
 enum class Screen { TODAY, MONTH, WORLD, CONVERT }
 
-enum class Overlay { SETTINGS, PLACES, FEEDBACK, ACCOUNT }
+enum class Overlay { SETTINGS, PLACES, FEEDBACK, ACCOUNT, DATES }
 
 enum class FeedbackKind { WRONG_DATE, WISH, BROKEN }
 
@@ -351,7 +351,8 @@ class PatroState(
     /** Closing Settings or Places is the one moment when Patro may offer an account. */
     fun closeOverlay() {
         val closed = overlay
-        overlay = null
+        // The note on the dates is read from Settings, so closing it goes back there.
+        overlay = if (closed == Overlay.DATES) Overlay.SETTINGS else null
         if (closed != Overlay.SETTINGS && closed != Overlay.PLACES) return
         val habits = habits ?: return
         val today = here.local(now).serial

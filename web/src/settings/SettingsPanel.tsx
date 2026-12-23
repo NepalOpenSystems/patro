@@ -34,6 +34,8 @@ const SPEECH =
   "M6.5 4.5h11A2.5 2.5 0 0 1 20 7v7a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 4v-4h-1A2.5 2.5 0 0 1 4 14V7a2.5 2.5 0 0 1 2.5-2.5z" +
   "M8.5 9h7M8.5 12.3h4.5";
 
+const INFO = "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8h.01";
+
 type Toggle = "showTithi" | "showHolidays" | "showSecondDate" | "showSecondClock";
 
 function Group({ title, children }: { title: string; children: ComponentChildren }) {
@@ -319,6 +321,12 @@ export function SettingsPanel() {
           title={text("यो पात्रो सबैको हो", "Patro is open source")}
           detail={text("खुला स्रोत। तपाईं पनि बनाउन सक्नुहुन्छ", "Why it matters, and how to help")}
           onClick={() => openOverlay("source")}
+        />
+        <LinkRow
+          icon={INFO}
+          title={text("मिति कत्तिको पक्का छ?", "How sure are the dates?")}
+          detail={text("कहाँ फरक पर्न सक्छ, हेर्नुहोस्", "What can differ, and why")}
+          onClick={() => openOverlay("dates")}
         />
         <LinkRow
           icon={SPEECH}

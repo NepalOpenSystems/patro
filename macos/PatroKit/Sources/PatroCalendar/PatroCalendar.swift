@@ -106,6 +106,8 @@ private let monthStarts: [Int] = monthTable.withUTF8Buffer { digits in
 public enum PatroCalendar {
     public static let firstYear = 1975
     public static let lastYear = 2100
+    /// The last year with an official calendar. Move it once the next one is out.
+    public static let lastOfficialYear = 2083
     public static let monthCount = monthStarts.count - 1
 
     /// Running month number for a BS year and a month in 0...11.

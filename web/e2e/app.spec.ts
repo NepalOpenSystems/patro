@@ -42,6 +42,23 @@ test("a theme of one's own is made, used and kept", async ({ page }) => {
   expect(saved.ownThemes).toMatchObject([{ id: saved.theme, name: "Our village", art: { front: true } }]);
 });
 
+test("Settings says how sure the dates are, and takes a correction", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await open(page);
+  await openSettings(page);
+  await page.getByRole("button", { name: /How sure are the dates/ }).click();
+  const panel = page.getByRole("dialog", { name: "How sure are the dates?" });
+  await expect(panel).toContainText("Years after 2083 BS are forecasts.");
+  await panel.getByRole("button", { name: "Looks wrong? Tell us" }).click();
+  const wrongDate = page.getByRole("button", { name: "A date, tithi or holiday is wrong" });
+  await expect(wrongDate).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(wrongDate).toBeHidden();
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator('dialog[data-name="settings"]')).toBeVisible();
+});
+
 test("an account is offered once, and only when there is something to keep", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await open(page);
