@@ -178,8 +178,11 @@ The Firebase SDK needs a keychain that only a paid Apple team can use, so the Ma
   - `updateTransforms` sets `updatedAt` with `setToServerValue: REQUEST_TIME`, and changes places with
     `appendMissingElements` and `removeAllFromArray`.
   - `currentDocument: { exists: true }` makes it an `update`.
-- Read: `GET` a document, or list `themes`. There is no listening: read when the app starts and when its window opens, at
-  most once a minute.
+- Listen: the channel that Firestore's web SDK uses, at `google.firestore.v1.Firestore/Listen/channel`. It is plain HTTPS
+  and JSON. One target holds `users/{uid}` and `settings/shared`, a second one the query for `themes`. After a break, go
+  on with the last `resumeToken`, so that nothing is read twice. Ignore a state older than the app's own last commit.
+- Read, when no channel can be opened: `GET` a document, or list `themes`. Do so when the app starts and when its window
+  opens, at most once a minute.
 - Keep waiting changes on the Mac and send them in order. Drop a change that is refused with 400, 403 or 404. Try again
   later after 429, 5xx or no answer.
 

@@ -1,5 +1,6 @@
 import AppKit
 import PatroCalendar
+import PatroSync
 import PatroUI
 import SwiftUI
 import Testing
@@ -21,7 +22,7 @@ struct SettingsTests {
         first.barText = .time
         first.showsTithi = false
         first.shortcut = Shortcut(keyCode: 8, modifiers: [.control, .shift], key: "C")
-        first.setOther(Place.byID("doh"))
+        first.toggle(try #require(Place.byID("doh")))
         let second = Preferences(store: store, here: .sydney)
         #expect(second.language == .english && second.look == .dark && second.barText == .time && !second.showsTithi)
         #expect(second.shortcut.label == "⌃ ⇧ C" && second.other?.id == "doh" && second.home == .sydney)
@@ -29,9 +30,11 @@ struct SettingsTests {
 
     @Test func theOtherPlaceIsNeverHome() throws {
         let preferences = try preferences(home: .sydney)
-        preferences.setOther(.kathmandu)
+        preferences.show(.kathmandu)
+        #expect(preferences.home == .sydney && preferences.other == .kathmandu)
+        // Back in Nepal, the clock of the place that was home stays.
         preferences.here = .kathmandu
-        #expect(preferences.home == .kathmandu && preferences.other == nil)
+        #expect(preferences.home == .kathmandu && preferences.other == .sydney)
     }
 
     @Test func abroadNothingIsAddedUntilAsked() throws {
@@ -54,11 +57,37 @@ struct SettingsTests {
         let here = Place.forZone(try #require(TimeZone(identifier: "America/Sao_Paulo")))
         let preferences = Preferences(store: store, here: here)
         preferences.answerOffer(false)
-        preferences.setOther(here)
-        #expect(preferences.other == here)
+        preferences.toggle(here)
+        // It leads, as on the other devices, and Nepal comes after it.
+        #expect(preferences.home == here && preferences.others == [.kathmandu])
+        // It says where the Mac is, so the account never gets it.
+        #expect(preferences.shared["places"]?.strings == ["ktm"] && preferences.shared["otherPlace"] == nil)
         preferences.barText = .time
-        preferences.setOther(nil)
+        preferences.toggle(.kathmandu)
         #expect(preferences.other == nil && preferences.barText == .date)
+    }
+
+    @Test func placesAreAListInThePersonsOrder() throws {
+        let preferences = try preferences(home: .sydney)
+        let doha = try #require(Place.byID("doh"))
+        #expect(preferences.others == [.kathmandu])
+        preferences.toggle(doha)
+        #expect(preferences.others == [.kathmandu, doha] && preferences.other == doha)
+        preferences.show(.kathmandu)
+        #expect(preferences.other == .kathmandu)
+        preferences.toggle(.kathmandu)
+        #expect(preferences.others == [doha] && preferences.other == doha)
+        preferences.toggle(.sydney)
+        #expect(preferences.home == .sydney)
+    }
+
+    @Test func thePlacesOfTheFirstVersionStay() throws {
+        let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
+        store.set(true, forKey: "usesMacPlace")
+        store.set("doh", forKey: "otherPlace")
+        let preferences = Preferences(store: store, here: .sydney)
+        #expect(preferences.home == .sydney && preferences.others.map(\.id) == ["ktm", "doh"])
+        #expect(preferences.other?.id == "doh" && store.stringArray(forKey: "places") == ["syd", "ktm", "doh"])
     }
 
     @Test func shortcutsNeedAModifierAndOneKey() {
@@ -100,7 +129,7 @@ struct SettingsTests {
         preferences.language = .english
         preferences.barText = .time
         #expect(content().text == "7 Poush")
-        preferences.setOther(.sydney)
+        preferences.toggle(.sydney)
         #expect(content().text == "Sydney 2:56 PM")
         #expect(abs(content().next.timeIntervalSince(morning) - 45) < 0.01)
         preferences.barText = .none

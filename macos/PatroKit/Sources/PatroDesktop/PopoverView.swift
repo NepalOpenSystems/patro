@@ -52,6 +52,8 @@ private struct PopoverSky: View {
         let place = model.place
         var style = SkyStyle(crop: CGRect(x: 0, y: 59, width: 390, height: 326))
         style.pillTop = 186
+        // The moon is 21 wide each way and stays under the dates.
+        style.moonTop = 212
         return SkyView(
             serial: model.selected, minute: place.local(at: model.instant).minute,
             now: model.selected == model.today ? place.local(at: model.now).minute : nil, place: place,
@@ -63,6 +65,7 @@ private struct PopoverSky: View {
             VStack(spacing: 6) {
                 HStack(spacing: 6) {
                     ForEach(model.places) { chip($0, language) }
+                    if preferences.other == nil { addPlace(language) }
                 }
                 .padding(.horizontal, 10)
                 if let day = PatroCalendar.day(model.selected) {
@@ -71,6 +74,21 @@ private struct PopoverSky: View {
             }
             .padding(.top, 10)
         }
+    }
+
+    /// Alone, a place gives no hint that there could be more.
+    private func addPlace(_ language: Language) -> some View {
+        Button {
+            model.openSettings(.places)
+        } label: {
+            LineIcon("M12 5v14M5 12h14", box: 24, width: 2.2).frame(width: 18, height: 18)
+                .frame(width: 32, height: 32)
+                .foregroundStyle(.white)
+                .background(Color(hex: 0x0A1436, opacity: 0.3), in: .rect(cornerRadius: 10))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(language("ठाउँ थप्नुहोस्", "Add a place"))
+        .help(language("ठाउँ थप्नुहोस्", "Add a place"))
     }
 
     private func chip(_ place: Place, _ language: Language) -> some View {

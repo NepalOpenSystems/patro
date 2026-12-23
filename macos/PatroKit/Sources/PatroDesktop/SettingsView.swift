@@ -343,8 +343,32 @@ private struct PlacesPane: View {
                 SwitchRow(
                     title: language("दोस्रो घडी", "Second clock"),
                     note: language(
-                        "तल छानेको ठाउँको समय पनि देखाउने", "Also show the time in the place picked below"),
+                        "तल छानेको ठाउँको समय पनि देखाउने", "Also show the time in a place picked below"),
                     isOn: $preferences.showsSecondClock)
+                if preferences.others.count > 1, let other = preferences.other {
+                    let title = language("घडीमा देखिने ठाउँ", "Place on the clock")
+                    SettingsRow(title: title) {
+                        Menu {
+                            ForEach(preferences.others) { place in
+                                Button(place.clockName(language)) { preferences.show(place) }
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(other.clockName(language)).type(15, .semibold).padding(.top, 3)
+                                LineIcon("M4 6l4 4 4-4", box: 16, width: 1.8).frame(width: 14, height: 14)
+                            }
+                            .padding(.horizontal, 12)
+                            .frame(height: 30)
+                            .background(palette.well, in: .rect(cornerRadius: 9))
+                        }
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
+                        .menuIndicator(.hidden)
+                        .fixedSize()
+                        .accessibilityLabel(title)
+                        .accessibilityValue(other.clockName(language))
+                    }
+                }
                 if let other = preferences.other {
                     let title = language("खोल्दा देखिने ठाउँ", "Open with")
                     SettingsRow(title: title) {
@@ -382,7 +406,9 @@ private struct PlacesPane: View {
         let places = Self.places(matching: query, here: preferences.here, without: preferences.home)
         return ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(places) { row($0, language) }
+                // The chosen ones first, in the person's order.
+                let chosen = preferences.others.filter(places.contains)
+                ForEach(chosen + places.filter { !chosen.contains($0) }) { row($0, language) }
             }
             if places.isEmpty {
                 VStack(spacing: 10) {
@@ -402,7 +428,8 @@ private struct PlacesPane: View {
                 .padding(.top, 34)
             }
         }
-        .frame(height: 220)
+        // The window keeps its height when there is a choice for the clock.
+        .frame(height: preferences.others.count > 1 ? 172 : 220)
     }
 
     static func places(matching query: String, here: Place, without home: Place) -> [Place] {
@@ -417,10 +444,9 @@ private struct PlacesPane: View {
     }
 
     private func row(_ place: Place, _ language: Language) -> some View {
-        let isOn = place == preferences.other
+        let isOn = preferences.others.contains(place)
         return Button {
-            // Nepal can stand alone, so its second place can be let go.
-            preferences.setOther(isOn && preferences.home == .kathmandu ? nil : place)
+            preferences.toggle(place)
         } label: {
             HStack(spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {

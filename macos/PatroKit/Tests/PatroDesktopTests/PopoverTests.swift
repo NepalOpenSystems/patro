@@ -77,7 +77,7 @@ struct PopoverTests {
 
     @Test func pickingADayInTheNextMonthTurnsThePage() throws {
         let preferences = try preferences()
-        preferences.setOther(.sydney)
+        preferences.toggle(.sydney)
         let model = PopoverModel(preferences: preferences, now: morning)
         let month = model.month
         model.pick(day: try #require(PatroCalendar.day(PatroCalendar.monthStart(month + 1))))
@@ -111,6 +111,20 @@ struct PopoverTests {
         preferences.showsSecondClock = false
         preferences.opensWithOther = true
         #expect(model.places == [.kathmandu] && model.place == .kathmandu)
+    }
+
+    @Test func theMoonStaysUnderTheDatesInEveryTheme() throws {
+        let preferences = try preferences()
+        preferences.language = .english
+        preferences.typeface = .baloo
+        preferences.look = .dark
+        // 18:26 in Kathmandu, with the moon at its highest in winter.
+        let evening = Date(timeIntervalSince1970: (20809 * 1440 + 1106 - 345) * 60)
+        for theme in DrawnTheme.allCases {
+            preferences.themes.use(.drawn(theme))
+            let model = PopoverModel(preferences: preferences, now: evening)
+            try render(PopoverView(model: model), dark: true, to: "popover-moon-\(theme)")
+        }
     }
 
     @Test func pictures() throws {

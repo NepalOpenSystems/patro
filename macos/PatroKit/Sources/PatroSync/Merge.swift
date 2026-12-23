@@ -11,13 +11,37 @@ public enum Merge {
     public static func settings(local: Settings, base: Settings?, remote: Settings) -> Settings {
         var merged = local
         for field in Set(local.keys).union(base?.keys ?? [:].keys).union(remote.keys) {
-            if let base {
+            if field == places {
+                merged[field] = list(local[field]?.strings, base?[field]?.strings, remote[field]?.strings)
+                    .map(Value.strings)
+            } else if let base {
                 if local[field] == base[field] { merged[field] = remote[field] }
             } else if let value = remote[field] {
                 merged[field] = value
             }
         }
         return merged
+    }
+
+    public static let places = "places"
+    private static let mostPlaces = 30
+
+    /// What either side added stays, and what either side removed goes.
+    static func list(_ local: [String]?, _ base: [String]?, _ remote: [String]?) -> [String]? {
+        if local == base { return remote }
+        if remote == base { return local }
+        guard let local, let remote else { return local ?? remote }
+        let base = base ?? []
+        let kept = remote.filter { local.contains($0) || !base.contains($0) }
+        return Array((kept + local.filter { !remote.contains($0) && !base.contains($0) }).prefix(mostPlaces))
+    }
+
+    /// Nil when only the whole list says it, such as a new order.
+    public static func listChange(from base: [String]?, to local: [String]?) -> ListChange? {
+        guard let base, let local else { return nil }
+        if local.starts(with: base) { return .append(Array(local.dropFirst(base.count))) }
+        if local == base.filter(local.contains) { return .remove(base.filter { !local.contains($0) }) }
+        return nil
     }
 
     /// What to send so that the account agrees. A nil value removes the field.

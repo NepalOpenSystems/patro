@@ -8,7 +8,7 @@ import PatroSync
 @MainActor @Observable
 public final class Account {
     /// What this Mac and the account last agreed on. Whatever differs from it still has to be sent.
-    private struct Agreed: Codable {
+    private struct Agreed: Codable, Equatable {
         let uid: String
         /// Nil until the first merge is done.
         var settings: Merge.Settings?
@@ -42,6 +42,14 @@ public final class Account {
     @ObservationIgnored private var next: Task<Void, Never>?
     @ObservationIgnored private var running: Task<Void, Never>?
     @ObservationIgnored private var keychainWork: Task<Void, Never>?
+    @ObservationIgnored private var listening: Task<Void, Never>?
+    @ObservationIgnored private var isLive = false
+    /// What was heard last could not be taken in, such as when its picture did not arrive.
+    @ObservationIgnored private var mustRead = false
+    /// Where the last connection stopped.
+    @ObservationIgnored private var heard: Snapshot?
+    /// When the server last took a change from here. Anything older does not have it yet.
+    @ObservationIgnored private var lastSent: ServerTime?
     @ObservationIgnored private var lastRead = Date.distantPast
     @ObservationIgnored private var failures = 0
 
@@ -73,7 +81,6 @@ public final class Account {
             try? await finishDeleting()
         } else {
             follow()
-            await sync(reading: true)
         }
     }
 
@@ -131,8 +138,8 @@ public final class Account {
         self.usesGoogle = usesGoogle
         defaults.set(usesGoogle, forKey: "accountGoogle")
         remember(session)
-        follow()
         await sync(reading: true)
+        follow()
     }
 
     private func remember(_ session: Session) {
@@ -170,7 +177,8 @@ public final class Account {
     }
 
     private func forget() {
-        for task in [watch, next] { task?.cancel() }
+        stop()
+        (heard, lastSent, mustRead) = (nil, nil, false)
         session = nil
         email = nil
         isWaiting = false
@@ -208,7 +216,7 @@ public final class Account {
     }
 
     private func delete(_ fresh: Session) async throws(CloudError) {
-        for task in [watch, next] { task?.cancel() }
+        stop()
         remember(fresh)
         defaults.set(true, forKey: "accountDeleting")
         try await finishDeleting()
@@ -248,10 +256,64 @@ public final class Account {
 
     // MARK: Keeping up
 
-    /// Reads the account when a window opens, at most once a minute.
+    /// Makes sure of what is here when a window opens. With a live connection there is nothing to do. Without one it
+    /// tries again, and also reads the account, at most once a minute.
     func refresh() {
-        guard session != nil, lastRead.timeIntervalSinceNow < -60 else { return }
+        guard session != nil, !isLive, !defaults.bool(forKey: "accountDeleting") else { return }
+        listen()
+        guard lastRead.timeIntervalSinceNow < -60 else { return }
         Task { await sync(reading: true) }
+    }
+
+    /// A connection does not outlive a sleeping Mac, and nothing says so.
+    func wake() {
+        guard isLive else { return refresh() }
+        isLive = false
+        listen()
+    }
+
+    private func stop() {
+        for task in [watch, next, listening] { task?.cancel() }
+        isLive = false
+    }
+
+    private func listen() {
+        listening?.cancel()
+        listening = Task { [weak self] in
+            var pause = 1.0
+            while !Task.isCancelled {
+                guard let isHeard = await self?.listenOnce() else { return }
+                pause = isHeard ? 1 : min(pause * 2, 60)
+                try? await Task.sleep(for: .seconds(pause), tolerance: .seconds(pause / 5))
+            }
+        }
+    }
+
+    /// Lasts as long as the connection. False if it never came about, nil when there is no more account to listen to.
+    private func listenOnce() async -> Bool? {
+        var isHeard = false
+        do {
+            let session = try await call { _, session throws(CloudError) in session }
+            for try await snapshot in cloud.listen(session, from: heard) {
+                if Task.isCancelled { return nil }
+                (heard, isLive, isHeard) = (snapshot, true, true)
+                lastRead = .now
+                await sync(snapshot: snapshot)
+            }
+        } catch CloudError.tokenExpired {
+            session?.expires = .distantPast
+        } catch CloudError.sessionEnded {
+            if !Task.isCancelled { endSession() }
+            return nil
+        } catch CloudError.accountGone {
+            if !Task.isCancelled { signOut() }
+            return nil
+        } catch {
+            // Tried again soon.
+        }
+        if Task.isCancelled { return nil }
+        isLive = false
+        return isHeard
     }
 
     private func follow() {
@@ -259,10 +321,11 @@ public final class Account {
         let preferences = preferences
         watch = Task { [weak self] in
             for await _ in Observations({ (preferences.shared, preferences.themes.own) }) {
-                // Waits for a drag or a run of clicks to end.
-                self?.schedule(after: .seconds(2))
+                // Settings that change together go together.
+                self?.schedule(after: .milliseconds(200))
             }
         }
+        listen()
     }
 
     private func schedule(after delay: Duration) {
@@ -274,20 +337,26 @@ public final class Account {
     }
 
     /// One at a time. A call during another waits for it and then looks again.
-    func sync(reading: Bool) async {
+    func sync(reading: Bool = false, snapshot: Snapshot? = nil) async {
         while let running { await running.value }
         // While the account is being deleted, its missing documents mean nothing.
         guard session != nil, !defaults.bool(forKey: "accountDeleting") else { return }
-        let task = Task { await run(reading: reading) }
+        let task = Task { await run(reading: reading, snapshot: snapshot) }
         running = task
         await task.value
         if running == task { running = nil }
     }
 
-    private func run(reading: Bool) async {
+    private func run(reading: Bool, snapshot: Snapshot?) async {
         defer { running = nil }
         do {
-            if reading || agreed?.settings == nil { try await read() }
+            if let snapshot {
+                mustRead = true
+                try await take(snapshot)
+            } else if reading || mustRead || agreed?.settings == nil {
+                try await read()
+            }
+            mustRead = false
             try await send()
             failures = 0
             isWaiting = false
@@ -298,13 +367,13 @@ public final class Account {
         } catch {
             isWaiting = true
             failures += 1
-            // From one minute up to an hour.
-            schedule(after: .seconds(min(60 * pow(2, Double(failures - 1)), 3600)))
+            // Soon at first, for a hiccup, and at most an hour later.
+            schedule(after: .seconds(min(2 * pow(2, Double(failures - 1)), 3600)))
         }
     }
 
     /// Calls the server with a token that works.
-    private func call<Answer: Sendable>(
+    @discardableResult private func call<Answer: Sendable>(
         _ work: (any Cloud, Session) async throws(CloudError) -> Answer
     ) async throws(CloudError) -> Answer {
         guard var session else { throw .sessionEnded }
@@ -331,8 +400,19 @@ public final class Account {
         let settings = try await call { cloud, session throws(CloudError) in
             try await cloud.read("settings/shared", session)?.fields ?? [:]
         }
-        .filter { Preferences.sharedFields.contains($0.key) }
         let documents = try await call { cloud, session throws(CloudError) in try await cloud.list("themes", session) }
+        try await take(settings, documents)
+    }
+
+    private func take(_ snapshot: Snapshot) async throws(CloudError) {
+        // Without the last change from here, it would undo that for a moment. A newer one follows.
+        if let lastSent, let time = snapshot.time, time < lastSent { return }
+        if !snapshot.isAccount { throw .accountGone }
+        try await take(snapshot.settings, snapshot.themes.values.sorted { $0.id < $1.id })
+    }
+
+    private func take(_ stored: Merge.Settings, _ documents: [Document]) async throws(CloudError) {
+        let settings = stored.filter { Preferences.sharedFields.contains($0.key) }
         var remote: [OwnTheme] = []
         for document in documents {
             guard var theme = OwnTheme(document) else { continue }
@@ -355,7 +435,8 @@ public final class Account {
             agreed.settings?[field] = nil
         }
         agreed.themes = Dictionary(uniqueKeysWithValues: remote.map { ($0.id, $0) })
-        self.agreed = agreed
+        // The server also says when nothing changed, which is not worth a write to the disk.
+        if agreed != self.agreed { self.agreed = agreed }
     }
 
     /// Fetches a picture that is not here yet.
@@ -399,7 +480,15 @@ public final class Account {
         guard !pending.isEmpty, let uid = agreed?.uid else { return }
         if !pending.settings.isEmpty {
             // Refused changes are dropped. The next read brings back what the account has.
-            _ = try await commit([.merge("settings/shared", pending.settings)])
+            var changes = pending.settings
+            var lists: [String: ListChange] = [:]
+            let places = Merge.listChange(
+                from: agreed?.settings?[Merge.places]?.strings, to: changes[Merge.places]??.strings)
+            if let places {
+                changes[Merge.places] = nil
+                lists[Merge.places] = places
+            }
+            _ = try await commit([.merge("settings/shared", changes, lists: lists)])
             for (field, value) in pending.settings { agreed?.settings?[field] = value }
         }
         for id in pending.deleted {
@@ -429,7 +518,8 @@ public final class Account {
     private func commit(_ writes: [Write]) async throws(CloudError) -> Bool {
         guard !writes.isEmpty else { return true }
         do {
-            try await call { cloud, session throws(CloudError) in try await cloud.commit(writes, session) }
+            let time = try await call { cloud, session throws(CloudError) in try await cloud.commit(writes, session) }
+            if let time { lastSent = time }
             return true
         } catch .refused {
         } catch .missing {

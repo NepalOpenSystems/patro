@@ -16,17 +16,16 @@ final class Invitation {
     private struct Kept {
         let settings: Merge.Settings
         let themes: Set<OwnTheme>
-        let usesHere: Bool
 
         @MainActor init(_ preferences: Preferences) {
             settings = preferences.shared
             themes = Set(preferences.themes.own)
-            usesHere = preferences.usesHere
         }
 
         func changes(since old: Kept) -> Int {
-            Merge.changes(from: old.settings, to: settings).count + themes.subtracting(old.themes).count
-                + (usesHere == old.usesHere ? 0 : 1)
+            // Adding a place also shows it, which is one change and not two.
+            Merge.changes(from: old.settings, to: settings).keys.count { $0 != "otherPlace" }
+                + themes.subtracting(old.themes).count
         }
     }
 

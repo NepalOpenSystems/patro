@@ -39,8 +39,8 @@ public final class Preferences {
     public var opensWithOther: Bool { didSet { store.set(opensWithOther, forKey: "opensWithOther") } }
     private var otherID: String? { didSet { store.set(otherID, forKey: "otherPlace") } }
 
-    /// Whether the calendar shows the place this Mac is in. Asked on the first opening away from Nepal.
-    private(set) var usesHere: Bool { didSet { store.set(usesHere, forKey: "usesMacPlace") } }
+    /// The person's places in their order, the same on all their devices. Nil until they first choose one.
+    private var placeIDs: [String]? { didSet { store.set(placeIDs, forKey: "places") } }
     /// The place that was offered and not wanted.
     private var declinedID: String? { didSet { store.set(declinedID, forKey: "declinedPlace") } }
 
@@ -49,20 +49,38 @@ public final class Preferences {
     /// Where this Mac is, from its time zone.
     public var here: Place
 
+    /// Whether the person agreed to have the place this Mac is in.
+    private var usesHere: Bool { placeIDs?.contains(here.id) ?? false }
+
     /// The first clock: Nepal, until someone abroad adds their own place.
     public var home: Place { usesHere ? here : .kathmandu }
 
+    /// The places beside home, in the person's order.
+    var others: [Place] { (placeIDs ?? []).compactMap(place).filter { $0 != home } }
+
     /// The place for the second clock. Nepal has none until one is picked.
     public var other: Place? {
-        if let place = otherID.flatMap(place), place != home { return place }
-        return home == .kathmandu ? nil : .kathmandu
+        let others = others
+        return others.first { $0.id == otherID } ?? others.first
     }
 
-    func setOther(_ place: Place?) {
-        otherID = place?.id
-        guard place == nil, home == .kathmandu else { return }
-        opensWithOther = false
-        if barText == .time { barText = .date }
+    /// Which of the places the second clock shows.
+    func show(_ place: Place) { otherID = place.id }
+
+    /// Adds a place, and shows it, or takes it away.
+    func toggle(_ place: Place) {
+        guard place != home else { return }
+        let ids = placeIDs ?? [home.id]
+        if ids.contains(place.id) {
+            placeIDs = ids.filter { $0 != place.id }
+            if otherID == place.id { otherID = nil }
+            guard other == nil else { return }
+            opensWithOther = false
+            if barText == .time { barText = .date }
+        } else {
+            placeIDs = ids + [place.id]
+            show(place)
+        }
     }
 
     /// The Mac's own place may not be on the list.
@@ -72,7 +90,12 @@ public final class Preferences {
     var offeredPlace: Place? { usesHere || here == .kathmandu || here.id == declinedID ? nil : here }
 
     func answerOffer(_ isWanted: Bool) {
-        if isWanted { usesHere = true } else { declinedID = here.id }
+        if isWanted {
+            let rest = (placeIDs ?? []).filter { $0 != here.id && $0 != Place.kathmandu.id }
+            placeIDs = [here.id] + (here == .kathmandu ? [] : [Place.kathmandu.id]) + rest
+        } else {
+            declinedID = here.id
+        }
     }
 
     /// An icon always shows when there is no text, so that there is something to click.
@@ -86,7 +109,7 @@ public final class Preferences {
         self.store = store
         self.here = here
         themes = Themes(store: store, folder: themeFolder)
-        usesHere = flag("usesMacPlace", false)
+        placeIDs = store.stringArray(forKey: "places") ?? Self.oldPlaces(store, here)
         declinedID = store.string(forKey: "declinedPlace")
         language = value("language", .nepali)
         look = value("look", .auto)
@@ -102,6 +125,17 @@ public final class Preferences {
         otherID = store.string(forKey: "otherPlace")
     }
 
+    /// The first version kept two places, and only one of them for the account.
+    private static func oldPlaces(_ store: UserDefaults, _ here: Place) -> [String]? {
+        let other = store.string(forKey: "otherPlace")
+        let first = store.bool(forKey: "usesMacPlace") ? here.id : nil
+        guard first != nil || other != nil else { return nil }
+        var ids: [String] = []
+        for id in [first, Place.kathmandu.id, other].compactMap(\.self) where !ids.contains(id) { ids.append(id) }
+        store.set(ids, forKey: "places")
+        return ids
+    }
+
     /// Red in the calendar: Saturdays always, and holidays when they are shown.
     func isRed(_ day: PatroDay) -> Bool { showsHolidays ? day.isDayOff : day.weekday == 6 }
 
@@ -109,8 +143,11 @@ public final class Preferences {
 
     static let sharedFields: Set = [
         "language", "look", "font", "theme", "showTithi", "showHolidays", "showSecondDate", "showSecondClock",
-        "openWithOther", "otherPlace",
+        "openWithOther", "otherPlace", Merge.places,
     ]
+
+    /// Where this Mac is, if that is not on the list.
+    private static let standIn = "here"
 
     /// The settings that the account keeps, by its names. What the person never chose is left out.
     var shared: Merge.Settings {
@@ -125,8 +162,9 @@ public final class Preferences {
             ("showSecondDate", "showsSecondDate", .bool(showsSecondDate)),
             ("showSecondClock", "showsSecondClock", .bool(showsSecondClock)),
             ("openWithOther", "opensWithOther", .bool(opensWithOther)),
-            // A place that is not on the list is where this Mac is, which is nobody else's business.
-            ("otherPlace", "otherPlace", otherID.flatMap(Place.byID).map { .string($0.id) }),
+            // The place without a name of its own says where this Mac is, which is nobody else's business.
+            (Merge.places, "places", placeIDs.map { .strings(Array($0.filter { $0 != Self.standIn }.prefix(30))) }),
+            ("otherPlace", "otherPlace", otherID.flatMap { $0 == Self.standIn ? nil : .string($0) }),
         ]
         return Dictionary(
             uniqueKeysWithValues: all.compactMap { item in
@@ -156,10 +194,17 @@ public final class Preferences {
         take(\.showsHolidays, "showHolidays", "showsHolidays", true, \.bool)
         take(\.showsSecondDate, "showSecondDate", "showsSecondDate", true, \.bool)
         take(\.showsSecondClock, "showSecondClock", "showsSecondClock", true, \.bool)
-        if settings["otherPlace"] != now["otherPlace"] {
-            let place = settings["otherPlace"]?.string.flatMap(Place.byID)
-            if place != nil || settings["otherPlace"] == nil { setOther(place) }
+        if settings[Merge.places] != now[Merge.places] {
+            let ids = settings[Merge.places]?.strings
+            // One that only a newer version knows stays on the list, unseen.
+            if let ids {
+                placeIDs = (placeIDs ?? []).filter { $0 == Self.standIn } + ids
+            } else {
+                placeIDs = nil
+                store.removeObject(forKey: "places")
+            }
         }
+        if settings["otherPlace"] != now["otherPlace"] { otherID = settings["otherPlace"]?.string }
         take(\.opensWithOther, "openWithOther", "opensWithOther", false, \.bool)
         if settings["theme"] != now["theme"] { themes.take(chosen: settings["theme"]?.string) }
     }

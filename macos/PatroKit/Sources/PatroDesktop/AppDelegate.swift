@@ -42,7 +42,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             center.addObserver(self, selector: #selector(clockChanged), name: name, object: nil)
         }
         NSWorkspace.shared.notificationCenter.addObserver(
-            self, selector: #selector(clockChanged), name: NSWorkspace.didWakeNotification, object: nil)
+            self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
     }
 
     /// Opening the app again, from Finder or Spotlight, shows the calendar.
@@ -62,6 +62,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    @objc private nonisolated func woke() {
+        clockChanged()
+        Task { @MainActor in account.wake() }
+    }
+
     private func toggle() { makePanel().toggle(under: statusItem?.button) }
 
     private func makePanel() -> PopoverPanel {
@@ -69,7 +74,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let model = PopoverModel(preferences: preferences, invitation: invitation)
         model.opened = { [weak self] in self?.account.refresh() }
         model.signUp = { [weak self] in
-            self?.panel?.dismiss()
             self?.openPage(.account)
         }
         model.openSettings = { [weak self] in self?.showSettings($0) }
@@ -82,7 +86,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func settingsChosen() { showSettings() }
 
     private func showSettings(_ pane: SettingsPane? = nil) {
-        panel?.dismiss()
         if settings == nil {
             let model = settingsModel
             model.setShortcut = { [weak self] in self?.shortcut?.set($0) ?? false }
@@ -97,10 +100,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         if let pane { settings?.model.pane = pane }
         invitation.settingsOpened(preferences)
         account.refresh()
-        settings?.show()
+        settings?.show(beside: panel?.model.isOpen == true ? panel?.popoverFrame : nil)
     }
 
     private func openPage(_ page: Page) {
+        // It would lie on top of the page.
+        panel?.dismiss()
         let pages = pages ?? Pages(settings: settingsModel)
         self.pages = pages
         pages.open(page)

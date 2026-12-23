@@ -16,6 +16,21 @@ private final class MemoryCloud: Cloud {
         var documents: [String: [String: Value]] = [:]
         var google: Set<String> = []
         var isDown = false
+        /// Counts the commits.
+        var clock = 0
+        var listeners: [(uid: String, heard: AsyncThrowingStream<Snapshot, any Error>.Continuation)] = []
+
+        func snapshot(_ uid: String) -> Snapshot {
+            var now = Snapshot()
+            now.isAccount = documents[uid + "/"] != nil
+            now.settings = documents[uid + "/settings/shared"] ?? [:]
+            for (path, fields) in documents where path.hasPrefix(uid + "/themes/") {
+                let id = String(path.dropFirst(uid.count + 8))
+                now.themes[id] = PatroSync.Document(id: id, fields: fields)
+            }
+            now.time = ServerTime(String(format: "%09d", clock))
+            return now
+        }
         var stopsAfterCommit = false
     }
 
@@ -83,7 +98,26 @@ private final class MemoryCloud: Cloud {
         }
     }
 
-    func commit(_ writes: [Write], _ session: Session) async throws(CloudError) {
+    func listen(_ session: Session, from last: Snapshot?) -> AsyncThrowingStream<Snapshot, any Error> {
+        AsyncThrowingStream { heard in
+            state.withLock { state in
+                guard !state.isDown else { return heard.finish(throwing: CloudError.unavailable) }
+                state.listeners.append((session.uid, heard))
+                heard.yield(state.snapshot(session.uid))
+            }
+        }
+    }
+
+    /// The network goes, and with it every connection.
+    func goDown() {
+        state.withLock { state in
+            state.isDown = true
+            for listener in state.listeners { listener.heard.finish(throwing: CloudError.unavailable) }
+            state.listeners = []
+        }
+    }
+
+    func commit(_ writes: [Write], _ session: Session) async throws(CloudError) -> ServerTime? {
         try check()
         let isTaken = state.withLock { state in
             var next = state.documents
@@ -99,14 +133,27 @@ private final class MemoryCloud: Cloud {
                         continue
                     }
                     for field in mask { next[at, default: [:]][field] = write.fields[field] }
+                    for (field, change) in write.lists {
+                        let list = next[at]?[field]?.strings ?? []
+                        next[at, default: [:]][field] =
+                            switch change {
+                            case .append(let ids): .strings(list + ids.filter { !list.contains($0) })
+                            case .remove(let ids): .strings(list.filter { !ids.contains($0) })
+                            }
+                    }
                 }
             }
             guard writes.allSatisfy({ $0.kind == .delete }) || next[path("", session)] != nil else { return false }
             state.documents = next
+            state.clock += 1
+            for listener in state.listeners where listener.uid == session.uid {
+                listener.heard.yield(state.snapshot(session.uid))
+            }
             if state.stopsAfterCommit { (state.isDown, state.stopsAfterCommit) = (true, false) }
             return true
         }
         if !isTaken { throw .refused }
+        return state.withLock { ServerTime(String(format: "%09d", $0.clock)) }
     }
 }
 
@@ -159,7 +206,7 @@ struct AccountTests {
     @Test func settingsAndThemesReachTheOtherDevice() async throws {
         let (first, account) = try device()
         first.language = .english
-        first.setOther(Place.byID("syd"))
+        first.toggle(.sydney)
         let picture = try picture()
         let made = theme("Village", picture)
         try first.themes.save(made, picture: picture)
@@ -184,7 +231,7 @@ struct AccountTests {
         try second.themes.save(edited)
         await other.sync(reading: false)
         first.showsTithi = false
-        first.setOther(nil)
+        first.toggle(.sydney)
         var renamed = try #require(first.themes.own.first)
         renamed.name = "My village"
         try first.themes.save(renamed)
@@ -208,6 +255,100 @@ struct AccountTests {
         await account.sync(reading: true)
         #expect(first.themes.own.isEmpty && first.themes.current == .himal)
         #expect(!account.hasUnsent && !other.hasUnsent)
+    }
+
+    /// Waits for what another device did. It fails after three seconds.
+    private func arrives(_ what: Comment, _ isHere: () -> Bool) async throws -> Duration {
+        let clock = ContinuousClock()
+        let start = clock.now
+        while !isHere(), clock.now - start < .seconds(3) { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(isHere(), what)
+        return clock.now - start
+    }
+
+    @Test func everySettingArrivesWhilePatroIsOpen() async throws {
+        let (first, account) = try device()
+        try await account.signUp(email: email, password: password)
+        let (second, other) = try device()
+        try await other.signIn(email: email, password: password)
+        let doha = try #require(Place.byID("doh"))
+        let picture = try picture()
+        let made = theme("Village", picture)
+
+        // Each change goes one way on one round and the other way on the next. Nobody asks for a sync.
+        let changes: [(Comment, (Preferences) throws -> Void, (Preferences) -> Bool)] = [
+            ("theme", { $0.themes.use(.drawn(.phewa)) }, { $0.themes.current.theme.id == "phewa" }),
+            ("theme again", { $0.themes.use(.drawn(.lali)) }, { $0.themes.current.theme.id == "lali" }),
+            ("language", { $0.language = .english }, { $0.language == .english }),
+            ("language back", { $0.language = .nepali }, { $0.language == .nepali }),
+            ("look", { $0.look = .dark }, { $0.look == .dark }),
+            ("font", { $0.typeface = .baloo }, { $0.typeface == .baloo }),
+            ("tithi", { $0.showsTithi = false }, { !$0.showsTithi }),
+            ("holidays", { $0.showsHolidays = false }, { !$0.showsHolidays }),
+            ("second date", { $0.showsSecondDate = false }, { !$0.showsSecondDate }),
+            ("second clock", { $0.showsSecondClock = false }, { !$0.showsSecondClock }),
+            ("a place", { $0.toggle(.sydney) }, { $0.others == [.sydney] }),
+            ("another place", { $0.toggle(doha) }, { $0.others == [.sydney, doha] && $0.other == doha }),
+            ("the place on the clock", { $0.show(.sydney) }, { $0.other == .sydney }),
+            ("where it opens", { $0.opensWithOther = true }, { $0.opensWithOther }),
+            (
+                "the order of the places",
+                { $0.take($0.shared.merging(["places": .strings(["ktm", "doh", "syd"])]) { $1 }) },
+                { $0.others == [doha, .sydney] }
+            ),
+            ("a place taken away", { $0.toggle(.sydney) }, { $0.others == [doha] && $0.other == doha }),
+            (
+                "an own theme",
+                {
+                    try $0.themes.save(made, picture: picture)
+                    $0.themes.use(.own(made))
+                }, { $0.themes.current.theme.id == made.id && $0.themes.own.first.flatMap($0.themes.picture) != nil }
+            ),
+            ("an own theme deleted", { $0.themes.own.forEach($0.themes.remove) }, { $0.themes.own.isEmpty }),
+        ]
+        var slowest = Duration.zero
+        for (from, to) in [(first, second), (second, first)] {
+            for (what, change, isHere) in changes {
+                try change(from)
+                slowest = max(slowest, try await arrives(what) { isHere(to) })
+                #expect(isHere(from), what)
+            }
+            for (preferences, name) in [(first, "first"), (second, "second")] {
+                #expect(preferences.shared == first.shared, "\(name) differs")
+            }
+            // Back to the start for the other direction.
+            from.take([:])
+            _ = try await arrives("the start") { to.shared.isEmpty }
+        }
+        print("slowest:", slowest)
+        #expect(slowest < .seconds(1.5))
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(!account.hasUnsent && !other.hasUnsent)
+    }
+
+    @Test func placesAddedOnTwoDevicesBothStay() async throws {
+        let (first, account) = try device()
+        try await account.signUp(email: email, password: password)
+        first.toggle(.sydney)
+        await account.sync()
+        let (second, other) = try device()
+        try await other.signIn(email: email, password: password)
+        first.toggle(try #require(Place.byID("doh")))
+        second.toggle(try #require(Place.byID("nyc")))
+        _ = try await arrives("both places") { first.others.count == 3 && second.others.count == 3 }
+        #expect(Set(first.others.map(\.id)) == ["syd", "doh", "nyc"])
+        #expect(first.others == second.others)
+    }
+
+    @Test func aDeletedAccountSignsTheOtherDeviceOutAtOnce() async throws {
+        let (_, account) = try device()
+        try await account.signUp(email: email, password: password)
+        let (elsewhere, other) = try device()
+        try await other.signIn(email: email, password: password)
+        elsewhere.look = .dark
+        try await account.delete(password: password)
+        _ = try await arrives("signed out") { !other.isSignedIn }
+        #expect(elsewhere.look == .dark)
     }
 
     @Test func signingOutTakesTheAccountsThemesAlong() async throws {
@@ -338,7 +479,8 @@ struct AccountTests {
         #expect(second.isSignedIn)
         preferences.look = .dark
         await second.resume()
-        #expect(second.isSignedIn && !second.hasUnsent && !second.isWaiting)
+        _ = try await arrives("sent after the start") { !second.hasUnsent }
+        #expect(second.isSignedIn && !second.isWaiting)
 
         sessions.remove()
         let third = Account(preferences: preferences, cloud: cloud, sessions: sessions, store: store)
@@ -403,7 +545,7 @@ struct AccountTests {
         guard Self.emulator == nil else { return }
         let (preferences, account) = try device()
         try await account.signUp(email: email, password: password)
-        memory.state.withLock { $0.isDown = true }
+        memory.goDown()
         preferences.look = .dark
         await account.sync(reading: true)
         #expect(account.isWaiting && account.hasUnsent && preferences.look == .dark)

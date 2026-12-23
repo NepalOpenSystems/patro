@@ -7,6 +7,7 @@ public struct Firebase: Cloud {
     private let accounts: String
     private let tokens: String
     private let store: String
+    private let channel: String
     private let web: URLSession
 
     /// The key only names the project. The rules on the server guard the data.
@@ -19,7 +20,9 @@ public struct Firebase: Cloud {
         let auth = emulator.map { "http://\($0):9099/" } ?? "https://"
         accounts = auth + "identitytoolkit.googleapis.com/v1/accounts:"
         tokens = auth + "securetoken.googleapis.com/v1/token"
-        store = (emulator.map { "http://\($0):8080" } ?? "https://firestore.googleapis.com") + "/v1/"
+        let documents = emulator.map { "http://\($0):8080" } ?? "https://firestore.googleapis.com"
+        store = documents + "/v1/"
+        channel = documents + "/google.firestore.v1.Firestore/Listen/channel"
         // Leaves no cookies or answers on the disk.
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 30
@@ -187,12 +190,32 @@ public struct Firebase: Cloud {
         return found
     }
 
-    public func commit(_ writes: [Write], _ session: Session) async throws(CloudError) {
+    public func commit(_ writes: [Write], _ session: Session) async throws(CloudError) -> ServerTime? {
         struct Body: Encodable { let writes: [WireWrite] }
+        struct Done: Decodable { let commitTime: String? }
         let body = Body(writes: writes.map { WireWrite($0, name: name($0.path, session)) })
-        let _: Ignored = try await send(
+        let done: Done = try await send(
             store + "projects/\(project)/databases/(default)/documents:commit", body: body,
             headers: ["Authorization": "Bearer " + session.token])
+        return done.commitTime.map(ServerTime.init)
+    }
+
+    public func listen(_ session: Session, from last: Snapshot?) -> AsyncThrowingStream<Snapshot, any Error> {
+        let listener = Listener(
+            web: web, channel: channel, database: "projects/\(project)/databases/(default)", root: root(session),
+            token: session.token, from: last)
+        // Each holds everything, so only the newest counts.
+        return AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { heard in
+            let task = Task {
+                var listener = listener
+                do {
+                    try await listener.run { heard.yield($0) }
+                } catch {
+                    heard.finish(throwing: error as? CloudError ?? .unavailable)
+                }
+            }
+            heard.onTermination = { _ in task.cancel() }
+        }
     }
 
     // MARK: The wire
@@ -203,6 +226,22 @@ public struct Firebase: Cloud {
         _ address: String, query key: String? = nil, items: [String: String?] = [:], headers: [String: String] = [:]
     ) async throws(CloudError) -> Answer {
         try await send(address, query: key, items: items, body: NoBody?.none, headers: headers)
+    }
+
+    private func answer(to request: URLRequest) async throws(CloudError) -> (Data, HTTPURLResponse) {
+        // A connection kept from before may close just as it is used again. Everything sent to the store can be sent
+        // twice. A sign-up cannot.
+        let tries = request.url?.absoluteString.hasPrefix(store) == true ? 2 : 1
+        for attempt in 1...tries {
+            do {
+                let (data, response) = try await web.data(for: request)
+                if let http = response as? HTTPURLResponse { return (data, http) }
+            } catch {
+                if attempt < tries, (error as? URLError)?.code == .networkConnectionLost { continue }
+            }
+            break
+        }
+        throw .unavailable
     }
 
     private func send<Answer: Decodable>(
@@ -221,9 +260,7 @@ public struct Firebase: Cloud {
             guard let data = try? JSONEncoder().encode(body) else { throw .refused }
             request.httpBody = data
         }
-        guard let (data, response) = try? await web.data(for: request), let http = response as? HTTPURLResponse else {
-            throw .unavailable
-        }
+        let (data, http) = try await answer(to: request)
         guard http.statusCode == 200 else { throw Self.problem(http.statusCode, data) }
         guard let answer = try? JSONDecoder().decode(Answer.self, from: data) else { throw .unavailable }
         return answer
@@ -265,16 +302,19 @@ private struct WireWrite: Encodable {
         let fields: [String: Value]
     }
     struct Mask: Encodable { let fieldPaths: [String] }
-    struct Stamp: Encodable {
+    struct Transform: Encodable {
         let fieldPath: String
-        var setToServerValue = "REQUEST_TIME"
+        var setToServerValue: String?
+        var appendMissingElements: Items?
+        var removeAllFromArray: Items?
     }
+    struct Items: Encodable { let values: [Value] }
     struct Condition: Encodable { let exists: Bool }
 
     var update: Update?
     var delete: String?
     var updateMask: Mask?
-    var updateTransforms: [Stamp]?
+    var updateTransforms: [Transform]?
     var currentDocument: Condition?
 
     init(_ write: Write, name: String) {
@@ -284,7 +324,16 @@ private struct WireWrite: Encodable {
         }
         update = Update(name: name, fields: write.fields)
         updateMask = write.mask.map(Mask.init)
-        updateTransforms = write.stamps.map { Stamp(fieldPath: $0) }
+        updateTransforms =
+            write.stamps.map { Transform(fieldPath: $0, setToServerValue: "REQUEST_TIME") }
+            + write.lists.map { field, change in
+                switch change {
+                case .append(let ids):
+                    Transform(fieldPath: field, appendMissingElements: Items(values: ids.map(Value.string)))
+                case .remove(let ids):
+                    Transform(fieldPath: field, removeAllFromArray: Items(values: ids.map(Value.string)))
+                }
+            }
         currentDocument =
             switch write.kind {
             case .create: Condition(exists: false)

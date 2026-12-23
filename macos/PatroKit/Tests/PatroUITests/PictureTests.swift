@@ -37,6 +37,17 @@ struct PictureTests {
         #expect(Scenery.hill.boundingRect.maxX >= 790)
     }
 
+    @Test func aLoweredMoonStaysUnderTheText() {
+        var style = SkyStyle(crop: CGRect(x: 0, y: 59, width: 390, height: 326))
+        style.moonTop = 212
+        for serial in stride(from: 20450, to: 20820, by: 3) {
+            let day = SkyDay(serial: serial, place: .kathmandu)
+            for minute in stride(from: 0.0, to: 1440, by: 20) {
+                #expect(day.moon(minute, over: .town(.kathmandu), style: style).y >= 212)
+            }
+        }
+    }
+
     @Test func moonGrowsAndShrinks() {
         func holds(_ e: Double, _ x: Double) -> Bool { Path(moon: e, radius: 10).contains(CGPoint(x: x, y: 0)) }
         #expect(holds(45, 9) && !holds(45, 0))
