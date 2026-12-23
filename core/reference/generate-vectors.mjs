@@ -2,6 +2,7 @@
 // Run: node core/reference/generate-vectors.mjs
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { find, places } from './places.mjs';
 
 const window = {};
 vm.runInNewContext(readFileSync(new URL('./patro.js', import.meta.url), 'utf8'), { window });
@@ -39,6 +40,12 @@ write('days.json', {
   }),
 });
 
+// Places at the edges of the maths: far north and south, near the equator, by the date line, and odd time zones.
+for (const id of ['reykjavik', 'helsinki', 'christchurch', 'quito', 'honolulu', 'suva', 'adelaide', 'st-johns', 'kabul',
+  'yangon', 'tehran']) {
+  const p = places.find((it) => it.id === id);
+  P.PLACES.push({ id, ne: p.ne, en: p.en, tz: p.zone, lat: p.latitude, lon: p.longitude, scene: p.skyline });
+}
 const ids = P.PLACES.map((p) => p.id);
 const dates = [[1996, 1, 15], [2010, 6, 21], [2024, 2, 29], [2026, 3, 8], [2026, 3, 29], [2026, 4, 5], [2026, 4, 14],
   [2026, 6, 21], [2026, 10, 4], [2026, 10, 25], [2026, 11, 1], [2026, 12, 22], [2035, 9, 23]].map((d) => serialOf(...d));
@@ -111,3 +118,15 @@ for (const id of ['ktm', 'syd', 'lon']) {
   }
 }
 write('sky.json', { sky });
+
+// search: [query, how many places are found, the ids of the first eight]
+const queries = ['', ' ', 'syd', ' Syd ', 'SAO', 'são', 'zurich', 'Zürich', 'xian', "xi'an", 'st johns', 'washington dc', 'york',
+  'del', 'nepal', 'नेपाल', 'united', 'uk', 'usa', 'uae', 'texas', 'bombay', 'saigon', 'patan', 'पाटन', 'chitwan', 'chitawan',
+  'पोखरा', 'पोख', 'काठमाडौँ', 'काठमाडौ', 'बिराटनगर', 'वीरगंज', 'बिरगन्ज', 'बैंकक', 'बैङ्कक', 'मुंबई', 'इन', 'इन्', 'शिकागो',
+  'सिंगापुर', 'दिल्लि', 'अस्ट्रेलिया', 'australia', 'korea', 'par', 'an', 'al', 'new', 'zzz', '-', 'गोवा', 'म', 'न'];
+write('search.json', {
+  search: queries.map((query) => {
+    const found = find(query).map((place) => place.id);
+    return [query, found.length, found.slice(0, 8)];
+  }),
+});
