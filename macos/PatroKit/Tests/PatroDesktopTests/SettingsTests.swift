@@ -54,7 +54,7 @@ struct SettingsTests {
 
     @Test func aPlaceThatIsNotListedCanStillBePicked() throws {
         let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
-        let here = Place.forZone(try #require(TimeZone(identifier: "America/Sao_Paulo")))
+        let here = Place.forZone(try #require(TimeZone(identifier: "Antarctica/Troll")))
         let preferences = Preferences(store: store, here: here)
         preferences.answerOffer(false)
         preferences.toggle(here)
@@ -88,6 +88,61 @@ struct SettingsTests {
         let preferences = Preferences(store: store, here: .sydney)
         #expect(preferences.home == .sydney && preferences.others.map(\.id) == ["ktm", "doh"])
         #expect(preferences.other?.id == "doh" && store.stringArray(forKey: "places") == ["syd", "ktm", "doh"])
+    }
+
+    @Test func aSavedStandInBecomesThePlaceThatIsThereNow() throws {
+        let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
+        store.set(["here", "ktm", "atlantis"], forKey: "places")
+        store.set("here", forKey: "otherPlace")
+        let perth = try #require(Place.byID("perth"))
+        let preferences = Preferences(store: store, here: perth)
+        #expect(preferences.home == perth && preferences.others == [.kathmandu])
+        #expect(store.stringArray(forKey: "places") == ["perth", "ktm", "atlantis"])
+        #expect(store.string(forKey: "otherPlace") == "perth")
+        #expect(preferences.shared["places"]?.strings == ["perth", "ktm", "atlantis"])
+    }
+
+    @Test func thirtyPlacesAndNoMore() throws {
+        let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
+        // One that only a newer version knows counts too.
+        let ids = ["ktm", "atlantis"] + Place.all.dropFirst().prefix(28).map(\.id)
+        store.set(ids, forKey: "places")
+        let preferences = Preferences(store: store, here: try #require(Place.byID("perth")))
+        let one = try #require(Place.byID("reykjavik"))
+        #expect(!preferences.toggle(one) && preferences.shared["places"]?.strings == ids)
+        // The first opening cannot go past it either.
+        #expect(!preferences.answerOffer(true) && preferences.offeredPlace?.id == "perth")
+        #expect(preferences.toggle(.sydney) && preferences.toggle(one))
+        #expect(preferences.shared["places"]?.strings?.count == 30)
+    }
+
+    @Test func theStandInDoesNotCount() throws {
+        let store = try #require(UserDefaults(suiteName: "patro-tests-\(UUID().uuidString)"))
+        store.set(Array(Place.all.prefix(30).map(\.id)), forKey: "places")
+        let here = Place.forZone(try #require(TimeZone(identifier: "Antarctica/Troll")))
+        let preferences = Preferences(store: store, here: here)
+        #expect(preferences.toggle(here) && preferences.home == here)
+        #expect(preferences.shared["places"]?.strings?.count == 30)
+    }
+
+    @Test func thePickerKeepsItsRowsWhereTheyWere() throws {
+        let preferences = try preferences(home: .sydney)
+        let doha = try #require(Place.byID("doh"))
+        preferences.toggle(doha)
+        let yours = preferences.others
+        func list(_ query: String = "", _ language: Language = .english) -> [PlaceSection] {
+            PlaceSection.list(query: query, here: .sydney, yours: yours, home: .sydney, language: language)
+        }
+        let before = list().map { $0.places.map(\.id) }
+        #expect(list().map(\.id) == [.yours, .popular, .all] && before[0] == ["ktm", "doh"])
+        preferences.toggle(doha)
+        #expect(list().map { $0.places.map(\.id) } == before)
+        // Each place once, and all but home.
+        #expect(Set(before.joined()).count == before.joined().count && before.joined().count == Place.all.count - 1)
+        let names = list()[2].places.map(\.en)
+        #expect(names.first == "Aberdeen" || names == names.sorted { $0.localizedCompare($1) == .orderedAscending })
+        #expect(list("bombay").map(\.id) == [.found] && list("bombay")[0].places.map(\.id) == ["mumbai"])
+        #expect(list("qqqq").isEmpty)
     }
 
     @Test func shortcutsNeedAModifierAndOneKey() {
@@ -145,6 +200,28 @@ struct SettingsTests {
             ForEach(0..<icons.count, id: \.self) { Image(nsImage: icons[$0]) }
         }
         try render(row.scaleEffect(4).frame(width: 440, height: 80).background(.white), to: "icons")
+    }
+
+    @Test func placePictures() throws {
+        let preferences = try preferences(home: try #require(Place.byID("pokhara")))
+        preferences.toggle(try #require(Place.byID("bandar-seri-begawan")))
+        let model = SettingsModel(preferences: preferences, now: morning)
+        model.pane = .places
+        for (name, query) in [("all", ""), ("biratnagar", "बिराट"), ("bombay", "bombay"), ("none", "qqqq")] {
+            for language in Language.allCases {
+                preferences.language = language
+                var view = SettingsView(model: model)
+                view.placeQuery = query
+                try render(
+                    view.frame(width: SettingsPane.width, height: model.height),
+                    to: "places-\(name)-\(language.rawValue)")
+            }
+        }
+        for language in Language.allCases {
+            preferences.language = language
+            let popover = PopoverModel(preferences: preferences, now: morning)
+            try render(PopoverView(model: popover), to: "popover-long-\(language.rawValue)")
+        }
     }
 
     @Test func pictures() throws {

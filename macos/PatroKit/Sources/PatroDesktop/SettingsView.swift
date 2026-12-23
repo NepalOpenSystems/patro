@@ -4,6 +4,8 @@ import SwiftUI
 
 public struct SettingsView: View {
     @Bindable var model: SettingsModel
+    /// What the picker's search starts with, for pictures of it.
+    var placeQuery = ""
     @Environment(\.colorScheme) private var scheme
 
     public init(model: SettingsModel) { self.model = model }
@@ -20,7 +22,8 @@ public struct SettingsView: View {
                 case .general: GeneralPane(model: model, preferences: model.preferences)
                 case .bar: BarPane(model: model, preferences: model.preferences)
                 case .calendar: CalendarPane(preferences: model.preferences, now: model.now)
-                case .places: PlacesPane(preferences: model.preferences, now: model.now)
+                case .places:
+                    PlacesPane(preferences: model.preferences, now: model.now, query: placeQuery).id(model.openings)
                 case .about: AboutPane(language: language, openPage: model.openPage)
                 }
             }
@@ -333,8 +336,22 @@ private struct CalendarPane: View {
 private struct PlacesPane: View {
     @Bindable var preferences: Preferences
     let now: Date
-    @State private var query = ""
+    @State private var query: String
+    /// The person's places and home as the pane found them.
+    @State private var yours: [Place]
+    @State private var home: Place
+    @State private var isFull = false
+    private static let messageHeight = 34.0
+    @State private var position = ScrollPosition(edge: .top)
     @Environment(\.settingsPalette) private var palette
+
+    init(preferences: Preferences, now: Date, query: String) {
+        self.preferences = preferences
+        self.now = now
+        _query = State(initialValue: query)
+        _yours = State(initialValue: preferences.others)
+        _home = State(initialValue: preferences.home)
+    }
 
     var body: some View {
         let language = preferences.language
@@ -373,7 +390,7 @@ private struct PlacesPane: View {
                     let title = language("खोल्दा देखिने ठाउँ", "Open with")
                     SettingsRow(title: title) {
                         SegmentedChoice(
-                            title: title, width: 230,
+                            title: title, width: 300,
                             options: [
                                 .init(value: false, label: preferences.home.clockName(language)),
                                 .init(value: true, label: other.clockName(language)),
@@ -383,6 +400,13 @@ private struct PlacesPane: View {
             }
             SettingsBox {
                 search(language)
+                if isFull {
+                    Text(PlaceSection.full(language)).type(14, .medium).foregroundStyle(palette.hot)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: Self.messageHeight)
+                }
                 list(language)
             }
         }
@@ -403,14 +427,17 @@ private struct PlacesPane: View {
     }
 
     private func list(_ language: Language) -> some View {
-        let places = Self.places(matching: query, here: preferences.here, without: preferences.home)
+        let sections = PlaceSection.list(
+            query: query, here: preferences.here, yours: yours, home: home, language: language)
+        let chosen = Set(preferences.others + [preferences.home])
         return ScrollView {
             LazyVStack(spacing: 0) {
-                // The chosen ones first, in the person's order.
-                let chosen = preferences.others.filter(places.contains)
-                ForEach(chosen + places.filter { !chosen.contains($0) }) { row($0, language) }
+                ForEach(sections) { section in
+                    if let title = section.title(language) { header(title) }
+                    ForEach(section.places) { row($0, language, isOn: chosen.contains($0)) }
+                }
             }
-            if places.isEmpty {
+            if sections.isEmpty {
                 VStack(spacing: 10) {
                     Text(language("यो नामको ठाउँ भेटिएन", "No place with that name")).type(15)
                         .foregroundStyle(palette.mute)
@@ -428,31 +455,32 @@ private struct PlacesPane: View {
                 .padding(.top, 34)
             }
         }
-        // The window keeps its height when there is a choice for the clock.
-        .frame(height: preferences.others.count > 1 ? 172 : 220)
+        // The window keeps its height when there is a choice for the clock, or a message.
+        .frame(height: (preferences.others.count > 1 ? 172 : 220) - (isFull ? Self.messageHeight + 1 : 0))
+        .scrollPosition($position)
+        .onChange(of: query) { position.scrollTo(edge: .top) }
     }
 
-    static func places(matching query: String, here: Place, without home: Place) -> [Place] {
-        let query = query.trimmingCharacters(in: .whitespaces)
-        return ((Place.all.contains(here) ? [] : [here]) + Place.all).filter { place in
-            place != home
-                && (query.isEmpty
-                    || [place.ne, place.en, place.countryNe, place.countryEn].contains {
-                        $0.localizedStandardContains(query)
-                    })
-        }
+    private func header(_ title: String) -> some View {
+        Text(title).type(12.5, .semibold).foregroundStyle(palette.mute)
+            .padding(.horizontal, 14)
+            .padding(.top, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 24)
+            .accessibilityAddTraits(.isHeader)
     }
 
-    private func row(_ place: Place, _ language: Language) -> some View {
-        let isOn = preferences.others.contains(place)
-        return Button {
-            preferences.toggle(place)
+    private func row(_ place: Place, _ language: Language, isOn: Bool) -> some View {
+        Button {
+            isFull = !preferences.toggle(place)
+            if isFull { AccessibilityNotification.Announcement(PlaceSection.full(language)).post() }
         } label: {
             HStack(spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(place.name(language)).type(16, .semibold)
                     Text(place.country(language)).type(14).foregroundStyle(palette.mute)
                 }
+                .lineLimit(1)
                 Spacer()
                 Text(Names.clock(place.local(now).minute, language)).type(15)
                 LineIcon(.check, box: 18, width: 2.3).foregroundStyle(palette.hot).opacity(isOn ? 1 : 0)

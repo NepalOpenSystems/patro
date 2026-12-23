@@ -63,7 +63,7 @@ private struct PopoverSky: View {
         )
         .overlay(alignment: .top) {
             VStack(spacing: 6) {
-                HStack(spacing: 6) {
+                ChipRow {
                     ForEach(model.places) { chip($0, language) }
                     if preferences.other == nil { addPlace(language) }
                 }
@@ -98,7 +98,7 @@ private struct PopoverSky: View {
             model.pick(place: place)
         } label: {
             HStack(spacing: 4) {
-                Text(place.clockName(language)).type(14, .medium)
+                Text(place.clockName(language)).type(14, .medium).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
                 Text(Names.clock(place.local(at: model.now).minute, language)).type(14, .bold).fixedSize()
             }
@@ -140,6 +140,37 @@ private struct PopoverSky: View {
             Text(side.monthYear).type(16, .semibold, line: 20)
             Text(side.weekday).type(16, line: 20)
         }
+    }
+}
+
+/// The clocks share the width evenly, unless a long name needs more than its half.
+private struct ChipRow: Layout {
+    private let spacing = 6.0
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.replacingUnspecifiedDimensions().width, height: 32)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        for (view, width) in zip(subviews, widths(subviews, in: bounds.width)) {
+            view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: 32))
+            x += width + spacing
+        }
+    }
+
+    private func widths(_ subviews: Subviews, in width: Double) -> [Double] {
+        let room = width - spacing * Double(subviews.count - 1)
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
+        guard subviews.count == 2 else { return [room] }
+        // The second may be the button to add a place, which keeps its size.
+        if subviews[1].sizeThatFits(.infinity).width <= ideal[1] { return [room - ideal[1], ideal[1]] }
+        if ideal.allSatisfy({ $0 <= room / 2 }) { return [room / 2, room / 2] }
+        let spare = room - ideal[0] - ideal[1]
+        if spare >= 0 { return ideal.map { $0 + spare / 2 } }
+        // Both do not fit: the shorter one keeps what it needs, up to its half.
+        let first = ideal[0] <= ideal[1] ? min(ideal[0], room / 2) : room - min(ideal[1], room / 2)
+        return [first, room - first]
     }
 }
 

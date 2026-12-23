@@ -24,7 +24,8 @@ public enum Merge {
     }
 
     public static let places = "places"
-    private static let mostPlaces = 30
+    /// The account refuses a longer list.
+    public static let mostPlaces = 30
 
     /// What either side added stays, and what either side removed goes.
     static func list(_ local: [String]?, _ base: [String]?, _ remote: [String]?) -> [String]? {

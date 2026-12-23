@@ -67,20 +67,26 @@ public final class Preferences {
     /// Which of the places the second clock shows.
     func show(_ place: Place) { otherID = place.id }
 
-    /// Adds a place, and shows it, or takes it away.
-    func toggle(_ place: Place) {
-        guard place != home else { return }
+    /// Whether the account would refuse the list. The stand-in is not sent, so it does not count.
+    private static func isTooLong(_ ids: [String]) -> Bool { ids.count { $0 != standIn } > Merge.mostPlaces }
+
+    /// Adds a place, and shows it, or takes it away. False when there is no room for one more.
+    @discardableResult
+    func toggle(_ place: Place) -> Bool {
+        guard place != home else { return true }
         let ids = placeIDs ?? [home.id]
         if ids.contains(place.id) {
             placeIDs = ids.filter { $0 != place.id }
             if otherID == place.id { otherID = nil }
-            guard other == nil else { return }
+            guard other == nil else { return true }
             opensWithOther = false
             if barText == .time { barText = .date }
         } else {
+            guard place.id == Self.standIn || !Self.isTooLong(ids + [place.id]) else { return false }
             placeIDs = ids + [place.id]
             show(place)
         }
+        return true
     }
 
     /// The Mac's own place may not be on the list.
@@ -89,13 +95,18 @@ public final class Preferences {
     /// The place to offer, when the person has not answered for it yet.
     var offeredPlace: Place? { usesHere || here == .kathmandu || here.id == declinedID ? nil : here }
 
-    func answerOffer(_ isWanted: Bool) {
+    /// False when there is no room to add it.
+    @discardableResult
+    func answerOffer(_ isWanted: Bool) -> Bool {
         if isWanted {
             let rest = (placeIDs ?? []).filter { $0 != here.id && $0 != Place.kathmandu.id }
-            placeIDs = [here.id] + (here == .kathmandu ? [] : [Place.kathmandu.id]) + rest
+            let ids = [here.id] + (here == .kathmandu ? [] : [Place.kathmandu.id]) + rest
+            guard !Self.isTooLong(ids) else { return false }
+            placeIDs = ids
         } else {
             declinedID = here.id
         }
+        return true
     }
 
     /// An icon always shows when there is no text, so that there is something to click.
@@ -123,6 +134,27 @@ public final class Preferences {
         showsSecondClock = flag("showsSecondClock", true)
         opensWithOther = flag("opensWithOther", false)
         otherID = store.string(forKey: "otherPlace")
+        nameStandIn()
+    }
+
+    /// A zone that once had only the stand-in may have a place of its own now. What was saved as "here" is that place.
+    private func nameStandIn() {
+        guard here.id != Self.standIn else { return }
+        func named(_ id: String) -> String { id == Self.standIn ? here.id : id }
+        if let ids = placeIDs, ids.contains(Self.standIn) {
+            var seen: Set<String> = []
+            placeIDs = ids.map(named).filter { seen.insert($0).inserted }
+            // Property observers do not run while the object is being made.
+            store.set(placeIDs, forKey: "places")
+        }
+        if otherID == Self.standIn {
+            otherID = here.id
+            store.set(otherID, forKey: "otherPlace")
+        }
+        if declinedID == Self.standIn {
+            declinedID = here.id
+            store.set(declinedID, forKey: "declinedPlace")
+        }
     }
 
     /// The first version kept two places, and only one of them for the account.
@@ -163,7 +195,10 @@ public final class Preferences {
             ("showSecondClock", "showsSecondClock", .bool(showsSecondClock)),
             ("openWithOther", "opensWithOther", .bool(opensWithOther)),
             // The place without a name of its own says where this Mac is, which is nobody else's business.
-            (Merge.places, "places", placeIDs.map { .strings(Array($0.filter { $0 != Self.standIn }.prefix(30))) }),
+            (
+                Merge.places, "places",
+                placeIDs.map { .strings(Array($0.filter { $0 != Self.standIn }.prefix(Merge.mostPlaces))) }
+            ),
             ("otherPlace", "otherPlace", otherID.flatMap { $0 == Self.standIn ? nil : .string($0) }),
         ]
         return Dictionary(

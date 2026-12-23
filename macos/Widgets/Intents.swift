@@ -37,13 +37,10 @@ struct PlaceQuery: EntityStringQuery {
     }
 
     func entities(matching string: String) async -> [PlaceEntity] {
-        Place.all.filter { place in
-            [place.ne, place.en, place.countryNe, place.countryEn].contains { $0.localizedStandardContains(string) }
-        }
-        .map { PlaceEntity(id: $0.id) }
+        Place.find(string).map { PlaceEntity(id: $0.id) }
     }
 
-    func suggestedEntities() async -> [PlaceEntity] { Place.all.map { PlaceEntity(id: $0.id) } }
+    func suggestedEntities() async -> [PlaceEntity] { Place.popular.map { PlaceEntity(id: $0.id) } }
 }
 
 struct LanguageIntent: PatroIntent {

@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Which skyline the sky picture draws.
 public enum Skyline: Sendable { case kathmandu, sydney, gulf, city }
@@ -17,10 +18,17 @@ public struct Place: Identifiable, Hashable, Sendable {
     public let en: String
     public let countryNe: String
     public let countryEn: String
-    public let zone: TimeZone
     public let latitude: Double
     public let longitude: Double
     public let skyline: Skyline
+    /// Other names to search by.
+    let also: String
+    let countryAlso: String
+    private let zoneID: String
+    /// Only the stand-in comes with its zone. The others find theirs when asked.
+    private let givenZone: TimeZone?
+
+    public var zone: TimeZone { givenZone ?? Self.zone(zoneID) }
 
     public static func == (a: Place, b: Place) -> Bool { a.id == b.id }
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -46,59 +54,54 @@ public struct Place: Identifiable, Hashable, Sendable {
 }
 
 extension Place {
-    public static let kathmandu = known(
-        "ktm", "काठमाडौं", "Kathmandu", "नेपाल", "Nepal", "Asia/Kathmandu", 27.7172, 85.324, .kathmandu)
-    public static let sydney = known(
-        "syd", "सिड्नी", "Sydney", "अस्ट्रेलिया", "Australia", "Australia/Sydney", -33.8688, 151.2093, .sydney)
+    /// The shared list, in its order.
+    public static var all: [Place] { placeTable }
+    /// The first places of the list, offered first.
+    public static var popular: ArraySlice<Place> { placeTable.prefix(popularPlaces) }
+    public static var kathmandu: Place { placeTable[0] }
+    public static var sydney: Place { placeTable[1] }
 
-    public static let all: [Place] = [
-        kathmandu,
-        sydney,
-        known("mel", "मेलबर्न", "Melbourne", "अस्ट्रेलिया", "Australia", "Australia/Melbourne", -37.8136, 144.9631),
-        known("doh", "दोहा", "Doha", "कतार", "Qatar", "Asia/Qatar", 25.2854, 51.531, .gulf),
-        known("dxb", "दुबई", "Dubai", "यूएई", "UAE", "Asia/Dubai", 25.2048, 55.2708, .gulf),
-        known("ruh", "रियाद", "Riyadh", "साउदी अरब", "Saudi Arabia", "Asia/Riyadh", 24.7136, 46.6753, .gulf),
-        known("kul", "क्वालालम्पुर", "Kuala Lumpur", "मलेसिया", "Malaysia", "Asia/Kuala_Lumpur", 3.139, 101.6869),
-        known("tyo", "टोकियो", "Tokyo", "जापान", "Japan", "Asia/Tokyo", 35.6762, 139.6503),
-        known("sel", "सोल", "Seoul", "दक्षिण कोरिया", "South Korea", "Asia/Seoul", 37.5665, 126.978),
-        known("del", "दिल्ली", "Delhi", "भारत", "India", "Asia/Kolkata", 28.6139, 77.209),
-        known("lon", "लन्डन", "London", "बेलायत", "United Kingdom", "Europe/London", 51.5074, -0.1278),
-        known("lis", "लिस्बन", "Lisbon", "पोर्चुगल", "Portugal", "Europe/Lisbon", 38.7223, -9.1393),
-        known("nyc", "न्यूयोर्क", "New York", "अमेरिका", "United States", "America/New_York", 40.7128, -74.006),
-        known("dfw", "डालस", "Dallas", "अमेरिका", "United States", "America/Chicago", 32.7767, -96.797),
-        known("lax", "लस एन्जलस", "Los Angeles", "अमेरिका", "United States", "America/Los_Angeles", 34.0522, -118.2437),
-        known("tor", "टोरन्टो", "Toronto", "क्यानडा", "Canada", "America/Toronto", 43.6532, -79.3832),
-    ]
-
-    private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+    private static let byID = Dictionary(uniqueKeysWithValues: placeTable.map { ($0.id, $0) })
 
     public static func byID(_ id: String) -> Place? { byID[id] }
 
-    /// The place for a time zone: a known one, else a stand-in with id "here" whose longitude is
+    /// The place for a time zone: the first one listed for it, else a stand-in with id "here" whose longitude is
     /// guessed from the zone's standard offset.
     public static func forZone(_ zone: TimeZone) -> Place {
-        let id =
-            switch zone.identifier {
-            case "Asia/Katmandu": "Asia/Kathmandu"
-            case "Asia/Calcutta": "Asia/Kolkata"
-            default: zone.identifier
-            }
-        if let known = all.first(where: { $0.zone.identifier == id }) { return known }
+        let id = zoneAliases[zone.identifier] ?? zone.identifier
+        if let known = all.first(where: { (zoneAliases[$0.zoneID] ?? $0.zoneID) == id }) { return known }
         let name = (id.split(separator: "/").last.map(String.init) ?? id).replacing("_", with: " ")
         let now = Date.now
         let standard = Double(zone.secondsFromGMT(for: now)) - zone.daylightSavingTimeOffset(for: now)
-        return Place(
-            id: "here", ne: name, en: name, countryNe: "यो ठाउँ", countryEn: "This place", zone: zone, latitude: 25,
-            longitude: standard / 240, skyline: .city)
+        return Place(standIn: name, zone: zone, longitude: standard / 240)
     }
 
-    private static func known(
+    private static let zones = Mutex<[String: TimeZone]>([:])
+
+    private static func zone(_ id: String) -> TimeZone {
+        zones.withLock { zones in
+            if let zone = zones[id] { return zone }
+            guard let zone = TimeZone(identifier: id) else { preconditionFailure("No time zone \(id)") }
+            zones[id] = zone
+            return zone
+        }
+    }
+
+    /// The shape of a row in PlaceTable.swift.
+    init(
         _ id: String, _ ne: String, _ en: String, _ countryNe: String, _ countryEn: String, _ zone: String,
-        _ latitude: Double, _ longitude: Double, _ skyline: Skyline = .city
-    ) -> Place {
-        guard let zone = TimeZone(identifier: zone) else { preconditionFailure("No time zone \(zone)") }
-        return Place(
-            id: id, ne: ne, en: en, countryNe: countryNe, countryEn: countryEn, zone: zone, latitude: latitude,
-            longitude: longitude, skyline: skyline)
+        _ latitude: Double, _ longitude: Double, _ skyline: Skyline, _ also: String, _ countryAlso: String
+    ) {
+        (self.id, self.ne, self.en, self.countryNe, self.countryEn) = (id, ne, en, countryNe, countryEn)
+        (zoneID, givenZone) = (zone, nil)
+        (self.latitude, self.longitude, self.skyline) = (latitude, longitude, skyline)
+        (self.also, self.countryAlso) = (also, countryAlso)
+    }
+
+    private init(standIn name: String, zone: TimeZone, longitude: Double) {
+        (id, ne, en, countryNe, countryEn) = ("here", name, name, "यो ठाउँ", "This place")
+        (zoneID, givenZone) = (zone.identifier, zone)
+        (latitude, self.longitude, skyline) = (25, longitude, .city)
+        (also, countryAlso) = ("", "")
     }
 }

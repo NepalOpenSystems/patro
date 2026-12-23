@@ -44,6 +44,7 @@ final class SettingsWindow: NSWindow, NSWindowDelegate {
                 setFrameOrigin(CGPoint(x: right, y: popover.maxY - 14 - frame.height))
             }
         }
+        if !isVisible { model.openings += 1 }
         title = model.preferences.language("पात्रो सेटिङ", "Patro Settings")
         model.refresh()
         NSApp.activate()

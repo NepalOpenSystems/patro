@@ -73,15 +73,32 @@ struct PlaceTests {
     @Test func knownZonesAndOldAliases() throws {
         #expect(Place.forZone(try #require(TimeZone(identifier: "Asia/Katmandu"))) == .kathmandu)
         #expect(Place.forZone(try #require(TimeZone(identifier: "Asia/Calcutta"))) == Place.byID("del"))
-        for place in Place.all { #expect(Place.forZone(place.zone) == place) }
-        #expect(Set(Place.all.map(\.id)).count == 16)
+        #expect(Place.forZone(try #require(TimeZone(identifier: "US/Pacific"))).id == "lax")
+        #expect(Place.forZone(try #require(TimeZone(identifier: "Australia/Perth"))).id == "perth")
+    }
+
+    @Test func everyPlaceHasAZoneThatLeadsBackToOneOfIts() throws {
+        #expect(Set(Place.all.map(\.id)).count == Place.all.count)
+        #expect(Place.kathmandu.id == "ktm" && Place.sydney.id == "syd")
+        for place in Place.all {
+            let first = try #require(Place.all.first { $0.zone.identifier == place.zone.identifier })
+            #expect(Place.forZone(place.zone) == first, "\(place.id)")
+        }
+    }
+
+    @Test func searchFindsWhatTheOtherAppsFind() throws {
+        for row in try Vectors.rows("search.json", "search") {
+            let found = Place.find(row.string(0))
+            #expect(found.count == row.int(1), "\(row.string(0))")
+            #expect(found.prefix(8).map(\.id) == row.cells[2] as? [String], "\(row.string(0))")
+        }
     }
 
     @Test func unknownZoneGetsAStandIn() throws {
-        let place = Place.forZone(try #require(TimeZone(identifier: "America/Sao_Paulo")))
+        let place = Place.forZone(try #require(TimeZone(identifier: "Pacific/Marquesas")))
         #expect(place.id == "here")
-        #expect(place.en == "Sao Paulo")
-        #expect(place.longitude == -45)
+        #expect(place.en == "Marquesas")
+        #expect(place.longitude == -142.5)
         #expect(place.skyline == .city)
     }
 }
