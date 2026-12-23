@@ -14,6 +14,7 @@ const FIELDS = [
   "showSecondDate",
   "showSecondClock",
   "openWithOther",
+  "otherPlace",
 ] as const;
 
 type Field = (typeof FIELDS)[number];

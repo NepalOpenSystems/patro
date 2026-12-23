@@ -2,7 +2,7 @@ import { batch, computed, signal } from "@preact/signals";
 import { addMonthsBs, day as dayOf, END_DAY, FIRST_DAY, monthStart, type PatroDay } from "./calendar/calendar.ts";
 import type { Language } from "./calendar/names.ts";
 import { KATHMANDU, type LocalMoment, local, type Place, placeById, placeForZone } from "./calendar/places.ts";
-import { settings, update } from "./settings.ts";
+import { chosen, settings, update } from "./settings.ts";
 import { HIMAL, type OwnTheme, THEMES, type Theme, themeFrom } from "./theme/themes.ts";
 import { wide } from "./ui/layout.ts";
 import { ease, reduceMotion, tween } from "./ui/motion.ts";
@@ -83,19 +83,25 @@ export const here: Place = findHome();
 
 const knownPlace = (id: string) => (id === here.id ? here : placeById(id));
 
+const secondClock = computed(() => knownPlace(settings.value.otherPlace ?? ""));
+
 /** The places in World time, the one the person is in first. Without it, Nepal leads. */
 export const places = computed<readonly Place[]>(() => {
   const { places: saved, welcomed } = settings.value;
   // Before there was a question, the place the person is in was simply there.
   const ids = saved ?? (welcomed ? [KATHMANDU.id, here.id] : [KATHMANDU.id]);
-  const chosen = [...new Set(ids.map(knownPlace).filter((it) => it !== undefined))];
-  const first = chosen.includes(here) ? here : KATHMANDU;
-  return [first, ...chosen.filter((it) => it !== first)];
+  const listed = ids.map(knownPlace).filter((it) => it !== undefined);
+  const first = listed.includes(here) ? here : KATHMANDU;
+  const { value: second } = secondClock;
+  return [...new Set([first, ...listed, ...(second ? [second] : [])])];
 });
 
 export const home = computed<Place>(() => places.value[0] ?? KATHMANDU);
-/** The next place after home. Null while there is only one clock. */
-export const other = computed<Place | null>(() => places.value[1] ?? null);
+/** The place of the second clock. Null while there is only one clock. */
+export const other = computed<Place | null>(() => {
+  const { value: second } = secondClock;
+  return second && second !== home.value ? second : (places.value[1] ?? null);
+});
 
 const placeChoice = signal<Place | null>(null);
 export const place = computed(
@@ -108,12 +114,15 @@ export function placeName(of: Place): string {
 
 export function togglePlace(which: Place): void {
   if (which === home.value) return;
+  const isListed = places.value.includes(which);
   // The saved order is kept, since it is shared with the person's other devices.
   const ids = settings.value.places ?? places.value.map((it) => it.id);
-  const next = ids.includes(which.id) ? ids.filter((it) => it !== which.id) : [...ids, which.id];
+  const next = isListed ? ids.filter((it) => it !== which.id) : [...ids, which.id];
   batch(() => {
     if (placeChoice.value === which) placeChoice.value = null;
-    update({ places: next });
+    const { otherPlace, ...rest } = chosen.value;
+    const isSecond = isListed && otherPlace === which.id;
+    chosen.value = { ...(isSecond ? rest : chosen.value), places: next };
   });
 }
 
