@@ -79,3 +79,10 @@ Found a wrong date? Please open an issue with the date and your source.
 
 Anek Devanagari, Mukta, Noto Sans Devanagari and Baloo 2 ship with the apps under the SIL Open Font License. The licences are in
 [`fonts/licenses`](fonts/licenses).
+
+## Licence
+
+Patro is under the [Apache License 2.0](LICENSE): use it, change it and share it, also in your own app, as long as you
+keep the licence and say what you changed. The fonts have their own licence, above.
+
+Copyright 2026 the Patro contributors.
