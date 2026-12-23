@@ -55,6 +55,26 @@ test("an account is offered once, and only when there is something to keep", asy
   await expect(page.getByText("Keep these choices?")).toBeHidden();
 });
 
+test("a friend is sent today's page as a picture, with the link", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(navigator, {
+      canShare: () => true,
+      share: async ({ text, files }: ShareData) => {
+        const picture = await createImageBitmap(files?.[0] as File);
+        document.title = `${text} ${picture.width}x${picture.height}`;
+      },
+    });
+  });
+  await open(page);
+  await openSettings(page);
+  await page.locator(PAGES.share).click();
+  await expect(page.getByRole("img", { name: /Monday, 4 May 2026/ })).toBeVisible();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(page).toHaveTitle(/github\.com\/NepalOpenSystems\/patro 900x1176$/);
+  await expect(page.locator('.leaf[data-torn="true"]')).toHaveCount(1);
+  await expect(page.locator('.leaf[data-torn="true"]')).toHaveCount(0);
+});
+
 test("nothing of Firebase loads without an account", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (it) => asked.push(it.url()));

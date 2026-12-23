@@ -13,6 +13,7 @@ fileGroups:
     - "!.fonts/**"
     - "!test-results/**"
     - "!playwright-report/**"
+    - /core/invite.json
     - /core/test-vectors/**/*
     - /fonts/**/*
     - /.prototools
