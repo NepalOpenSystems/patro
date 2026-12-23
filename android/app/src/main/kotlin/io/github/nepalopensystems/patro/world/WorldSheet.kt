@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -201,7 +202,13 @@ private fun PlaceSky(state: PatroState, place: Place, seconds: (() -> Float)?) {
                     Modifier.heightIn(min = 44.dp).pressable { state.openPlace(place) },
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Label(state.placeName(place), size = 20.sp, lineHeight = 24.sp, weight = FontWeight.Bold)
+                    Label(
+                        state.placeName(place),
+                        size = 20.sp,
+                        lineHeight = 24.sp,
+                        weight = FontWeight.Bold,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 20.sp),
+                    )
                     Label(reading.sub, size = 14.5.sp, lineHeight = 19.sp, color = mute)
                 }
             }

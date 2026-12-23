@@ -67,6 +67,7 @@ import io.github.nepalopensystems.patro.ui.pressable
 /** Where many Nepalis abroad live, offered without a search. */
 private val Offered = listOf("doh", "dxb", "kul", "tyo", "syd", "nyc", "lon", "sel")
 private const val MAX_PANES = 4
+private const val MOST_CHIPS = 12
 
 /**
  * The second question of the first open. The place is a guess from the phone's time zone, so no permission is needed,
@@ -78,8 +79,7 @@ internal fun PlaceQuestion(state: PatroState, modifier: Modifier = Modifier, onD
     val here = state.here
     val away = here != Places.Kathmandu
     var pickedIds by rememberSaveable { mutableStateOf(if (away) listOf(here.id) else emptyList()) }
-    val all = remember(here) { state.allPlaces.filter { it != Places.Kathmandu } }
-    val picked = pickedIds.mapNotNull { id -> all.find { it.id == id } }
+    val picked = pickedIds.mapNotNull { id -> if (id == here.id) here else Places.byId(id) }
     val name = state.text(here.ne, here.en)
     val title = if (away) {
         state.text("तपाईं ${name}मा हुनुहुन्छ जस्तो छ", "Looks like you are in $name")
@@ -126,8 +126,13 @@ internal fun PlaceQuestion(state: PatroState, modifier: Modifier = Modifier, onD
                 color = colors.mute,
                 maxLines = 3,
             )
-            MorePlaces(state, all, picked) { place ->
-                pickedIds = if (place.id in pickedIds) pickedIds - place.id else pickedIds + place.id
+            MorePlaces(state, picked) { place ->
+                if (place.id in pickedIds) {
+                    pickedIds = pickedIds - place.id
+                } else if (state.hasRoomFor(place, pickedIds + Places.Kathmandu.id)) {
+                    // Nepal is always kept too, so it counts.
+                    pickedIds = pickedIds + place.id
+                }
             }
             MainButton(addText(state, picked), Modifier.fillMaxWidth().padding(top = 12.dp), height = 56.dp) {
                 onDone(picked)
@@ -200,6 +205,7 @@ private fun Panes(state: PatroState, places: List<Place>) {
                             lineHeight = 19.sp,
                             weight = FontWeight.Medium,
                             color = Color.White,
+                            maxLines = 2,
                             autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.5.sp),
                         )
                         Label(
@@ -220,7 +226,7 @@ private fun Panes(state: PatroState, places: List<Place>) {
 /** A few places to tap, and a search through all of them. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MorePlaces(state: PatroState, all: List<Place>, picked: List<Place>, onFlip: (Place) -> Unit) {
+private fun MorePlaces(state: PatroState, picked: List<Place>, onFlip: (Place) -> Unit) {
     Column {
         val colors = LocalColors.current
         var searching by rememberSaveable { mutableStateOf(false) }
@@ -269,11 +275,14 @@ private fun MorePlaces(state: PatroState, all: List<Place>, picked: List<Place>,
             }
         }
         val wanted = query.text.toString().trim()
+        val found = remember(wanted) { if (wanted.isEmpty()) emptyList() else state.find(wanted) }
         val shown = if (wanted.isNotEmpty()) {
-            all.filter { it.matches(wanted) }
+            // Only three rows of chips show, so there is no need to make more.
+            found.filter { it != Places.Kathmandu }.take(MOST_CHIPS)
         } else {
             // The guess first, then what was found by searching, then the usual ones.
-            (all.filter { it == state.here } + picked.filter { it.id !in Offered } + Offered.mapNotNull(Places::byId))
+            (listOf(state.here) + picked.filter { it.id !in Offered } + Offered.mapNotNull(Places::byId))
+                .filter { it != Places.Kathmandu }
                 .distinct()
         }
         FlowRow(

@@ -1,6 +1,7 @@
 package io.github.nepalopensystems.patro.account
 
 import io.github.nepalopensystems.patro.calendar.Language
+import io.github.nepalopensystems.patro.calendar.Places
 import io.github.nepalopensystems.patro.data.FontChoice
 import io.github.nepalopensystems.patro.data.Look
 import io.github.nepalopensystems.patro.data.Settings
@@ -59,17 +60,16 @@ private val Fields = listOf(
 
 private const val PLACES = "places"
 
-/** The stand-in for a place Patro does not know. It means nothing on another device. */
-private const val HERE = "here"
-private const val MOST_PLACES = 30
+internal const val MOST_PLACES = 30
 
 /** Built-in theme ids are shorter than the 8 letters of a made one, and are letters only. */
 private val AnyId = Regex("[A-Za-z0-9_-]{1,40}")
 
 internal fun isId(value: String) = AnyId.matches(value)
 
+// The stand-in for a place Patro does not know means nothing on another device.
 private fun Settings.sharedPlaces(): List<String>? =
-    places?.filter { it != HERE && PlaceId.matches(it) }?.take(MOST_PLACES)
+    places?.filter { it != Places.HERE && PlaceId.matches(it) }?.take(MOST_PLACES)
 
 /** These settings after a change by the person, with the names of what they have now chosen. */
 internal fun Settings.choosingSince(before: Settings): Settings {
@@ -110,7 +110,7 @@ internal fun changes(before: Settings, after: Settings): Map<String, Change> = b
 internal fun Settings.receive(remote: Map<String, Any?>): Settings {
     val received = Fields.fold(this) { settings, field -> field.write(settings, remote[field.name]) }
     val list = (remote[PLACES] as? List<*>)?.filterIsInstance<String>()?.filter { PlaceId.matches(it) }
-    val here = if (list != null && places.orEmpty().contains(HERE)) listOf(HERE) else emptyList()
+    val here = if (list != null && places.orEmpty().contains(Places.HERE)) listOf(Places.HERE) else emptyList()
     val names = Fields.map { it.name } + PLACES
     return received.copy(
         places = list?.let { (here + it).distinct() },
