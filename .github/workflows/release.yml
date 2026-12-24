@@ -1,10 +1,12 @@
 name: Release
 
 # A tag such as v1.2.0 builds every app at that version and puts them in a draft release on GitHub, to look over and
-# publish. A pull request that edits this file only builds them, and publishes nothing.
+# publish. "Start a release" makes the tag and runs this on it. A pull request that edits this file only builds them, and
+# publishes nothing.
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
   pull_request:
     paths: [.github/workflows/release.yml]
 
@@ -41,6 +43,10 @@ jobs:
       - name: Get the signing key
         if: github.ref_type == 'tag'
         run: |
+          if [[ -z "$KEYSTORE" ]]; then
+            echo "::error::There is no signing key yet. Add it as CONTRIBUTING.md says, then run the failed jobs again."
+            exit 1
+          fi
           base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/patro.jks"
           echo "PATRO_KEYSTORE=$RUNNER_TEMP/patro.jks" >> "$GITHUB_ENV"
         env:
@@ -76,7 +82,9 @@ jobs:
           auto-install: true
           cache: false
       # Built for Apple silicon and Intel.
-      - run: moon run --force macos:build -- -destination generic/platform=macOS "MARKETING_VERSION=${TAG#v}"
+      - run: |
+          moon run --force macos:build -- -destination generic/platform=macOS \
+            "MARKETING_VERSION=${TAG#v}" "CURRENT_PROJECT_VERSION=${TAG#v}"
       - run: |
           codesign --verify --deep --strict Patro.app
           ditto -c -k --keepParent Patro.app "$GITHUB_WORKSPACE/Patro-${TAG#v}-mac.zip"
@@ -87,10 +95,35 @@ jobs:
           path: Patro-*.zip
           if-no-files-found: error
 
+  web:
+    name: Web app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # moon compares a pull request with main.
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc # v0.6.5
+        with:
+          auto-install: true
+          cache: false
+      - run: moon run --force web:build
+      # The files of a static site, to put on any web server.
+      - run: zip -qr "$GITHUB_WORKSPACE/Patro-${TAG#v}-web.zip" .
+        working-directory: web/dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-web
+          path: Patro-*.zip
+          if-no-files-found: error
+
   publish:
     name: Draft release
     if: github.ref_type == 'tag'
-    needs: [android, mac]
+    needs: [android, mac, web]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

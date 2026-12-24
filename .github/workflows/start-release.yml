@@ -1,0 +1,80 @@
+name: Start a release
+
+# For admins: works out the next version, tags the newest commit on main with it, and starts the Release workflow.
+# The tag is the only place a version is kept. Every app is built with it, so no commit has to raise a number.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: What to raise. From 1.2.3, patch gives 1.2.4, minor 1.3.0 and major 2.0.0
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions: {}
+
+# Named, so that a failure anywhere in a pipe stops the run.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  start:
+    name: Tag and start
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # makes the tag
+      actions: write # reads the checks and starts the Release workflow
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Only admins, only from main
+        env:
+          # Whoever pressed the button, also when it is a re-run.
+          PERSON: ${{ github.triggering_actor }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Start a release from main."
+            exit 1
+          fi
+          role=$(gh api "repos/$GH_REPO/collaborators/$PERSON/permission" --jq .permission)
+          if [[ "$role" != admin ]]; then
+            echo "::error::Only an admin of this repository can start a release."
+            exit 1
+          fi
+      - name: The checks passed on this commit
+        run: |
+          passed=$(gh run list --workflow checks.yml --branch main --event push --commit "$GITHUB_SHA" \
+            --status success --json databaseId --jq length)
+          if [[ "$passed" == 0 ]]; then
+            echo "::error::The checks have not passed on $GITHUB_SHA. Wait for them, or run them again."
+            exit 1
+          fi
+      - name: Tag the next version
+        id: tag
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          last=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/v")' |
+            { grep -xE '[0-9]+\.[0-9]+\.[0-9]+' || true; } | sort -V | tail -1)
+          IFS=. read -r major minor patch <<< "${last:-0.0.0}"
+          case "$BUMP" in
+            major) next="$((major + 1)).0.0" ;;
+            minor) next="$major.$((minor + 1)).0" ;;
+            patch) next="$major.$minor.$((patch + 1))" ;;
+          esac
+          gh api "repos/$GH_REPO/git/refs" -f "ref=refs/tags/v$next" -f "sha=$GITHUB_SHA" --silent
+          echo "tag=v$next" >> "$GITHUB_OUTPUT"
+          echo "Tagged **v$next** (before: ${last:-none})." >> "$GITHUB_STEP_SUMMARY"
+      # A tag made with this workflow's own token starts nothing by itself.
+      - name: Start the Release workflow
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          gh workflow run release.yml --ref "$TAG"
+          echo "The files will be in a [draft release]($GITHUB_SERVER_URL/$GH_REPO/releases)." >> "$GITHUB_STEP_SUMMARY"
