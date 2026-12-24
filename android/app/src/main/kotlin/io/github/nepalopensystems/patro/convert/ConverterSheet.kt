@@ -28,6 +28,7 @@ import io.github.nepalopensystems.patro.PatroState
 import io.github.nepalopensystems.patro.Screen
 import io.github.nepalopensystems.patro.calendar.Language
 import io.github.nepalopensystems.patro.calendar.Names
+import io.github.nepalopensystems.patro.calendar.PatroCalendar
 import io.github.nepalopensystems.patro.ui.Label
 import io.github.nepalopensystems.patro.ui.LocalColors
 import io.github.nepalopensystems.patro.ui.LocalMetrics
@@ -69,7 +70,7 @@ fun ConverterSheet(state: PatroState, modifier: Modifier = Modifier) {
                 NepaliGroup(state, hand)
             }
             Summary(state)
-            if (state.day.year > LAST_OFFICIAL_YEAR) Forecast(state)
+            if (state.day.year > PatroCalendar.LAST_OFFICIAL_YEAR) Forecast(state)
             Box(
                 Modifier
                     .padding(top = 16.dp)
@@ -154,9 +155,6 @@ private fun WheelGroup(
         }
     }
 }
-
-/** The last year with an official calendar. Move it once the next one is out. */
-private const val LAST_OFFICIAL_YEAR = 2083
 
 /** One quiet line under a date that is still a calculation. The date goes along with the message. */
 @Composable

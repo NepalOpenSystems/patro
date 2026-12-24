@@ -22,7 +22,7 @@ import { ease, reduceMotion, tween } from "./ui/motion.ts";
 
 export type Screen = "today" | "month" | "world" | "convert";
 /** What can lie over the screens. The last three fill a phone, as pages of their own. */
-export type Overlay = "settings" | "places" | "account" | "feedback" | "themes" | "devices" | "source";
+export type Overlay = "settings" | "places" | "account" | "feedback" | "dates" | "themes" | "devices" | "source";
 
 const SCREENS: readonly string[] = ["today", "month", "world", "convert"] satisfies Screen[];
 

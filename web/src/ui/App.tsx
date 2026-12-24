@@ -1,3 +1,4 @@
+import { DatesPanel } from "../about/DatesPanel.tsx";
 import { DevicesPage } from "../about/DevicesPage.tsx";
 import { SourcePage } from "../about/SourcePage.tsx";
 import { AccountPanel } from "../account/AccountPanel.tsx";
@@ -75,6 +76,9 @@ export function App() {
         </Dialog>
         <Dialog name="account" title={accountTitle()} done={text("बन्द", "Close")}>
           <AccountPanel />
+        </Dialog>
+        <Dialog name="dates" title={text("मिति कत्तिको पक्का छ?", "How sure are the dates?")} done={text("बन्द", "Close")}>
+          <DatesPanel />
         </Dialog>
         <Dialog name="feedback" title={text("सुझाव पठाउनुहोस्", "Send feedback")} done={text("बन्द", "Close")}>
           <FeedbackPanel />

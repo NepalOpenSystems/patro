@@ -16,7 +16,7 @@ enum SettingsPane: String, CaseIterable {
         case .bar: 489
         case .calendar: 409
         case .places: 532
-        case .about: 578
+        case .about: 636
         }
     }
 
@@ -42,7 +42,7 @@ enum SettingsPane: String, CaseIterable {
 }
 
 /// The pages that open in a window of their own.
-enum Page: CaseIterable { case themes, devices, openSource, account }
+enum Page: CaseIterable { case themes, devices, openSource, dates, account }
 
 @MainActor @Observable
 public final class SettingsModel {

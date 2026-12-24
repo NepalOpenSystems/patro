@@ -1,0 +1,48 @@
+.dates {
+  padding-top: 14px;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+
+  & .main-button {
+    margin-top: 18px;
+    padding-block: 8px;
+  }
+}
+
+.dates-lead {
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.dates-card {
+  margin-top: 16px;
+  padding: 2px 16px;
+  border-radius: 22px;
+  background: var(--bar);
+
+  & section {
+    padding: 14px 0;
+  }
+
+  & section + section {
+    border-top: 1px solid var(--line);
+  }
+
+  & h3 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  & p {
+    margin-top: 2px;
+    color: var(--mute);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+}
+
+/* A long title breaks into even lines beside the button, with no word left alone. */
+.dialog[data-name="dates"] .screen-head h2 {
+  text-wrap: balance;
+}

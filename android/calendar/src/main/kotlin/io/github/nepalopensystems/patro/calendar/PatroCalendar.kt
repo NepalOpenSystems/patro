@@ -39,6 +39,9 @@ public object PatroCalendar {
     public const val FIRST_YEAR: Int = 1975
     public const val LAST_YEAR: Int = 2100
 
+    /** The last year with an official calendar. Move it once the next one is out. */
+    public const val LAST_OFFICIAL_YEAR: Int = 2083
+
     public val monthCount: Int = MONTH_TABLE.length
 
     private val endSerial: Int = monthStarts[MONTH_TABLE.length]

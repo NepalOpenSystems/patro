@@ -523,6 +523,10 @@ private struct AboutPane: View {
                     "M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5c0 6.2-8.5 11.2-8.5 11.2zM9.8 10.2 8 12l1.8 1.8M14.2 10.2 16 12l-1.8 1.8",
                     language("पात्रो खुला स्रोत हो", "Patro is open source"),
                     language("खुला स्रोत। तपाईं पनि बनाउन सक्नुहुन्छ", "Why it matters, and how to help"))
+                page(
+                    .dates, "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8h.01",
+                    language("मिति कत्तिको पक्का छ?", "How sure are the dates?"),
+                    language("कहाँ फरक पर्न सक्छ, हेर्नुहोस्", "What can differ, and why"))
                 link(language("सोर्स कोड", "Source code"), Links.source)
                 link(language("समस्या वा सुझाव पठाउनुहोस्", "Report a problem or an idea"), Links.issues)
             }
