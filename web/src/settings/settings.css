@@ -12,7 +12,7 @@
 
 /* What the keyboard reaches is never left behind the preview. */
 .dialog[data-name="settings"] .dialog-scroll {
-  scroll-padding: 184px 0 16px;
+  scroll-padding: 186px 0 16px;
 }
 
 /* A short window has room for the week, but not for the sky above it. */
@@ -22,7 +22,7 @@
   }
 
   .dialog[data-name="settings"] .dialog-scroll {
-    scroll-padding-top: 78px;
+    scroll-padding-top: 80px;
   }
 }
 
