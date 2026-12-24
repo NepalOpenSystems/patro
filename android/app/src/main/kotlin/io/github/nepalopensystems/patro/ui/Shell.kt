@@ -21,11 +21,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -45,6 +49,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -64,6 +69,7 @@ import io.github.nepalopensystems.patro.convert.ConverterSheet
 import io.github.nepalopensystems.patro.month.CalendarSheet
 import io.github.nepalopensystems.patro.pages.Pages
 import io.github.nepalopensystems.patro.settings.AccountPanel
+import io.github.nepalopensystems.patro.settings.DatesPanel
 import io.github.nepalopensystems.patro.settings.FeedbackPanel
 import io.github.nepalopensystems.patro.settings.PlacesPanel
 import io.github.nepalopensystems.patro.settings.SettingsPanel
@@ -104,8 +110,8 @@ fun Shell(state: PatroState, modifier: Modifier = Modifier) {
         Box(Modifier.fillMaxSize().then(behind)) { Screens(state) }
         if (state.peek != null) PeekBar(state, Modifier.align(Alignment.BottomCenter))
         Pages(state, Modifier.fillMaxSize())
-        Toast(state, Modifier.align(Alignment.BottomCenter))
         if (!state.settings.welcomed) WelcomePrompt(state, Modifier.fillMaxSize())
+        Toast(state, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -145,7 +151,10 @@ private fun Toast(state: PatroState, modifier: Modifier = Modifier) {
     val colors = LocalColors.current
     AnimatedVisibility(
         text != null,
-        modifier.padding(bottom = LocalMetrics.current.bottom + if (state.page == null) 104.dp else 24.dp),
+        modifier.imePadding().padding(horizontal = 16.dp).padding(
+            bottom =
+                LocalMetrics.current.bottom + if (state.page == null) 104.dp else 24.dp,
+        ),
         enter = fadeIn(tween(200)) + slideInVertically(patroSpring()) { it },
         exit = fadeOut(tween(200)),
     ) {
@@ -237,7 +246,11 @@ private fun TopBar(state: PatroState, modifier: Modifier = Modifier) {
     }
     Row(modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (place in places) PlaceChip(state, place, alone = places.size == 1)
+            for (place in places) {
+                // Long names share the room in step with their length. The time needs as much as a short name.
+                val share = maxOf(state.placeName(place).length, TIME_SHARE).toFloat()
+                PlaceChip(state, place, alone = places.size == 1, Modifier.weight(share, fill = false))
+            }
             if (state.places.size == 1 && state.settings.welcomed) AddPlace(state)
         }
         Box(
@@ -280,11 +293,12 @@ private fun AddPlace(state: PatroState) {
     }
 }
 
+private const val TIME_SHARE = 11
 private val ChipShade = Color(0x470A1436)
 
 /** The clock of a place. One that is [alone] has nothing to be chosen from. */
 @Composable
-private fun PlaceChip(state: PatroState, place: Place, alone: Boolean) {
+private fun PlaceChip(state: PatroState, place: Place, alone: Boolean, modifier: Modifier = Modifier) {
     val active = place == state.place && !alone
     val clock = place.local(state.now)
     val days = clock.serial - state.home.local(state.now).serial
@@ -296,7 +310,7 @@ private fun PlaceChip(state: PatroState, place: Place, alone: Boolean) {
     val on = animateFloatAsState(if (active) 1f else 0f, tween(300), label = "chip")
     val ink = if (active) Color(0xFF16213E) else Color.White
     Column(
-        Modifier
+        modifier
             .height(48.dp)
             .clip(RoundedCornerShape(16.dp))
             .graphicsLayer { }
@@ -312,6 +326,7 @@ private fun PlaceChip(state: PatroState, place: Place, alone: Boolean) {
             lineHeight = 20.sp,
             weight = FontWeight.Medium,
             color = ink,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp),
         )
         Label(
             Names.clock(clock.minute, state.language),
@@ -416,8 +431,14 @@ private fun OtherClocks(state: PatroState, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for (place in state.places.filter { it != state.place }.take(2)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Label(state.placeName(place), size = 14.5.sp, color = Color.White)
+                Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Label(
+                        state.placeName(place),
+                        Modifier.weight(1f, fill = false),
+                        size = 14.5.sp,
+                        color = Color.White,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.5.sp),
+                    )
                     val time by remember(state, place) {
                         derivedStateOf { Names.clock(place.local(state.instant).minute, state.language) }
                     }
@@ -491,7 +512,7 @@ private fun Overlays(state: PatroState) {
     val open = state.overlay
     var last by remember { mutableStateOf(Overlay.SETTINGS) }
     if (open != null) last = open
-    val cards = last == Overlay.SETTINGS
+    val cards = last == Overlay.SETTINGS || last == Overlay.DATES
     val shown = animateFloatAsState(
         if (open != null) 1f else 0f,
         tween(420, easing = CubicBezierEasing(0.2f, 0.9f, 0.25f, 1f)),
@@ -499,6 +520,8 @@ private fun Overlays(state: PatroState) {
     )
     val present by remember { derivedStateOf { shown.value > 0f } }
     if (open == null && !present) return
+    // Kept here so that Settings is where it was after a panel opened from it closes.
+    val settingsScroll = rememberScrollState()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Spacer(
             Modifier
@@ -520,11 +543,13 @@ private fun Overlays(state: PatroState) {
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = top),
         ) {
-            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 val title = when (last) {
                     Overlay.SETTINGS -> state.text("सेटिङ", "Settings")
 
                     Overlay.PLACES -> state.text("ठाउँहरू", "Places")
+
+                    Overlay.DATES -> state.text("मिति कत्तिको पक्का छ?", "How sure are the dates?")
 
                     Overlay.FEEDBACK -> state.text("सुझाव पठाउनुहोस्", "Send feedback")
 
@@ -535,21 +560,29 @@ private fun Overlays(state: PatroState) {
                     }
                 }
                 val done = if (last == Overlay.FEEDBACK ||
-                    last == Overlay.ACCOUNT
+                    last == Overlay.ACCOUNT ||
+                    last == Overlay.DATES
                 ) {
                     state.text("बन्द", "Close")
                 } else {
                     state.text("भयो", "Done")
                 }
-                Label(title, Modifier.weight(1f), size = 26.sp, weight = FontWeight.Bold)
+                Label(
+                    title,
+                    Modifier.weight(1f).padding(end = 8.dp).semantics { heading() },
+                    size = 26.sp,
+                    weight = FontWeight.Bold,
+                    maxLines = if (last == Overlay.DATES) 3 else 1,
+                )
                 PillButton(done, color = if (cards) colors.card else colors.bar) { state.closeOverlay() }
             }
             val panel = Modifier.fillMaxWidth().weight(1f)
             when (last) {
-                Overlay.SETTINGS -> SettingsPanel(state, panel)
+                Overlay.SETTINGS -> SettingsPanel(state, panel, settingsScroll)
                 Overlay.PLACES -> PlacesPanel(state, panel)
                 Overlay.FEEDBACK -> FeedbackPanel(state, panel)
                 Overlay.ACCOUNT -> AccountPanel(state, panel)
+                Overlay.DATES -> DatesPanel(state, panel)
             }
         }
     }

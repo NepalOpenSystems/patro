@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.nepalopensystems.patro.account.Account
 import io.github.nepalopensystems.patro.account.Cloud
+import io.github.nepalopensystems.patro.account.MOST_PLACES
 import io.github.nepalopensystems.patro.account.SettingsHolder
 import io.github.nepalopensystems.patro.account.SignedIn
 import io.github.nepalopensystems.patro.account.choosingSince
@@ -34,20 +35,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
+/**
+ * The saved ids as they read on this phone. The stand-in "here" means the place the phone is in, which by now may have
+ * a place of its own in the list.
+ */
+private fun List<String>.readAt(here: Place): List<String> = map { if (it == Places.HERE) here.id else it }.distinct()
+
 /** The places in the person's order. Before the first choice that is where they are and Nepal, or Nepal alone. */
 internal fun chosenPlaces(settings: Settings, here: Place): List<Place> {
     val ids = settings.places
         ?: if (settings.welcomed) listOf(here.id, Places.Kathmandu.id) else listOf(Places.Kathmandu.id)
     // An account may hold only places that a newer Patro knows.
-    return (ids + listOfNotNull(settings.otherPlace)).distinct().mapNotNull {
-        if (it ==
-            here.id
-        ) {
-            here
-        } else {
-            Places.byId(it)
-        }
-    }.ifEmpty { listOf(Places.Kathmandu) }
+    return (ids + listOfNotNull(settings.otherPlace)).readAt(here)
+        .mapNotNull { if (it == here.id) here else Places.byId(it) }
+        .ifEmpty { listOf(Places.Kathmandu) }
 }
 
 internal fun homeOf(places: List<Place>, here: Place): Place =
@@ -55,7 +56,7 @@ internal fun homeOf(places: List<Place>, here: Place): Place =
 
 enum class Screen { TODAY, MONTH, WORLD, CONVERT }
 
-enum class Overlay { SETTINGS, PLACES, FEEDBACK, ACCOUNT }
+enum class Overlay { SETTINGS, PLACES, FEEDBACK, ACCOUNT, DATES }
 
 enum class FeedbackKind { WRONG_DATE, WISH, BROKEN }
 
@@ -207,15 +208,28 @@ class PatroState(
     fun togglePlace(place: Place) {
         if (place == home) return
         // Ids that this version does not know are kept: a newer Patro on another device may know them.
-        val ids = settings.places ?: places.map(Place::id)
-        if (placeChoice == place) placeChoice = null
+        val ids = (settings.places ?: places.map(Place::id)).readAt(here)
         val isListed = place in places
+        if (!isListed && !hasRoomFor(place, ids)) return
+        if (placeChoice == place) placeChoice = null
         choose {
             it.copy(
                 places = if (isListed) ids - place.id else ids + place.id,
                 otherPlace = it.otherPlace.takeUnless { other -> isListed && other == place.id },
             )
         }
+    }
+
+    /** Whether [place] can join the saved [ids]. Says so kindly when it cannot. */
+    fun hasRoomFor(place: Place, ids: List<String>): Boolean {
+        if (place.id == Places.HERE || ids.count { it != Places.HERE } < MOST_PLACES) return true
+        say(
+            text(
+                "३० वटासम्म ठाउँ राख्न सकिन्छ। पहिले एउटा हटाउनुहोस्।",
+                "You can keep up to 30 places. Remove one first.",
+            ),
+        )
+        return false
     }
 
     /** Keeps the places picked on first open: the one the person is in, Nepal, then the others in the order picked. */
@@ -364,7 +378,8 @@ class PatroState(
     /** Closing Settings or Places is the one moment when Patro may offer an account. */
     fun closeOverlay() {
         val closed = overlay
-        overlay = null
+        // The note on the dates is read from Settings, so closing it goes back there.
+        overlay = if (closed == Overlay.DATES) Overlay.SETTINGS else null
         if (closed != Overlay.SETTINGS && closed != Overlay.PLACES) return
         val habits = habits ?: return
         val today = here.local(now).serial

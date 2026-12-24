@@ -35,6 +35,7 @@ const SPEECH =
   "M8.5 9h7M8.5 12.3h4.5";
 
 const PLANE = "M20.5 3.5L10 14M20.5 3.5L14 20.5L10 14L3.5 10z";
+const INFO = "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8h.01";
 
 type Toggle = "showTithi" | "showHolidays" | "showSecondDate" | "showSecondClock";
 
@@ -327,6 +328,12 @@ export function SettingsPanel() {
           title={text("यो पात्रो सबैको हो", "Patro is open source")}
           detail={text("खुला स्रोत। तपाईं पनि बनाउन सक्नुहुन्छ", "Why it matters, and how to help")}
           onClick={() => openOverlay("source")}
+        />
+        <LinkRow
+          icon={INFO}
+          title={text("मिति कत्तिको पक्का छ?", "How sure are the dates?")}
+          detail={text("कहाँ फरक पर्न सक्छ, हेर्नुहोस्", "What can differ, and why")}
+          onClick={() => openOverlay("dates")}
         />
         <LinkRow
           icon={SPEECH}

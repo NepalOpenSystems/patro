@@ -30,5 +30,6 @@ export const PAGES = {
   devices: "button:has-text('other devices'), button:has-text('अरू उपकरणमा')",
   share: "button:has-text('Share with a friend'), button:has-text('साथीलाई पठाउनुहोस्')",
   source: "button:has-text('open source'), button:has-text('यो पात्रो सबैको')",
+  dates: "button:has-text('How sure are the dates'), button:has-text('मिति कत्तिको')",
   feedback: "button:has-text('Send feedback'), button:has-text('सुझाव पठाउनुहोस्')",
 } as const;

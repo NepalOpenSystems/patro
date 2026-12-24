@@ -42,7 +42,11 @@ default. Do not upload defaults.
 | `places`                                                         | list of string | Place ids in the person's order, at most 30. Absent until first edited |
 | `updatedAt`                                                      | timestamp      | Server time                                                            |
 
-Place ids are the ones every app already has, such as `ktm` and `syd`. The stand-in place `here` is never stored.
+Place ids are the ones in `core/places/places.json`, such as `ktm` and `pokhara`. The stand-in place `here` is never
+stored. An older app may not know every id: it leaves out the place, and keeps the id in the list.
+
+The rules refuse a list of more than 30 places, so an app stops at 30 and says so kindly. Ids that the app does not know
+count too, `here` does not.
 
 These stay on the device: first-open progress, when a prompt was last shown, widgets, the Mac's menu bar text, icon,
 shortcut and "open at login", and everything about where the person is now.

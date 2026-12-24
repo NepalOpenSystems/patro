@@ -212,7 +212,12 @@ private fun MoonLine(state: PatroState, day: PatroDay, elongation: () -> Double)
     Label(
         when {
             lit < 2 -> state.text("आज राति चन्द्रमा देखिँदैन", "No moon to see tonight")
+
+            // Far north the moon can stay up, or down, all day.
+            rise == null && times.set == null -> state.text("चन्द्रमा $percent% उज्यालो", "Moon $percent% lit")
+
             rise != null -> state.text("चन्द्रोदय $time, $percent% उज्यालो", "Moonrise $time, $percent% lit")
+
             else -> state.text("चन्द्रास्त $time, $percent% उज्यालो", "Moonset $time, $percent% lit")
         },
         size = 15.sp,

@@ -1,6 +1,9 @@
 package io.github.nepalopensystems.patro.calendar
 
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -8,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.Executors
@@ -179,25 +183,71 @@ class PlacesTest {
         assertEquals(Places.Kathmandu, Places.forZone(ZoneId.of("Asia/Kathmandu")))
         assertEquals(Places.Kathmandu, Places.forZone(ZoneId.of("Asia/Katmandu")))
         assertEquals(Places.byId("del"), Places.forZone(ZoneId.of("Asia/Calcutta")))
-        assertEquals(Places.Sydney, Places.forZone(ZoneId.of("Australia/Sydney")))
-        for (place in Places.all) {
-            assertEquals(place, Places.forZone(place.zone))
-            assertEquals(place, Places.byId(place.id))
-        }
-        assertEquals(16, Places.all.map { it.id }.toSet().size)
+        assertEquals(Places.byId("ho-chi-minh-city"), Places.forZone(ZoneId.of("Asia/Saigon")))
+        assertEquals(Places.Sydney, Places.forZone(ZoneId.of("Australia/Canberra")))
+        assertEquals("per", Places.forZone(ZoneId.of("Australia/Perth")).id.take(3))
         assertNull(Places.byId("here"))
     }
 
     @Test
-    fun unknownZoneGetsAStandIn() {
-        val place = Places.forZone(ZoneId.of("America/Sao_Paulo"))
+    fun aZoneGuessesItsFirstPlace() {
+        for (place in Places.all) {
+            assertEquals(Places.all.first { it.zone == place.zone }, Places.forZone(place.zone))
+            assertEquals(place, Places.byId(place.id))
+        }
+        assertEquals(Places.all.size, Places.all.map { it.id }.toSet().size)
+        // No place is listed under a name that the aliases replace.
+        assertTrue(Places.all.none { it.zone.id in zoneAliases })
+    }
+
+    @Test
+    fun theOldPlacesStayTheGuessOfTheirZones() {
+        val old = "ktm syd mel doh dxb ruh kul tyo sel del lon lis nyc dfw lax tor".split(' ')
+        for (id in old) assertEquals(id, Places.forZone(checkNotNull(Places.byId(id)).zone).id)
+    }
+
+    @Test
+    fun searchMatchesTheVectors() {
+        for (row in Vectors.rows("search.json", "search")) {
+            val query = row.string(0)
+            val found = Places.find(query)
+            assertEquals(row.int(1), found.size, query)
+            assertEquals(row[2].jsonArray.map { it.jsonPrimitive.content }, found.take(8).map { it.id }, query)
+        }
+    }
+
+    @Test
+    fun aStandInIsSearchedLikeAnyPlace() {
+        val place = Places.forZone(ZoneId.of("America/Nuuk"))
         assertEquals("here", place.id)
-        assertEquals("Sao Paulo", place.en)
-        assertEquals("Sao Paulo", place.ne)
+        assertTrue(place.matches("nuu"))
+        assertFalse(place.matches("tokyo"))
+    }
+
+    /** Far north the moon stays up, or down, for whole days, and the June sun sets after midnight. */
+    @Test
+    fun reykjavikHasDaysWithoutAMoonriseOrMoonset() {
+        val place = checkNotNull(Places.byId("reykjavik"))
+        val year = serial(2025, 1, 1)..serial(2025, 12, 31)
+        val times = year.map { Astronomy.moonTimes(it, place) }
+        assertTrue(times.any { it.rise == null && it.set == null })
+        for (day in year) Astronomy.bestMoonMinute(day, place)
+        assertTrue(Astronomy.sun(serial(2025, 6, 21), place).set > 1440)
+    }
+
+    @Test
+    fun unknownZoneGetsAStandIn() {
+        val place = Places.forZone(ZoneId.of("America/Nuuk"))
+        assertEquals("here", place.id)
+        assertEquals("Nuuk", place.en)
+        assertEquals("Nuuk", place.ne)
         assertEquals("This place", place.countryEn)
         assertEquals("यो ठाउँ", place.countryNe)
         assertEquals(25.0, place.latitude)
-        assertEquals(-45.0, place.longitude)
+        assertEquals(
+            ZoneId.of("America/Nuuk").rules.getStandardOffset(Instant.now()).totalSeconds / 240.0,
+            place.longitude,
+        )
         assertEquals(Skyline.CITY, place.skyline)
         assertNotNull(Astronomy.sun(serial(2026, 12, 22), place))
     }

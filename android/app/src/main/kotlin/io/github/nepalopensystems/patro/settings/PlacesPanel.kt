@@ -15,13 +15,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -50,6 +55,7 @@ import io.github.nepalopensystems.patro.calendar.Names
 import io.github.nepalopensystems.patro.calendar.Place
 import io.github.nepalopensystems.patro.calendar.Places
 import io.github.nepalopensystems.patro.calendar.local
+import io.github.nepalopensystems.patro.calendar.matches
 import io.github.nepalopensystems.patro.ui.BaseText
 import io.github.nepalopensystems.patro.ui.Label
 import io.github.nepalopensystems.patro.ui.LineIcon
@@ -58,37 +64,74 @@ import io.github.nepalopensystems.patro.ui.LocalFonts
 import io.github.nepalopensystems.patro.ui.LocalMetrics
 import io.github.nepalopensystems.patro.ui.MainButton
 import io.github.nepalopensystems.patro.ui.pressable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.Collator
+import java.util.Locale
 
 @Composable
 fun PlacesPanel(state: PatroState, modifier: Modifier = Modifier) {
     val query = rememberTextFieldState()
-    val all = remember(state.here) { state.allPlaces }
-    val found by remember(all) {
-        derivedStateOf {
-            val wanted = query.text.toString().trim()
-            all.filter { it.matches(wanted) }
-        }
+    val wanted by remember(query) { derivedStateOf { query.text.toString().trim() } }
+    // As chosen when the picker opened, so that no row moves under the finger.
+    val yours = remember { state.places }
+    val popular = remember(state.here) {
+        val standIn = listOf(state.here).filter { it.id == Places.HERE }
+        (standIn + Places.popular).filter { it !in yours }
     }
+    val rest = remember(state.language, popular) {
+        val byName = Collator.getInstance(Locale.forLanguageTag(if (state.isNepali) "ne" else "en"))
+        val above = (yours + popular).toSet()
+        Places.all.filter { it !in above }.sortedWith(compareBy(byName) { state.text(it.ne, it.en) })
+    }
+    val found = remember(wanted) { if (wanted.isEmpty()) emptyList() else state.find(wanted) }
+    // A new search starts at the top.
+    val list = remember(wanted) { LazyListState() }
+    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { Places.prepareSearch() } }
     Column(modifier.imePadding()) {
         SearchField(query, state.text("सहर वा देश खोज्नुहोस्", "Find a city or country"), Modifier.padding(top = 12.dp))
-        if (found.isEmpty()) {
-            MissingPlace(state, query.text.toString().trim())
+        if (wanted.isNotEmpty() && found.isEmpty()) {
+            MissingPlace(state, wanted)
         }
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp),
+            state = list,
             contentPadding = PaddingValues(bottom = LocalMetrics.current.bottom + 8.dp),
         ) {
-            items(found, key = Place::id) { PlaceRow(state, it) }
+            if (wanted.isEmpty()) {
+                section(state, "तपाईंका ठाउँ", "Your places", yours)
+                section(state, "धेरैले राख्ने", "Popular", popular)
+                section(state, "सबै ठाउँ", "All places", rest)
+            } else {
+                rows(state, found)
+            }
         }
     }
 }
 
-/** Every place there is, with the stand-in for where the person is if it is none of them. */
-internal val PatroState.allPlaces: List<Place>
-    get() = if (here in Places.all) Places.all else listOf(here) + Places.all
+private fun LazyListScope.section(state: PatroState, ne: String, en: String, places: List<Place>) {
+    if (places.isEmpty()) return
+    item(key = "header $en", contentType = "header") {
+        Label(
+            state.text(ne, en),
+            Modifier.padding(top = 14.dp, bottom = 2.dp).semantics { heading() },
+            size = 14.5.sp,
+            weight = FontWeight.SemiBold,
+            color = LocalColors.current.mute,
+        )
+    }
+    rows(state, places)
+}
 
-internal fun Place.matches(query: String): Boolean =
-    listOf(ne, en, countryNe, countryEn).any { it.contains(query, ignoreCase = true) }
+private fun LazyListScope.rows(state: PatroState, places: List<Place>) {
+    items(places, key = Place::id, contentType = { "place" }) { PlaceRow(state, it) }
+}
+
+/** The search, with the stand-in for where the person is on top when it matches. */
+internal fun PatroState.find(query: String): List<Place> {
+    val standIn = listOf(here).filter { it.id == Places.HERE && it.matches(query) }
+    return standIn + Places.find(query)
+}
 
 @Composable
 private fun MissingPlace(state: PatroState, name: String) {
@@ -179,7 +222,13 @@ private fun PlaceRow(state: PatroState, place: Place) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Label(state.text(place.ne, place.en), size = 18.sp, lineHeight = 22.sp, weight = FontWeight.SemiBold)
+            Label(
+                state.text(place.ne, place.en),
+                size = 18.sp,
+                lineHeight = 22.sp,
+                weight = FontWeight.SemiBold,
+                autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 18.sp),
+            )
             Label(state.text(place.countryNe, place.countryEn), size = 14.5.sp, lineHeight = 19.sp, color = colors.mute)
         }
         Label(time, size = 17.sp, color = colors.mute)

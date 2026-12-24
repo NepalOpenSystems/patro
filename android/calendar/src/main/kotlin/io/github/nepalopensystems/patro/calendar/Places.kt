@@ -14,16 +14,22 @@ public class Place(
     public val en: String,
     public val countryNe: String,
     public val countryEn: String,
-    public val zone: ZoneId,
+    internal val zoneId: String,
     public val latitude: Double,
     public val longitude: Double,
     public val skyline: Skyline,
+    /** Other names to search by. */
+    internal val also: String = "",
+    internal val countryAlso: String = "",
 ) {
+    /** Read on first use: there are hundreds of places and few are ever shown. */
+    public val zone: ZoneId by lazy(LazyThreadSafetyMode.PUBLICATION) { ZoneId.of(zoneId) }
+
     override fun equals(other: Any?): Boolean = other is Place && other.id == id
 
     override fun hashCode(): Int = id.hashCode()
 
-    override fun toString(): String = "Place($id, ${zone.id})"
+    override fun toString(): String = "Place($id, $zoneId)"
 }
 
 /** A wall clock reading: date, minute after midnight and minutes ahead of UTC. */
@@ -44,65 +50,47 @@ public fun Place.local(instant: Double): LocalMoment {
 }
 
 public object Places {
-    public val Kathmandu: Place = place(
-        "ktm", "काठमाडौं", "Kathmandu", "नेपाल", "Nepal", "Asia/Kathmandu", 27.7172, 85.324, Skyline.KATHMANDU,
-    )
-    public val Sydney: Place = place(
-        "syd", "सिड्नी", "Sydney", "अस्ट्रेलिया", "Australia", "Australia/Sydney", -33.8688, 151.2093, Skyline.SYDNEY,
-    )
+    /** The id of the stand-in for a time zone that has no place. */
+    public const val HERE: String = "here"
 
-    public val all: List<Place> = listOf(
-        Kathmandu,
-        Sydney,
-        place("mel", "मेलबर्न", "Melbourne", "अस्ट्रेलिया", "Australia", "Australia/Melbourne", -37.8136, 144.9631),
-        place("doh", "दोहा", "Doha", "कतार", "Qatar", "Asia/Qatar", 25.2854, 51.531, Skyline.GULF),
-        place("dxb", "दुबई", "Dubai", "यूएई", "UAE", "Asia/Dubai", 25.2048, 55.2708, Skyline.GULF),
-        place("ruh", "रियाद", "Riyadh", "साउदी अरब", "Saudi Arabia", "Asia/Riyadh", 24.7136, 46.6753, Skyline.GULF),
-        place("kul", "क्वालालम्पुर", "Kuala Lumpur", "मलेसिया", "Malaysia", "Asia/Kuala_Lumpur", 3.139, 101.6869),
-        place("tyo", "टोकियो", "Tokyo", "जापान", "Japan", "Asia/Tokyo", 35.6762, 139.6503),
-        place("sel", "सोल", "Seoul", "दक्षिण कोरिया", "South Korea", "Asia/Seoul", 37.5665, 126.978),
-        place("del", "दिल्ली", "Delhi", "भारत", "India", "Asia/Kolkata", 28.6139, 77.209),
-        place("lon", "लन्डन", "London", "बेलायत", "United Kingdom", "Europe/London", 51.5074, -0.1278),
-        place("lis", "लिस्बन", "Lisbon", "पोर्चुगल", "Portugal", "Europe/Lisbon", 38.7223, -9.1393),
-        place("nyc", "न्यूयोर्क", "New York", "अमेरिका", "United States", "America/New_York", 40.7128, -74.006),
-        place("dfw", "डालस", "Dallas", "अमेरिका", "United States", "America/Chicago", 32.7767, -96.797),
-        place("lax", "लस एन्जलस", "Los Angeles", "अमेरिका", "United States", "America/Los_Angeles", 34.0522, -118.2437),
-        place("tor", "टोरन्टो", "Toronto", "क्यानडा", "Canada", "America/Toronto", 43.6532, -79.3832),
-    )
+    /** Every place there is, in the order of the shared list. The popular ones come first. */
+    public val all: List<Place> = placeTable()
 
-    public fun byId(id: String): Place? = all.firstOrNull { it.id == id }
+    public val popular: List<Place> get() = all.subList(0, POPULAR_PLACES)
 
-    /**
-     * The place for a time zone: a known one, else a stand-in with id "here" whose longitude is
-     * guessed from the zone's standard offset.
-     */
-    public fun forZone(zone: ZoneId): Place {
-        val id = when (zone.id) {
-            "Asia/Katmandu" -> "Asia/Kathmandu"
-            "Asia/Calcutta" -> "Asia/Kolkata"
-            else -> zone.id
-        }
-        all.firstOrNull { it.zone.id == id }?.let { return it }
-        val name = id.substringAfterLast('/').replace('_', ' ')
-        val standardMinutes = zone.rules.getStandardOffset(Instant.now()).totalSeconds / 60
-        return Place(
-            "here", name, name, "यो ठाउँ", "This place",
-            ZoneId.of(
-                id,
-            ),
-            25.0, standardMinutes / 4.0, Skyline.CITY,
-        )
+    private val ids by lazy { all.associateBy { it.id } }
+    private val index by lazy { all.map(::Searchable) }
+
+    public val Kathmandu: Place = all.first { it.id == "ktm" }
+    public val Sydney: Place = all.first { it.id == "syd" }
+
+    public fun byId(id: String): Place? = ids[id]
+
+    /** Best matches first, equal ones in the order of the list. An empty query finds every place. */
+    public fun find(query: String): List<Place> {
+        val wanted = fold(query)
+        if (wanted.isEmpty()) return all
+        return index.mapNotNull { searchable -> searchable.rank(wanted)?.let { it to searchable.place } }
+            .sortedBy { it.first }
+            .map { it.second }
     }
 
-    private fun place(
-        id: String,
-        ne: String,
-        en: String,
-        countryNe: String,
-        countryEn: String,
-        zone: String,
-        latitude: Double,
-        longitude: Double,
-        skyline: Skyline = Skyline.CITY,
-    ) = Place(id, ne, en, countryNe, countryEn, ZoneId.of(zone), latitude, longitude, skyline)
+    /** Gets [find] ready, away from the main thread. */
+    public fun prepareSearch() {
+        check(index.isNotEmpty())
+    }
+
+    /**
+     * The place for a time zone: the first one in the list with that zone, else a stand-in with id [HERE] whose
+     * longitude is guessed from the zone's standard offset.
+     */
+    public fun forZone(zone: ZoneId): Place {
+        val id = zoneAliases[zone.id] ?: zone.id
+        all.firstOrNull { it.zoneId == id }?.let { return it }
+        val name = zone.id.substringAfterLast('/').replace('_', ' ')
+        val standardMinutes = zone.rules.getStandardOffset(Instant.now()).totalSeconds / 60
+        return Place(
+            HERE, name, name, "यो ठाउँ", "This place", zone.id, 25.0, standardMinutes / 4.0, Skyline.CITY,
+        )
+    }
 }

@@ -100,6 +100,7 @@ final class Pages {
         case .account: language("तपाईंको खाता", "Your account")
         case .openSource: language("पात्रो खुला स्रोत हो", "Patro is open source")
         case .share: language("साथीलाई पठाउनुहोस्", "Share with a friend")
+        case .dates: language("मिति कत्तिको पक्का छ?", "How sure are the dates?")
         }
     }
 
@@ -127,6 +128,7 @@ struct PageContent: View {
             case .openSource:
                 OpenSourcePage(preferences: settings.preferences) { settings.openPage(.share) }
             case .share: SharePage(preferences: settings.preferences)
+            case .dates: DatesPage(preferences: settings.preferences)
             case .account:
                 if let account = settings.account {
                     AccountPage(account: account, preferences: settings.preferences, close: close)
@@ -168,6 +170,7 @@ final class PageWindow: NSWindow, NSWindowDelegate {
         switch page {
         case .themes: 780
         case .devices, .openSource, .share: 844
+        case .dates: 720
         case .account: 660
         }
     }

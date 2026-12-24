@@ -8,13 +8,17 @@ const web = new URL("../", import.meta.url);
 const source = new URL("../fonts/res/font/", web);
 const out = new URL(".fonts/", web);
 
-// Every string is in the source, so its Devanagari letters are all that is ever shown.
+// Every string is in the source or in the list of places, so their letters are all that is ever shown.
+const places = readFileSync(new URL("../core/places/places.json", web), "utf8");
 const code = globSync("src/**/*.{ts,tsx}", { cwd: web })
   .sort()
   .map((file) => readFileSync(new URL(file, web), "utf8"))
   .join("");
-const devanagari = [...new Set(code.match(/[\u0900-\u097f]/g))].sort().join("");
-const latin = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => i + 32)) + "–’…·";
+const letters = (text, wanted) => [...new Set(text.match(wanted))].sort().join("");
+const devanagari = letters(code + places, /[\u0900-\u097f]/g);
+// Names such as São Paulo and Zürich. fonts.css gives the same block to the Latin files.
+const accented = letters(places, /[\u00c0-\u017f]/g);
+const latin = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => i + 32)) + "–’…·" + accented;
 
 const weights = { min: 400, max: 700 };
 const FONTS = [
@@ -61,7 +65,8 @@ function evenLines(file) {
 
 const hash = createHash("sha256")
   .update(readFileSync(new URL(import.meta.url)))
-  .update(devanagari);
+  .update(devanagari)
+  .update(latin);
 for (const [, file] of FONTS) hash.update(readFileSync(new URL(file, source)));
 const key = hash.digest("hex");
 const stamp = new URL("stamp", out);

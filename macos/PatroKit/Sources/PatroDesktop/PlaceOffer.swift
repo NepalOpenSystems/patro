@@ -29,9 +29,13 @@ struct PlaceOffer: View {
                 Text(language("तपाईं \(name)मा हुनुहुन्छ जस्तो छ", "Looks like you are in \(name)"))
                     .type(18, .bold, line: 24).minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
-                Text(language("पात्रोमा थप्ने? नेपालको समयसँगै देखिन्छ।", "Add it to your calendar, beside Nepal time?"))
-                    .type(14.5, line: 19).minimumScaleFactor(0.85)
-                    .foregroundStyle(palette.mute)
+                Text(
+                    model.isListFull
+                        ? PlaceSection.full(language)
+                        : language("पात्रोमा थप्ने? नेपालको समयसँगै देखिन्छ।", "Add it to your calendar, beside Nepal time?")
+                )
+                .type(14.5, line: 19).minimumScaleFactor(0.85)
+                .foregroundStyle(palette.mute)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 6)

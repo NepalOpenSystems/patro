@@ -1,5 +1,6 @@
 package io.github.nepalopensystems.patro.settings
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.nepalopensystems.patro.FeedbackKind
+import io.github.nepalopensystems.patro.Overlay
 import io.github.nepalopensystems.patro.Page
 import io.github.nepalopensystems.patro.PatroState
 import io.github.nepalopensystems.patro.calendar.Language
@@ -33,7 +35,7 @@ import io.github.nepalopensystems.patro.ui.LocalMetrics
 import io.github.nepalopensystems.patro.ui.pressable
 
 @Composable
-fun SettingsPanel(state: PatroState, modifier: Modifier = Modifier) {
+fun SettingsPanel(state: PatroState, modifier: Modifier = Modifier, scroll: ScrollState = rememberScrollState()) {
     Column(modifier) {
         WeekPreview(state, Modifier.padding(top = 8.dp))
         Column(
@@ -41,7 +43,7 @@ fun SettingsPanel(state: PatroState, modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .weight(1f)
                 .bleed(11.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(top = 12.dp, bottom = LocalMetrics.current.bottom + 16.dp),
         ) {
             if (state.account.isSignedIn) {
@@ -189,6 +191,7 @@ private const val SPEECH =
 private const val PLANE = "M20.5 3.5L10 14M20.5 3.5L14 20.5L10 14L3.5 10z"
 internal const val ONWARD = "M7 4l5 5-5 5"
 private const val OUTWARD = "M6 5h7v7M13 5l-8 8"
+private const val INFO = "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8h.01"
 
 @Composable
 private fun AboutGroup(state: PatroState) {
@@ -210,6 +213,11 @@ private fun AboutGroup(state: PatroState) {
             state.text("यो पात्रो सबैको हो", "Patro is open source"),
             state.text("खुला स्रोत। तपाईं पनि बनाउन सक्नुहुन्छ", "Why it matters, and how to help"),
         ) { state.page = Page.OPEN_SOURCE }
+        LinkRow(
+            INFO,
+            state.text("मिति कत्तिको पक्का छ?", "How sure are the dates?"),
+            state.text("कहाँ फरक पर्न सक्छ, हेर्नुहोस्", "What can differ, and why"),
+        ) { state.overlay = Overlay.DATES }
         LinkRow(
             STAR,
             state.text("पात्रोलाई रेटिङ दिनुहोस्", "Rate Patro"),
@@ -245,8 +253,8 @@ private fun LinkRow(
     ) {
         LineIcon(icon, colors.icon)
         Column(Modifier.weight(1f)) {
-            Label(title, size = 17.sp, lineHeight = 22.sp, weight = FontWeight.SemiBold, maxLines = 2)
-            Label(detail, size = 14.sp, lineHeight = 18.sp, color = colors.mute, maxLines = 2)
+            Label(title, size = 17.sp, lineHeight = 22.sp, weight = FontWeight.SemiBold, maxLines = Int.MAX_VALUE)
+            Label(detail, size = 14.sp, lineHeight = 18.sp, color = colors.mute, maxLines = Int.MAX_VALUE)
         }
         LineIcon(arrow, colors.mute, size = 18.dp, viewport = 18f)
     }

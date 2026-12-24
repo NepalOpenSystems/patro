@@ -74,6 +74,8 @@ function MoonLine() {
   if (lit < 2) return <p>{text("आज राति चन्द्रमा देखिँदैन", "No moon to see tonight")}</p>;
   const time = clock(rise ?? set ?? 0, lang);
   const share = text(`${number(lit, "ne")}% उज्यालो`, `${lit}% lit`);
+  // Far north the moon can stay up, or down, all day.
+  if (rise === null && set === null) return <p>{share}</p>;
   return (
     <p>
       {rise === null ? text("चन्द्रास्त", "Moonset") : text("चन्द्रोदय", "Moonrise")} {time}, {share}

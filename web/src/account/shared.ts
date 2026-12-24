@@ -1,3 +1,4 @@
+import { STAND_IN } from "../calendar/places.ts";
 import type { Chosen, Settings } from "../settings.ts";
 import { HIMAL, type OwnTheme } from "../theme/themes.ts";
 
@@ -18,9 +19,8 @@ const FIELDS = [
 ] as const;
 
 type Field = (typeof FIELDS)[number];
-/** Not a real place: it stands for wherever this device is. */
-const STAND_IN = "here";
-const MOST_PLACES = 30;
+/** The account refuses a longer list of places. */
+export const MOST_PLACES = 30;
 
 type Fields = { readonly [K in Field]?: Settings[K] };
 

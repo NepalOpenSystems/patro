@@ -2,6 +2,7 @@ package io.github.nepalopensystems.patro
 
 import io.github.nepalopensystems.patro.calendar.Language
 import io.github.nepalopensystems.patro.calendar.PatroCalendar
+import io.github.nepalopensystems.patro.calendar.Place
 import io.github.nepalopensystems.patro.calendar.Places
 import io.github.nepalopensystems.patro.data.Settings
 import kotlinx.coroutines.CoroutineScope
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 class PatroStateTest {
@@ -168,6 +170,54 @@ class PatroStateTest {
 
         assertEquals(Language.ENGLISH, state.language)
         assertEquals(Language.ENGLISH, saved.last().language)
+    }
+
+    private val perth = Places.forZone(ZoneId.of("Australia/Perth"))
+
+    private fun stateIn(here: Place, settings: Settings) =
+        PatroState(settings, here, now, CoroutineScope(Dispatchers.Unconfined)) { saved += it }
+
+    @Test
+    fun `a saved stand-in is now the place the phone is in`() {
+        val old = stateIn(perth, Settings(places = listOf("here", "ktm", perth.id), welcomed = true))
+        assertEquals(listOf(perth, Places.Kathmandu), old.places)
+        assertEquals(perth, old.home)
+
+        old.togglePlace(Places.Sydney)
+        assertEquals(listOf(perth.id, "ktm", "syd"), saved.last().places)
+    }
+
+    @Test
+    fun `a saved stand-in stays while the zone has no place`() {
+        val here = Places.forZone(ZoneId.of("America/Nuuk"))
+        val state = stateIn(here, Settings(places = listOf("here", "ktm"), welcomed = true))
+        assertEquals(listOf(here, Places.Kathmandu), state.places)
+
+        state.togglePlace(Places.Sydney)
+        assertEquals(listOf("here", "ktm", "syd"), saved.last().places)
+    }
+
+    @Test
+    fun `no more than 30 places are kept, counting unknown ids but not the stand-in`() {
+        val here = Places.forZone(ZoneId.of("America/Nuuk"))
+        val others = Places.all.filter { it != Places.Kathmandu && it != Places.Sydney }.map { it.id }
+        val ids = listOf("ktm", "moonbase") + others.take(27)
+        val state = stateIn(here, Settings(places = ids, welcomed = true))
+
+        state.togglePlace(here)
+        state.togglePlace(Places.Sydney)
+        assertEquals(ids + "here" + "syd", saved.last().places)
+
+        val next = checkNotNull(Places.byId(others[27]))
+        saved.clear()
+        state.togglePlace(next)
+        assertTrue(saved.isEmpty())
+        assertEquals("३० वटासम्म ठाउँ राख्न सकिन्छ। पहिले एउटा हटाउनुहोस्।", state.toast)
+
+        state.togglePlace(Places.Sydney)
+        assertFalse(Places.Sydney in state.places)
+        state.togglePlace(next)
+        assertTrue(next in state.places)
     }
 
     private fun lastDayOf(month: Int): Int = PatroCalendar.monthStart(month) + PatroCalendar.monthLength(month) - 1
