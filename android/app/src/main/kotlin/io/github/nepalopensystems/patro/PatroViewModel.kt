@@ -41,8 +41,10 @@ class PatroViewModel(application: Application) : AndroidViewModel(application) {
             val themes = ThemeShelf(own, themeStore)
             themes.prepare(settings.theme)
             val now = nowMinutes()
-            val here = Places.forZone(ZoneId.systemDefault())
-            withContext(Dispatchers.Default) { warmUp(now) }
+            val here = withContext(Dispatchers.Default) {
+                warmUp(now)
+                Places.forZone(ZoneId.systemDefault())
+            }
             // Compose's own dispatcher, so animations started from the state run on the display's frames.
             state = PatroState(
                 settings,

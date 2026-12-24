@@ -75,6 +75,30 @@ struct WidgetTests {
         }
     }
 
+    @Test func longNamePictures() throws {
+        let fonts = URL(filePath: #filePath).appending(path: "../../../../../fonts/res/font")
+            .standardized
+        Typeface.anek.register(from: try #require(Bundle(url: fonts)))
+        let places = try ["bandar-seri-begawan", "ho-chi-minh-city", "thiruvananthapuram"].map {
+            try #require(Place.byID($0))
+        }
+        for language in Language.allCases {
+            for (kind, size) in [(WidgetKind.world, WidgetSize.medium), (.clocks, .small)] {
+                let moment = WidgetMoment(date: morning, language: language, home: places[0], places: places)
+                let renderer = ImageRenderer(
+                    content: PatroWidgetView(kind: kind, size: size, moment: moment, isFlat: false)
+                        .frame(width: size.width * 1.08, height: 170)
+                        .background { PatroWidgetBackground(kind: kind) })
+                renderer.scale = 2
+                let image = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+                if let folder = ProcessInfo.processInfo.environment["PATRO_SNAPSHOTS"] {
+                    let png = try #require(image.representation(using: .png, properties: [:]))
+                    try png.write(to: URL(filePath: folder).appending(path: "long-\(kind)-\(language.rawValue).png"))
+                }
+            }
+        }
+    }
+
     /// The narrowest day in the month and week widgets is just under 45 points wide.
     @Test func namesFitTheirDay() throws {
         let fonts = URL(filePath: #filePath).appending(path: "../../../../../fonts/res/font")

@@ -124,7 +124,8 @@ struct SegmentedChoice<Value: Hashable>: View {
                     } label: {
                         Text(option.label).type(14, i == index ? .bold : .medium)
                             .environment(\.typeface, option.typeface ?? typeface)
-                            .minimumScaleFactor(0.8)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .padding(.top, 3)
                             .padding(.horizontal, 6)
                             .frame(width: step, height: 26)

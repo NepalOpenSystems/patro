@@ -52,6 +52,8 @@ public final class SettingsModel {
     private(set) var opensAtLogin = false
     private(set) var isRecording = false
     private(set) var isShortcutTaken = false
+    /// Counts the times the window has opened, for what starts afresh each time.
+    var openings = 0
 
     let account: Account?
     /// Nil without a server to sign in to.

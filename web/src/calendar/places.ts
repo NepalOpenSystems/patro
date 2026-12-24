@@ -1,3 +1,5 @@
+import file from "../../../core/places/places.json";
+
 export type Skyline = "kathmandu" | "sydney" | "gulf" | "city";
 
 export interface Place {
@@ -6,6 +8,9 @@ export interface Place {
   readonly en: string;
   readonly countryNe: string;
   readonly countryEn: string;
+  /** Other names of the country and of the place, only to search by. */
+  readonly countryAlso: string;
+  readonly also: string;
   readonly zone: string;
   readonly latitude: number;
   readonly longitude: number;
@@ -19,66 +24,33 @@ export interface LocalMoment {
   readonly offset: number;
 }
 
-function place(
-  id: string,
-  ne: string,
-  en: string,
-  countryNe: string,
-  countryEn: string,
-  zone: string,
-  latitude: number,
-  longitude: number,
-  skyline: Skyline = "city",
-): Place {
-  return { id, ne, en, countryNe, countryEn, zone, latitude, longitude, skyline };
-}
+/** The id of the stand-in for a time zone that the list does not have. It is never sent to an account. */
+export const STAND_IN = "here";
 
-export const KATHMANDU: Place = place(
-  "ktm",
-  "काठमाडौं",
-  "Kathmandu",
-  "नेपाल",
-  "Nepal",
-  "Asia/Kathmandu",
-  27.7172,
-  85.324,
-  "kathmandu",
+/** id, ne, en, country, zone, latitude, longitude, skyline and, if any, other names. */
+type Row = [string, string, string, string, string, number, number, Skyline, string?];
+
+const COUNTRIES = file.countries as unknown as Readonly<Record<string, [string, string, string?]>>;
+
+/** The shared list, core/places/places.json. Its order matters. Reading it resolves no time zone. */
+export const PLACES: readonly Place[] = (file.places as unknown as Row[]).map(
+  ([id, ne, en, country, zone, latitude, longitude, skyline, also = ""]) => {
+    const [countryNe = "", countryEn = "", countryAlso = ""] = COUNTRIES[country] ?? [];
+    return { id, ne, en, countryNe, countryEn, countryAlso, also, zone, latitude, longitude, skyline };
+  },
 );
 
-export const SYDNEY: Place = place(
-  "syd",
-  "सिड्नी",
-  "Sydney",
-  "अस्ट्रेलिया",
-  "Australia",
-  "Australia/Sydney",
-  -33.8688,
-  151.2093,
-  "sydney",
-);
+/** How many of the first places are offered first. */
+export const POPULAR: number = file.popular;
 
-export const PLACES: readonly Place[] = [
-  KATHMANDU,
-  SYDNEY,
-  place("mel", "मेलबर्न", "Melbourne", "अस्ट्रेलिया", "Australia", "Australia/Melbourne", -37.8136, 144.9631),
-  place("doh", "दोहा", "Doha", "कतार", "Qatar", "Asia/Qatar", 25.2854, 51.531, "gulf"),
-  place("dxb", "दुबई", "Dubai", "यूएई", "UAE", "Asia/Dubai", 25.2048, 55.2708, "gulf"),
-  place("ruh", "रियाद", "Riyadh", "साउदी अरब", "Saudi Arabia", "Asia/Riyadh", 24.7136, 46.6753, "gulf"),
-  place("kul", "क्वालालम्पुर", "Kuala Lumpur", "मलेसिया", "Malaysia", "Asia/Kuala_Lumpur", 3.139, 101.6869),
-  place("tyo", "टोकियो", "Tokyo", "जापान", "Japan", "Asia/Tokyo", 35.6762, 139.6503),
-  place("sel", "सोल", "Seoul", "दक्षिण कोरिया", "South Korea", "Asia/Seoul", 37.5665, 126.978),
-  place("del", "दिल्ली", "Delhi", "भारत", "India", "Asia/Kolkata", 28.6139, 77.209),
-  place("lon", "लन्डन", "London", "बेलायत", "United Kingdom", "Europe/London", 51.5074, -0.1278),
-  place("lis", "लिस्बन", "Lisbon", "पोर्चुगल", "Portugal", "Europe/Lisbon", 38.7223, -9.1393),
-  place("nyc", "न्यूयोर्क", "New York", "अमेरिका", "United States", "America/New_York", 40.7128, -74.006),
-  place("dfw", "डालस", "Dallas", "अमेरिका", "United States", "America/Chicago", 32.7767, -96.797),
-  place("lax", "लस एन्जलस", "Los Angeles", "अमेरिका", "United States", "America/Los_Angeles", 34.0522, -118.2437),
-  place("tor", "टोरन्टो", "Toronto", "क्यानडा", "Canada", "America/Toronto", 43.6532, -79.3832),
-];
+const byId = new Map(PLACES.map((it) => [it.id, it]));
 
 export function placeById(id: string): Place | undefined {
-  return PLACES.find((candidate) => candidate.id === id);
+  return byId.get(id);
 }
+
+export const KATHMANDU = byId.get("ktm") as Place;
+export const SYDNEY = byId.get("syd") as Place;
 
 const formats = new Map<string, Intl.DateTimeFormat>();
 const offsets = new Map<string, number>();
@@ -128,22 +100,32 @@ export function local(place: Place, instant: number): LocalMoment {
 }
 
 /** Old zone names that some systems still report. */
-const ALIASES: Readonly<Record<string, string>> = {
-  "Asia/Katmandu": "Asia/Kathmandu",
-  "Asia/Calcutta": "Asia/Kolkata",
-};
+const ALIASES: Readonly<Record<string, string>> = file.zoneAliases;
+const currentName = (zone: string) => ALIASES[zone] ?? zone;
 
 /**
- * The place for a time zone: a known one, else a stand-in with id "here" whose longitude is guessed
+ * The place for a time zone: the first one in the list, else a stand-in with id "here" whose longitude is guessed
  * from the zone's standard offset. `now` is in minutes since 1970.
  */
 export function placeForZone(zone: string, now: number = Date.now() / 60_000): Place {
-  const name = ALIASES[zone] ?? zone;
-  const known = PLACES.find((candidate) => candidate.zone === name);
+  const name = currentName(zone);
+  const known = PLACES.find((candidate) => currentName(candidate.zone) === name);
   if (known) return known;
 
   const city = name.slice(name.lastIndexOf("/") + 1).replaceAll("_", " ");
-  const here = place("here", city, city, "यो ठाउँ", "This place", name, 25, 0);
+  const here: Place = {
+    id: STAND_IN,
+    ne: city,
+    en: city,
+    countryNe: "यो ठाउँ",
+    countryEn: "This place",
+    countryAlso: "",
+    also: "",
+    zone: name,
+    latitude: 25,
+    longitude: 0,
+    skyline: "city",
+  };
   // Daylight saving only ever adds, so standard time is the smaller of the January and July offsets.
   const year = new Date(now * 60_000).getUTCFullYear();
   const standard = Math.min(

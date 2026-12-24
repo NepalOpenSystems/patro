@@ -27,7 +27,7 @@ import {
   WEEKDAYS,
   WEEKDAYS_SHORT,
 } from "./names.ts";
-import { KATHMANDU, local, PLACES, placeById, placeForZone, SYDNEY } from "./places.ts";
+import { KATHMANDU, local, PLACES, placeById, placeForZone, STAND_IN } from "./places.ts";
 
 /** Month is 1 to 12, to read like a written date. */
 function serialOf(year: number, month: number, dayOfMonth: number): number {
@@ -185,34 +185,39 @@ describe("places", () => {
     expect(placeForZone("Asia/Kathmandu")).toBe(KATHMANDU);
     expect(placeForZone("Asia/Katmandu")).toBe(KATHMANDU);
     expect(placeForZone("Asia/Calcutta")).toBe(placeById("del"));
-    expect(placeForZone("Australia/Sydney")).toBe(SYDNEY);
+    expect(placeForZone("Australia/Sydney")).toBe(placeById("syd"));
+    expect(placeForZone("Australia/Canberra")).toBe(placeById("syd"));
+    expect(placeForZone("Australia/Perth")).toBe(placeById("perth"));
     for (const place of PLACES) {
-      expect(placeForZone(place.zone)).toBe(place);
+      // The first of the zone, which is not always this one.
+      const first = PLACES.find((it) => it.zone === place.zone);
+      expect(placeForZone(place.zone)).toBe(first);
       expect(placeById(place.id)).toBe(place);
     }
-    expect(new Set(PLACES.map((place) => place.id)).size).toBe(16);
-    expect(placeById("here")).toBeUndefined();
+    expect(new Set(PLACES.map((place) => place.id)).size).toBe(PLACES.length);
+    expect(placeById(STAND_IN)).toBeUndefined();
   });
 
   it("makes a stand-in for an unknown zone", () => {
-    expect(placeForZone("America/Sao_Paulo", now)).toEqual({
+    expect(placeForZone("Etc/GMT+3", now)).toEqual({
       id: "here",
-      ne: "Sao Paulo",
-      en: "Sao Paulo",
+      ne: "GMT+3",
+      en: "GMT+3",
       countryNe: "यो ठाउँ",
       countryEn: "This place",
-      zone: "America/Sao_Paulo",
+      countryAlso: "",
+      also: "",
+      zone: "Etc/GMT+3",
       latitude: 25,
       longitude: -45,
       skyline: "city",
     });
-    expect(PLACES).toHaveLength(16);
   });
 
   it("guesses longitude from standard time, not daylight saving, in either hemisphere", () => {
     for (const at of [now, Date.UTC(2026, 6, 15) / 60_000]) {
-      expect(placeForZone("Australia/Adelaide", at).longitude).toBe(142.5);
-      expect(placeForZone("Europe/Paris", at).longitude).toBe(15);
+      expect(placeForZone("Australia/Broken_Hill", at).longitude).toBe(142.5);
+      expect(placeForZone("Europe/Tirane", at).longitude).toBe(15);
     }
   });
 

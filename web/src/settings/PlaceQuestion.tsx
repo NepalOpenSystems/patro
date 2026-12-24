@@ -1,10 +1,11 @@
 import { useState } from "preact/hooks";
 import { clock, digits } from "../calendar/names.ts";
-import { KATHMANDU, local, PLACES, type Place, placeById } from "../calendar/places.ts";
+import { KATHMANDU, local, type Place, placeById } from "../calendar/places.ts";
 import { SkyPicture } from "../sky/SkyPicture.tsx";
-import { here, isNepali, language, now, placeName, text, theme } from "../state.ts";
+import { fullText, here, isFull, isNepali, language, now, placeName, text, theme } from "../state.ts";
 import { CROSS, Icon, PLUS, TICK } from "../ui/parts.tsx";
-import { findPlaces } from "./find.ts";
+import { say, Toast } from "../ui/Toast.tsx";
+import { findWith } from "./find.ts";
 
 const LENS = "M9.5 3.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12M14 14l4.5 4.5";
 /** Where most Nepalis abroad live. */
@@ -13,7 +14,6 @@ const MOST_PANES = 4;
 const MOST_CHIPS = 9;
 
 const abroad = here !== KATHMANDU;
-const pool: readonly Place[] = [...new Set([here, ...PLACES])].filter((it) => it !== KATHMANDU);
 
 function Pane({ place }: { place: Place }) {
   const { serial, minute } = local(place, now.value);
@@ -52,9 +52,16 @@ export function PlaceQuestion({ onAnswer }: { onAnswer: (places: readonly Place[
   const suggested = [
     ...new Set([...(abroad ? [here] : []), ...picked.filter((it) => !COMMON.includes(it)), ...COMMON]),
   ];
-  const shown = query?.trim() ? findPlaces(pool, query) : suggested;
+  const shown = query?.trim() ? findWith(here, query).filter((it) => it !== KATHMANDU) : suggested;
   const more = text("अरू ठाउँ पनि?", "Any other places?");
   const hint = text("सहर वा देश खोज्नुहोस्", "Find a city or country");
+
+  function flip(place: Place) {
+    if (picked.includes(place)) setPicked(picked.filter((other) => other !== place));
+    // Nepal is always added, so it takes one of the places.
+    else if (isFull([KATHMANDU, ...picked].map((it) => it.id))) say(fullText());
+    else setPicked([...picked, place]);
+  }
 
   return (
     <>
@@ -110,12 +117,7 @@ export function PlaceQuestion({ onAnswer }: { onAnswer: (places: readonly Place[
         {shown.slice(0, isNepali.value ? MOST_CHIPS : MOST_CHIPS - 1).map((it) => {
           const chosen = picked.includes(it);
           return (
-            <button
-              key={it.id}
-              type="button"
-              aria-pressed={chosen}
-              onClick={() => setPicked(chosen ? picked.filter((other) => other !== it) : [...picked, it])}
-            >
+            <button key={it.id} type="button" aria-pressed={chosen} onClick={() => flip(it)}>
               <Icon path={chosen ? TICK : PLUS} size={16} box={20} stroke={2.8} />
               {text(it.ne, it.en)}
             </button>
@@ -131,6 +133,7 @@ export function PlaceQuestion({ onAnswer }: { onAnswer: (places: readonly Place[
           {text("अहिले होइन", "Not now")}
         </button>
       )}
+      <Toast />
     </>
   );
 }

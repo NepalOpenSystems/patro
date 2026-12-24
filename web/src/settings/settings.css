@@ -522,7 +522,9 @@ input:focus-visible + .switch {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 12px 0 0;
+  /* As wide as the rows under it. */
+  margin-inline: -5px;
+  padding: 12px 5px 0;
   background: var(--bg);
 
   & input {
@@ -568,6 +570,11 @@ input:focus-visible + .switch {
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
   cursor: pointer;
+  /* Rows off the screen are not drawn. The room at the sides keeps the tick's focus ring from being cut. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 62px;
+  margin-inline: -5px;
+  padding-inline: 5px;
 
   &:has(:disabled) {
     cursor: default;
@@ -614,6 +621,14 @@ input:focus-visible + .switch {
       background: var(--switch-off);
     }
   }
+}
+
+.place-group h3 {
+  margin-top: 18px;
+  color: var(--mute);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 22px;
 }
 
 .place-name {

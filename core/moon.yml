@@ -1,11 +1,16 @@
 $schema: https://moonrepo.dev/schemas/project.json
 
 tasks:
-  # The test vectors must be exactly what the reference gives.
+  # The test vectors and the tables of places must be exactly what the reference gives.
   test:
-    script: node reference/generate-vectors.mjs && git diff --exit-code -- test-vectors
+    script: >-
+      node reference/generate-vectors.mjs && node reference/generate-places.mjs &&
+      git diff --exit-code -- test-vectors ../android ../macos
     toolchains: system
     inputs:
+      - places/**/*
       - reference/**/*
       - test-vectors/**/*
+      - /android/calendar/src/main/kotlin/io/github/nepalopensystems/patro/calendar/PlaceTable.kt
+      - /macos/PatroKit/Sources/PatroCalendar/PlaceTable.swift
       - /.prototools

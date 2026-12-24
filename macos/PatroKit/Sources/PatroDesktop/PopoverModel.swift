@@ -16,6 +16,8 @@ public final class PopoverModel {
     private var chosenDay: Int?
     private var chosenMonth: Int?
     var isMenuOpen = false
+    /// The offered place did not fit on the list.
+    private(set) var isListFull = false
     public var isOpen = false
 
     @ObservationIgnored var openSettings: (SettingsPane?) -> Void = { _ in }
@@ -33,6 +35,7 @@ public final class PopoverModel {
     /// Back to today, for the next time it opens.
     public func reset(to date: Date = .now) {
         (offset, chosenPlace, chosenDay, chosenMonth, isMenuOpen) = (0, nil, nil, nil, false)
+        isListFull = false
         tick(date)
     }
 
@@ -47,7 +50,7 @@ public final class PopoverModel {
 
     /// Answers the question of the first opening.
     func answerOffer(_ isWanted: Bool) {
-        preferences.answerOffer(isWanted)
+        isListFull = !preferences.answerOffer(isWanted)
         (chosenPlace, chosenDay, chosenMonth) = (nil, nil, nil)
     }
 
