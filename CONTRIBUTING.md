@@ -80,12 +80,19 @@ Every app must give the same answers as `core/test-vectors`. If a calculation ch
 
 ## Releasing
 
-Push a version tag from `main`. GitHub builds every app at that version and makes a draft release with the files, for you
-to look over and publish.
+Admins of the repository: open
+[Start a release](https://github.com/NepalOpenSystems/patro/actions/workflows/start-release.yml), choose Run workflow and
+say whether to raise the patch, minor or major number. It tags the newest commit on `main`, once its checks have passed.
+GitHub then builds every app at that version and makes a draft release with the files, for you to look over and publish.
+
+Pushing a tag yourself does the same, for a version you choose:
 
 ```bash
 git tag v0.1.0 && git push origin v0.1.0
 ```
+
+The tag is the only place a version is kept, so there is no number to raise in the code. A build outside a release shows a
+placeholder version.
 
 The Android app needs the project's signing key, once. Phones only accept an update signed with the same key, so keep the
 file and its password somewhere safe, outside the repository. `keytool` asks you to choose the password:
