@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +47,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -64,6 +67,7 @@ import io.github.nepalopensystems.patro.convert.ConverterSheet
 import io.github.nepalopensystems.patro.month.CalendarSheet
 import io.github.nepalopensystems.patro.pages.Pages
 import io.github.nepalopensystems.patro.settings.AccountPanel
+import io.github.nepalopensystems.patro.settings.DatesPanel
 import io.github.nepalopensystems.patro.settings.FeedbackPanel
 import io.github.nepalopensystems.patro.settings.PlacesPanel
 import io.github.nepalopensystems.patro.settings.SettingsPanel
@@ -491,7 +495,7 @@ private fun Overlays(state: PatroState) {
     val open = state.overlay
     var last by remember { mutableStateOf(Overlay.SETTINGS) }
     if (open != null) last = open
-    val cards = last == Overlay.SETTINGS
+    val cards = last == Overlay.SETTINGS || last == Overlay.DATES
     val shown = animateFloatAsState(
         if (open != null) 1f else 0f,
         tween(420, easing = CubicBezierEasing(0.2f, 0.9f, 0.25f, 1f)),
@@ -499,6 +503,8 @@ private fun Overlays(state: PatroState) {
     )
     val present by remember { derivedStateOf { shown.value > 0f } }
     if (open == null && !present) return
+    // Kept here so that Settings is where it was after a panel opened from it closes.
+    val settingsScroll = rememberScrollState()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Spacer(
             Modifier
@@ -520,11 +526,13 @@ private fun Overlays(state: PatroState) {
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = top),
         ) {
-            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 val title = when (last) {
                     Overlay.SETTINGS -> state.text("सेटिङ", "Settings")
 
                     Overlay.PLACES -> state.text("ठाउँहरू", "Places")
+
+                    Overlay.DATES -> state.text("मिति कत्तिको पक्का छ?", "How sure are the dates?")
 
                     Overlay.FEEDBACK -> state.text("सुझाव पठाउनुहोस्", "Send feedback")
 
@@ -535,21 +543,29 @@ private fun Overlays(state: PatroState) {
                     }
                 }
                 val done = if (last == Overlay.FEEDBACK ||
-                    last == Overlay.ACCOUNT
+                    last == Overlay.ACCOUNT ||
+                    last == Overlay.DATES
                 ) {
                     state.text("बन्द", "Close")
                 } else {
                     state.text("भयो", "Done")
                 }
-                Label(title, Modifier.weight(1f), size = 26.sp, weight = FontWeight.Bold)
+                Label(
+                    title,
+                    Modifier.weight(1f).padding(end = 8.dp).semantics { heading() },
+                    size = 26.sp,
+                    weight = FontWeight.Bold,
+                    maxLines = if (last == Overlay.DATES) 3 else 1,
+                )
                 PillButton(done, color = if (cards) colors.card else colors.bar) { state.closeOverlay() }
             }
             val panel = Modifier.fillMaxWidth().weight(1f)
             when (last) {
-                Overlay.SETTINGS -> SettingsPanel(state, panel)
+                Overlay.SETTINGS -> SettingsPanel(state, panel, settingsScroll)
                 Overlay.PLACES -> PlacesPanel(state, panel)
                 Overlay.FEEDBACK -> FeedbackPanel(state, panel)
                 Overlay.ACCOUNT -> AccountPanel(state, panel)
+                Overlay.DATES -> DatesPanel(state, panel)
             }
         }
     }
