@@ -34,6 +34,7 @@ const SPEECH =
   "M6.5 4.5h11A2.5 2.5 0 0 1 20 7v7a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 4v-4h-1A2.5 2.5 0 0 1 4 14V7a2.5 2.5 0 0 1 2.5-2.5z" +
   "M8.5 9h7M8.5 12.3h4.5";
 
+const PLANE = "M20.5 3.5L10 14M20.5 3.5L14 20.5L10 14L3.5 10z";
 const INFO = "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8h.01";
 
 type Toggle = "showTithi" | "showHolidays" | "showSecondDate" | "showSecondClock";
@@ -310,6 +311,12 @@ export function SettingsPanel() {
       </Group>
       <TimeAndLanguage />
       <Group title={text("पात्रोबारे", "About Patro")}>
+        <LinkRow
+          icon={PLANE}
+          title={text("साथीलाई पठाउनुहोस्", "Share with a friend")}
+          detail={text("आजको पाना र पात्रोको लिङ्क", "Today’s page, with a link to Patro")}
+          onClick={() => openOverlay("share")}
+        />
         <LinkRow
           icon={DEVICES}
           title={text("अरू उपकरणमा पात्रो", "Patro on your other devices")}

@@ -514,6 +514,10 @@ private struct AboutPane: View {
                 .padding(.top, 8)
             SettingsBox {
                 page(
+                    .share, "M20.5 3.5L10 14M20.5 3.5L14 20.5L10 14L3.5 10z",
+                    language("साथीलाई पठाउनुहोस्", "Share with a friend"),
+                    language("आजको पाना र पात्रोको लिङ्क", "Today’s page, with a link to Patro"))
+                page(
                     .devices,
                     "M5 4.5h12A1.5 1.5 0 0 1 18.5 6v2M3.5 13V6A1.5 1.5 0 0 1 5 4.5M1.5 16.5h11M16 11h4.5a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H16a1.5 1.5 0 0 1-1.5-1.5v-6.5A1.5 1.5 0 0 1 16 11z",
                     language("अरू उपकरणमा पात्रो", "Patro on your other devices"),

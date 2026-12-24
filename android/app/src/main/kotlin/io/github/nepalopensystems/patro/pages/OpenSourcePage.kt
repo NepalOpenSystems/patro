@@ -1,7 +1,5 @@
 package io.github.nepalopensystems.patro.pages
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -117,8 +115,8 @@ private enum class Way(
         Color(0xFF7A3FB0),
         "साथीलाई सुनाउनुहोस्",
         "Tell a friend",
-        "लिङ्क कपी हुन्छ",
-        "Copies the link",
+        "आजको पाना पठाउनुहोस्",
+        "Send them today’s page",
         staysInApp = true,
     ),
 }
@@ -206,13 +204,7 @@ private fun WeaveThenGo(state: PatroState, visit: Visit, scroll: ScrollState) {
         if (state.page != Page.OPEN_SOURCE) return@LaunchedEffect
         when (way) {
             Way.CORRECT -> state.giveFeedback(FeedbackKind.WRONG_DATE)
-
-            Way.TELL -> {
-                context.getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText("Patro", REPOSITORY))
-                visit.note = Note(state.text("लिङ्क कपी भयो", "Link copied"))
-            }
-
+            Way.TELL -> state.openShare()
             Way.TRANSLATE, Way.THEME, Way.CODE -> context.open(REPOSITORY.toUri(), state)
         }
     }

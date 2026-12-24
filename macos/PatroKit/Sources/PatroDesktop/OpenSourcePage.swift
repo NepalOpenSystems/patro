@@ -1,4 +1,3 @@
-import AppKit
 import PatroCalendar
 import PatroUI
 import SwiftUI
@@ -21,9 +20,15 @@ struct OpenSourcePage: View {
     @State private var taps = 0
     @State private var isScrolled = false
     @State private var position = ScrollPosition()
+    /// Opens the page that sends Patro to a friend.
+    private let share: () -> Void
 
-    init(preferences: Preferences, threads: [Way] = [], isWoven: Bool = false, note: String? = nil) {
+    init(
+        preferences: Preferences, threads: [Way] = [], isWoven: Bool = false, note: String? = nil,
+        share: @escaping () -> Void = {}
+    ) {
         self.preferences = preferences
+        self.share = share
         _threads = State(initialValue: threads)
         _intro = State(initialValue: isWoven ? Loom.introLength : 0)
         _woven = State(initialValue: Double(threads.count))
@@ -43,7 +48,7 @@ struct OpenSourcePage: View {
             }
         }
 
-        /// Telling a friend only copies the link.
+        /// Telling a friend stays in the app.
         var destination: URL? {
             switch self {
             case .fix: Links.issues
@@ -69,7 +74,7 @@ struct OpenSourcePage: View {
             case .translate: language("मैथिली, नेपाल भाषा, तामाङ वा तपाईंको भाषा", "Maithili, Tamang or your own language")
             case .theme: language("तपाईंको ठाउँको आकाश र रङ", "The sky and colours of your place")
             case .code: language("फोन, Mac, वेब, Windows र Linux", "Phones, Mac, web, Windows and Linux")
-            case .tell: language("लिङ्क कपी हुन्छ", "Copies the link")
+            case .tell: language("आजको पाना पठाउनुहोस्", "Send them today’s page")
             }
         }
     }
@@ -117,13 +122,8 @@ struct OpenSourcePage: View {
     }
 
     private func choose(_ way: Way) {
-        if way == .tell {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(Links.source.absoluteString, forType: .string)
-        }
-        let message =
-            way == .tell
-            ? language("लिङ्क कपी भयो", "Link copied") : language("तपाईंको धागो बुनिँदैछ", "Weaving your thread")
+        if way == .tell { share() }
+        let message = language("तपाईंको धागो बुनिँदैछ", "Weaving your thread")
         note = message
         AccessibilityNotification.Announcement(message).post()
         withAnimation(reduceMotion ? nil : .linear(duration: 1)) {

@@ -2,8 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { giveFeedback } from "../feedback/feedback.ts";
 import { REPOSITORY } from "../links.ts";
-import { closeOverlay, text } from "../state.ts";
-import { copyLink } from "../ui/copy.ts";
+import { closeOverlay, openOverlay, text } from "../state.ts";
 import { ARROW_RIGHT, BackButton, Icon } from "../ui/parts.tsx";
 import { GROUND, PATTERN, ROWS, rowPath, THREADS, threadAt } from "./cloth.ts";
 import "./source.css";
@@ -111,8 +110,8 @@ const ways = (): readonly Way[] => [
   },
   {
     title: text("साथीलाई सुनाउनुहोस्", "Tell a friend"),
-    detail: text("लिङ्क कपी हुन्छ", "Copies the link"),
-    run: () => copyLink(REPOSITORY),
+    detail: text("आजको पाना पठाउनुहोस्", "Send them today’s page"),
+    run: () => openOverlay("share"),
   },
 ];
 

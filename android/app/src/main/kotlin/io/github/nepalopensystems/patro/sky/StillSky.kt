@@ -75,25 +75,30 @@ internal fun SkyPicture(
             .clipToBounds()
             .graphicsLayer { }
             .drawWithCache {
-                val at = minute()
-                val night = Sky.colors(day.sun, at).stars
-                val (seen, percent) = moonPose(day, at, night, theme.scenery)
-                val pose = if (showMoon) seen else seen.copy(o = 0f)
-                val frame = SkyFrame(day, at, Double.NaN, pose, pose, percent, theme)
+                val frame = stillFrame(theme, day, minute(), showMoon)
                 val sky = StillSky(crop.y)
-                // Fills the box, the crop's bottom edge on the box's.
-                val scale = max(size.width / crop.width, size.height / crop.height)
-                val left = size.width / 2 - (crop.x + crop.width / 2) * scale
-                val top = size.height - (crop.y + crop.height) * scale
-                val scope = CanvasDrawScope()
-                onDrawBehind {
-                    translate(left, top) {
-                        drawIntoCanvas { canvas ->
-                            val stage = Size(WIDTH * scale, BOTTOM * scale)
-                            scope.draw(Density(scale), LayoutDirection.Ltr, canvas, stage) { with(sky) { draw(frame) } }
-                        }
-                    }
-                }
+                onDrawBehind { stillSky(sky, frame, crop) }
             },
     )
+}
+
+/** The sky of [day] at [minute], without the sun. */
+internal fun stillFrame(theme: PatroTheme, day: SkyDay, minute: Double, showMoon: Boolean = false): SkyFrame {
+    val night = Sky.colors(day.sun, minute).stars
+    val (seen, percent) = moonPose(day, minute, night, theme.scenery)
+    val pose = if (showMoon) seen else seen.copy(o = 0f)
+    return SkyFrame(day, minute, Double.NaN, pose, pose, percent, theme)
+}
+
+/** Draws [frame] so that [crop] fills the [box] at the top left, the crop's bottom edge on the box's. */
+internal fun DrawScope.stillSky(sky: StillSky, frame: SkyFrame, crop: SkyCrop, box: Size = size) {
+    val scale = max(box.width / crop.width, box.height / crop.height)
+    val left = box.width / 2 - (crop.x + crop.width / 2) * scale
+    val top = box.height - (crop.y + crop.height) * scale
+    translate(left, top) {
+        drawIntoCanvas { canvas ->
+            val stage = Size(WIDTH * scale, BOTTOM * scale)
+            CanvasDrawScope().draw(Density(scale), LayoutDirection.Ltr, canvas, stage) { with(sky) { draw(frame) } }
+        }
+    }
 }

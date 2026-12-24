@@ -15,6 +15,7 @@ fileGroups:
     - "!**/.kotlin/**"
     - "!local.properties"
     - /core/test-vectors/**/*
+    - /core/invite.json
     - /fonts/**/*
     - /.editorconfig
     - /.prototools

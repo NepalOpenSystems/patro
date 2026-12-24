@@ -28,13 +28,40 @@ export interface SkyPictureProps {
   place: Place;
   /** The minute of the day it shows, and the day, which is today when left out. */
   minute: number;
-  serial?: number;
+  serial?: number | undefined;
   /** The part of the 390 by 430 sky that must be seen: x, y, width and height. It stays centred and on the ground. */
   crop?: readonly [x: number, y: number, width: number, height: number] | undefined;
   moon?: boolean;
 }
 
 const WHOLE = [0, 0, 390, 430] as const;
+
+/** Paints a still sky over the first `w` by `h` pixels of a canvas. */
+export function paintSky(
+  paper: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  { theme, place, minute, serial, crop = WHOLE, moon = false }: SkyPictureProps,
+): void {
+  const day = skyDay(serial ?? local(place, instant.peek()).serial, place);
+  const frame = skyFrame(day, skyLook(theme, place), minute, null, DESIGN_WIDTH);
+  const { canvas: source, render } = sharedRenderer();
+  if (!render) {
+    const colors = paper.createLinearGradient(0, 0, 0, h);
+    colors.addColorStop(0.3, frame.top);
+    colors.addColorStop(1, frame.low);
+    paper.fillStyle = colors;
+    paper.fillRect(0, 0, w, h);
+    return;
+  }
+  const [x, y, width, height] = crop;
+  const scale = Math.max(w / width, h / height);
+  const left = x + (width - w / scale) / 2;
+  if (source.width !== w) source.width = w;
+  if (source.height !== h) source.height = h;
+  render(frame, { ...STILL, oldLook: frame.look }, { scale, left, bottom: y + height, path: false, moon });
+  paper.drawImage(source, 0, 0);
+}
 
 /** A small still sky without the sun and its words. It fills the box it is put in. */
 export function SkyPicture({ theme, place, minute, serial, crop = WHOLE, moon = false }: SkyPictureProps) {
@@ -51,24 +78,7 @@ export function SkyPicture({ theme, place, minute, serial, crop = WHOLE, moon = 
     if (!w || !h || !paper) return;
     if (target.width !== w) target.width = w;
     if (target.height !== h) target.height = h;
-    const day = skyDay(serial ?? local(place, instant.peek()).serial, place);
-    const frame = skyFrame(day, skyLook(theme, place), minute, null, DESIGN_WIDTH);
-    const { canvas: source, render } = sharedRenderer();
-    if (!render) {
-      const colors = paper.createLinearGradient(0, 0, 0, h);
-      colors.addColorStop(0.3, frame.top);
-      colors.addColorStop(1, frame.low);
-      paper.fillStyle = colors;
-      paper.fillRect(0, 0, w, h);
-      return;
-    }
-    const [x, y, width, height] = crop;
-    const scale = Math.max(w / width, h / height);
-    const left = x + (width - w / scale) / 2;
-    if (source.width !== w) source.width = w;
-    if (source.height !== h) source.height = h;
-    render(frame, { ...STILL, oldLook: frame.look }, { scale, left, bottom: y + height, path: false, moon });
-    paper.drawImage(source, 0, 0);
+    paintSky(paper, w, h, { theme, place, minute, serial, crop, moon });
   };
 
   // At once, so that what is laid over the sky never moves before it.

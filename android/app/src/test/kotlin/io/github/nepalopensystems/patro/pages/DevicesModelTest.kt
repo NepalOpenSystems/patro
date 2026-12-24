@@ -1,5 +1,6 @@
 package io.github.nepalopensystems.patro.pages
 
+import io.github.nepalopensystems.patro.BuildConfig
 import io.github.nepalopensystems.patro.calendar.Language
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -7,8 +8,8 @@ import org.junit.jupiter.api.Test
 
 class DevicesModelTest {
     @Test
-    fun `the code reads as the repository's address`() {
-        assertEquals("https://github.com/NepalOpenSystems/patro", read(QR_PATH))
+    fun `the code reads as the invite link`() {
+        assertEquals(BuildConfig.INVITE_LINK, read(BuildConfig.INVITE_CODE_PATH))
     }
 
     @Test
@@ -35,7 +36,7 @@ class DevicesModelTest {
 
     /** Reads the bytes of a version 3 code without error correction, enough for one that is known to be clean. */
     private fun read(path: String): String {
-        val dark = Array(QR_SIZE) { BooleanArray(QR_SIZE) }
+        val dark = Array(BuildConfig.INVITE_CODE_SIZE) { BooleanArray(BuildConfig.INVITE_CODE_SIZE) }
         for (run in Regex("""M(\d+) (\d+)h(\d+)v1""").findAll(path)) {
             val (x, y, width) = run.destructured
             for (i in 0 until width.toInt()) dark[y.toInt()][x.toInt() + i] = true
@@ -45,11 +46,11 @@ class DevicesModelTest {
         val mask = (format xor 0b10101) and 0b111
         val bits = StringBuilder()
         var upwards = true
-        var right = QR_SIZE - 1
+        var right = BuildConfig.INVITE_CODE_SIZE - 1
         while (right > 0) {
             if (right == 6) right--
-            for (i in 0 until QR_SIZE) {
-                val y = if (upwards) QR_SIZE - 1 - i else i
+            for (i in 0 until BuildConfig.INVITE_CODE_SIZE) {
+                val y = if (upwards) BuildConfig.INVITE_CODE_SIZE - 1 - i else i
                 for (x in intArrayOf(right, right - 1)) {
                     if (!reserved(x, y)) bits.append(if (dark[y][x] != masked(mask, x, y)) '1' else '0')
                 }
@@ -76,7 +77,9 @@ class DevicesModelTest {
     }
 
     private fun reserved(x: Int, y: Int): Boolean {
-        val finder = (x <= 8 && y <= 8) || (x >= QR_SIZE - 8 && y <= 8) || (x <= 8 && y >= QR_SIZE - 8)
+        val finder =
+            (x <= 8 && y <= 8) || (x >= BuildConfig.INVITE_CODE_SIZE - 8 && y <= 8) ||
+                (x <= 8 && y >= BuildConfig.INVITE_CODE_SIZE - 8)
         val timing = x == 6 || y == 6
         val alignment = x in 20..24 && y in 20..24
         return finder || timing || alignment

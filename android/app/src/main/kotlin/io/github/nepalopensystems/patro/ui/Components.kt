@@ -2,7 +2,9 @@ package io.github.nepalopensystems.patro.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -151,6 +153,7 @@ fun MainButton(
     size: TextUnit = 18.sp,
     background: Color = LocalColors.current.button,
     color: Color = Color.White,
+    icon: String? = null,
     onClick: () -> Unit,
 ) {
     Box(
@@ -161,13 +164,16 @@ fun MainButton(
             .padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Label(
-            text,
-            size = size,
-            weight = FontWeight.SemiBold,
-            color = color,
-            align = TextAlign.Center,
-            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = size),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) LineIcon(icon, color, size = 22.dp)
+            Label(
+                text,
+                size = size,
+                weight = FontWeight.SemiBold,
+                color = color,
+                align = TextAlign.Center,
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = size),
+            )
+        }
     }
 }

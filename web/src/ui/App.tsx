@@ -10,6 +10,7 @@ import { PlacesPanel } from "../settings/PlacesPanel.tsx";
 import { SettingsPanel } from "../settings/SettingsPanel.tsx";
 import { Welcome } from "../settings/Welcome.tsx";
 import { settings } from "../settings.ts";
+import { SharePage } from "../share/SharePage.tsx";
 import { Sky } from "../sky/Sky.tsx";
 import { covered, isCalendar, screen, text, tryout } from "../state.ts";
 import { endPeek } from "../theme/maker.ts";
@@ -70,6 +71,9 @@ export function App() {
         </Dialog>
         <Dialog name="source" title={text("यो पात्रो सबैको हो", "Patro is open source")} page>
           <SourcePage />
+        </Dialog>
+        <Dialog name="share" title={text("साथीलाई पठाउनुहोस्", "Share with a friend")} page>
+          <SharePage />
         </Dialog>
         <Dialog name="places" title={text("ठाउँहरू", "Places")}>
           <PlacesPanel />
