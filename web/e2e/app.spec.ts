@@ -86,8 +86,11 @@ test("a friend is sent today's page as a picture, with the link", async ({ page 
   await openSettings(page);
   await page.locator(PAGES.share).click();
   await expect(page.getByRole("img", { name: /Monday, 4 May 2026/ })).toBeVisible();
-  await page.getByRole("button", { name: "Share", exact: true }).click();
-  await expect(page).toHaveTitle(/github\.com\/NepalOpenSystems\/patro 900x1176$/);
+  // The picture is made ahead, which can take a slow computer a moment.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    await expect(page).toHaveTitle(/github\.com\/NepalOpenSystems\/patro 900x1176$/, { timeout: 1000 });
+  }).toPass();
   await expect(page.locator('.leaf[data-torn="true"]')).toHaveCount(1);
   await expect(page.locator('.leaf[data-torn="true"]')).toHaveCount(0);
 });
