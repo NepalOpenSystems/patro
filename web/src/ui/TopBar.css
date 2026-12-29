@@ -68,6 +68,10 @@
   padding: 0;
 }
 
+.top-bar a {
+  color: inherit;
+}
+
 .language {
   font-size: 1.0625rem;
   font-weight: 600;

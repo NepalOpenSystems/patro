@@ -1,6 +1,7 @@
 import { computed } from "@preact/signals";
 import { clock } from "../calendar/names.ts";
 import { local, type Place } from "../calendar/places.ts";
+import { REPOSITORY } from "../links.ts";
 import { settings } from "../settings.ts";
 import {
   glideShift,
@@ -21,7 +22,7 @@ import {
   text,
 } from "../state.ts";
 import { wide } from "./layout.ts";
-import { Icon, PLUS } from "./parts.tsx";
+import { GitHubMark, Icon, PLUS } from "./parts.tsx";
 import "./TopBar.css";
 
 const SLIDERS =
@@ -71,6 +72,19 @@ export function TopBar() {
           </button>
         )}
       </div>
+      {/* A phone has no room for it here. There it is in Settings. */}
+      {wide.value && (
+        <a
+          class="icon-button press"
+          href={REPOSITORY}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={text("GitHub मा पात्रोको कोड", "Patro’s code on GitHub")}
+          title="GitHub"
+        >
+          <GitHubMark />
+        </a>
+      )}
       <button
         type="button"
         class="icon-button language press"

@@ -1,0 +1,54 @@
+name: Website
+
+# Puts the web app of main at https://nepalopensystems.github.io/patro/. "Run workflow" on the Actions tab does it again.
+on:
+  push:
+    branches: [main]
+    paths: [web/**, core/**, fonts/**, .prototools, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time. A newer one waits for the one that is being published, and takes the place of any that waits.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      # No cache, as in the release, so that no other run can change what people open.
+      - uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc # v0.6.5
+        with:
+          auto-install: true
+          cache: false
+      - run: moon run --force web:build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: web/dist
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write # publishes the site
+      id-token: write # proves which workflow it comes from
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - id: site
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

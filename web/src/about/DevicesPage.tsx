@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { SignUpBar } from "../account/AccountCard.tsx";
 import { day as dayOf, monthLength, monthStart, type PatroDay } from "../calendar/calendar.ts";
 import { adMonthShort, digits, MONTHS, number } from "../calendar/names.ts";
+import { askToInstall, canAsk, downloadFor, findDownloads, wanted } from "../install/install.ts";
 import { REPOSITORY } from "../links.ts";
 import { todayIn } from "../settings/today.ts";
 import { update } from "../settings.ts";
@@ -225,24 +226,32 @@ function AllDevices() {
   );
 }
 
-const STEPS: readonly (readonly [ne: string, en: string])[] = [
+type StepWords = readonly (readonly [ne: string, en: string])[];
+
+const STEPS: StepWords = [
   ["जुनसुकै ब्राउजरमा लिङ्क खोल्नुहोस्", "Open the link in any browser"],
   ["भयो, केही राख्नु पर्दैन", "That is it, nothing to install"],
   ["चाहे Dock वा होम स्क्रिनमा राख्नुहोस्", "Add it to your dock or home screen if you like"],
 ];
+/** Safari has no install question that a page could ask. */
+const IPHONE_STEPS: StepWords = [
+  ["Safari मा Share थिच्नुहोस्, तीन थोप्लाभित्र हुन सक्छ", "In Safari, press Share. It may be under the three dots"],
+  ["“Add to Home Screen” छान्नुहोस्", "Choose Add to Home Screen"],
+  ["“Add” थिच्नुहोस्, भयो", "Press Add, and that is it"],
+];
 const STEP_TIME = 3600;
 
 /** The steps play by themselves until one is pressed. */
-function Steps({ step, onStep }: { step: number; onStep: (step: number) => void }) {
+function Steps({ of, step, onStep }: { of: StepWords; step: number; onStep: (step: number) => void }) {
   const [held, setHeld] = useState(reduceMotion.peek());
   useEffect(() => {
     if (held) return;
-    const next = setTimeout(() => onStep((step + 1) % STEPS.length), STEP_TIME);
+    const next = setTimeout(() => onStep((step + 1) % of.length), STEP_TIME);
     return () => clearTimeout(next);
-  }, [step, held, onStep]);
+  }, [of, step, held, onStep]);
   return (
     <ol class="steps">
-      {STEPS.map(([ne, en], i) => (
+      {of.map(([ne, en], i) => (
         <li key={en}>
           <button
             type="button"
@@ -267,6 +276,39 @@ function Steps({ step, onStep }: { step: number; onStep: (step: number) => void 
   );
 }
 
+/** What to expect while it installs, since neither app comes from a store. */
+function Download({ of, address }: { of: Device; address: string }) {
+  return (
+    <div class="devices-words rise" key={of.id}>
+      <h3>{nameOf(of)}</h3>
+      <p>
+        {of.id === "android"
+          ? text(
+              "Android 8 वा नयाँ चाहिन्छ। फाइल खोल्नुहोस्, सोधे ब्राउजरलाई एप राख्ने अनुमति दिनुहोस्।",
+              "Needs Android 8 or newer. Open the file, and let your browser install apps when Android asks.",
+            )
+          : text(
+              "macOS 26 वा नयाँ चाहिन्छ। पहिलो पटक Privacy & Security मा “Open Anyway” थिच्नुहोस्।",
+              "Needs macOS 26 or newer. The first time, press Open Anyway under Privacy & Security.",
+            )}
+      </p>
+      <div class="devices-buttons">
+        <a class="press" href={address}>
+          {text("डाउनलोड गर्नुहोस्", "Download")}
+        </a>
+        <a
+          class="press"
+          href={`${REPOSITORY}#install-on-${of.id === "mac" ? "a-mac" : of.id}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {text("सबै चरण हेर्नुहोस्", "See every step")}
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function OneDevice({ of, step, onStep, onPick }: OneDeviceProps) {
   if (of.stage === "ready") {
     return (
@@ -278,10 +320,33 @@ function OneDevice({ of, step, onStep, onPick }: OneDeviceProps) {
             {text("लिङ्क कपी", "Copy link")}
           </button>
         </div>
-        <Steps step={step} onStep={onStep} />
+        <Steps of={STEPS} step={step} onStep={onStep} />
+        {canAsk.value && (
+          <button type="button" class="main-button wide-button press" onClick={askToInstall}>
+            {text("यहीँ राख्नुहोस्", "Install it here")}
+          </button>
+        )}
       </div>
     );
   }
+  if (of.id === "iphone") {
+    return (
+      <div class="rise">
+        <div class="devices-words">
+          <h3>{nameOf(of)}</h3>
+          <p>
+            {text(
+              "एप बन्दैछ। तबसम्म होम स्क्रिनमा राख्नुहोस्, इन्टरनेट नहुँदा पनि खुल्छ।",
+              "The app is in progress. Until then, keep Patro on your home screen. It opens even offline.",
+            )}
+          </p>
+        </div>
+        <Steps of={IPHONE_STEPS} step={step} onStep={onStep} />
+      </div>
+    );
+  }
+  const download = downloadFor(of.id);
+  if (download) return <Download of={of} address={download} />;
   const web = DEVICES.find((it) => it.stage === "ready");
   return (
     <div class="devices-words rise" key={of.id}>
@@ -323,11 +388,15 @@ interface OneDeviceProps {
 }
 
 export function DevicesPage() {
-  const [chosen, setChosen] = useState<Device | null>(null);
+  const [chosen, setChosen] = useState<Device | null>(() => DEVICES.find((it) => it.id === wanted.peek()) ?? null);
   const [step, setStep] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const scale = useScale(box);
   useDaylight();
+  useEffect(() => {
+    wanted.value = null; // Only for this once.
+    findDownloads();
+  }, []);
 
   function pick(device: Device) {
     setChosen(device === chosen ? null : device);

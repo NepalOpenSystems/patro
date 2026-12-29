@@ -5,6 +5,7 @@ import { AccountPanel } from "../account/AccountPanel.tsx";
 import { account } from "../account/account.ts";
 import { ConvertSheet } from "../convert/ConvertSheet.tsx";
 import { FeedbackPanel } from "../feedback/FeedbackPanel.tsx";
+import { InstallBanner } from "../install/InstallBanner.tsx";
 import { CalendarSheet } from "../month/CalendarSheet.tsx";
 import { PlacesPanel } from "../settings/PlacesPanel.tsx";
 import { SettingsPanel } from "../settings/SettingsPanel.tsx";
@@ -51,7 +52,9 @@ export function App() {
           <div class="sheet-content">
             <Screen />
           </div>
+          {wide.value && <InstallBanner />}
         </main>
+        {!wide.value && <InstallBanner />}
         {!wide.value && <Tabs />}
         {/* The first-open questions have their own. */}
         {!covered.value && settings.value.welcomed && <Toast />}

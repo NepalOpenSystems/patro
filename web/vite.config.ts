@@ -2,7 +2,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  // Works from any folder of any site, since there is no address yet.
+  // Works from any folder of any site: GitHub Pages serves it from /patro/, and the release has it as a zip.
   base: "./",
   build: { target: "baseline-widely-available", assetsInlineLimit: 0 },
   plugins: [

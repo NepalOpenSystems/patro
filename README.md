@@ -10,7 +10,7 @@ These links always lead to the newest version. [What changed](https://github.com
 | --------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | Android         | [**Patro-android.apk**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-android.apk) | Android 8.0 or newer                      |
 | Mac             | [**Patro-mac.dmg**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-mac.dmg)         | macOS 26 or newer, Apple silicon or Intel |
-| Web             | [**Patro-web.zip**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-web.zip)         | A web server to put it on                 |
+| Web             | [**Open Patro**](https://nepalopensystems.github.io/patro/)                                                   | A current browser, on any device          |
 | iPhone and iPad | In progress                                                                                                   |                                           |
 
 ### Install on Android
@@ -58,10 +58,16 @@ To update, quit Patro and drag the new version onto Applications, replacing the 
 The app is in progress and there is nothing to install or build yet. Until it is in the App Store, you will have to build it
 yourself in Xcode. The steps will be here as soon as the code is.
 
+The web app works in the meantime: open it in Safari, press Share and choose **Add to Home Screen**.
+
 ### Web
 
-There is no public address yet. The zip is the whole app as a static site: unpack it onto any web server. To try it on your
-own computer:
+Open [nepalopensystems.github.io/patro](https://nepalopensystems.github.io/patro/). To keep it as an app that also opens
+offline, choose **Install** in Chrome or Edge, or **Add to Dock** in Safari on a Mac. It always has the newest code.
+
+To host it yourself, download
+[Patro-web.zip](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-web.zip). It is the whole app as a
+static site: unpack it onto any web server. To try it on your own computer:
 
 ```bash
 unzip Patro-web.zip -d patro-web

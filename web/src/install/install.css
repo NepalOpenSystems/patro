@@ -1,0 +1,181 @@
+/* It takes its own room at the foot of the sheet, so that it never covers the calendar. */
+.install {
+  --install-ink: #fff;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 60px;
+  margin: 0 12px 8px;
+  padding: 0 2px 0 82px;
+  border-radius: 20px;
+  background: linear-gradient(100deg, var(--accent), color-mix(in srgb, var(--accent) 62%, #0d1636));
+  color: var(--install-ink);
+  animation: install-in 0.7s 0.5s var(--settle) backwards;
+
+  /* On phones it lies over the foot of the sheet, whose scrolling part ends above it. */
+  .app[data-wide="false"] & {
+    position: absolute;
+    right: 0;
+    bottom: var(--bar-height);
+    left: 0;
+    height: calc(var(--footer) - 16px);
+    margin-bottom: 8px;
+
+    @media (height < 700px) {
+      height: calc(var(--footer) - 10px);
+      margin-bottom: 5px;
+      border-radius: 18px;
+    }
+  }
+
+  /* A phone on its side has no height to spare. */
+  @media (height < 480px) {
+    display: none;
+  }
+}
+
+.app[data-wide="false"]:has(.install) .sheet-content {
+  height: calc(100dvh - var(--bar-height) - var(--sheet-top) - var(--footer));
+}
+
+.app:has(.install) > .toast {
+  bottom: 164px;
+}
+
+.app[data-wide="true"] .install {
+  flex: none;
+  margin: 8px 24px 16px;
+}
+
+@keyframes install-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.install-words {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+
+  & b {
+    display: block;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  & span {
+    font-size: 0.875rem;
+
+    @media (width < 380px), (width < 640px) and (height < 700px) {
+      display: none;
+    }
+  }
+}
+
+.install-button {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: #fff;
+  color: #16213e;
+  font-weight: 700;
+  white-space: nowrap;
+
+  @media (width < 640px) and (height < 700px) {
+    height: 38px;
+  }
+}
+
+.install-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  margin-left: -8px;
+}
+
+.install :focus-visible {
+  outline-color: #fff;
+}
+
+/* The device stands on the banner's lower edge and looks out over its upper one. */
+.little {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 82px;
+  height: calc(100% + 16px);
+  overflow: hidden;
+  border-radius: 0 0 0 20px;
+}
+
+.little-screen {
+  position: absolute;
+  top: 6px;
+  left: 18px;
+  display: grid;
+  justify-items: center;
+  width: 48px;
+  height: 100px;
+  overflow: hidden;
+  border: 3px solid #141b38;
+  border-radius: 11px;
+  background: #1762b0;
+  transform-origin: 50% 100%;
+  rotate: -5deg;
+  animation: little-up 0.9s 0.9s var(--spring) backwards;
+
+  [data-kind="wide"] & {
+    top: 24px;
+    left: 10px;
+    width: 64px;
+    height: 46px;
+    border-radius: 6px;
+    rotate: 0deg;
+  }
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+
+  & canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  & b {
+    position: relative;
+    margin-top: 8px;
+    font-size: 1.5rem;
+    line-height: 1.1;
+    text-shadow: 0 1px 6px rgb(10 16 36 / 60%);
+
+    [data-kind="wide"] & {
+      margin-top: 4px;
+    }
+  }
+}
+
+[data-kind="wide"].little::after {
+  position: absolute;
+  bottom: 8px;
+  left: 4px;
+  width: 76px;
+  height: 6px;
+  border-radius: 1px 1px 6px 6px;
+  background: #bfc8da;
+  content: "";
+}
+
+@keyframes little-up {
+  from {
+    transform: translateY(90px) rotate(14deg);
+  }
+}
