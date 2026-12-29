@@ -379,7 +379,9 @@
   width: 100%;
   min-height: 62px;
   padding: 6px 0;
+  color: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 
   /* The real switch takes the presses and the focus; the drawing beside it is only its look. */

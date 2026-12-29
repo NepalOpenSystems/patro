@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { AccountCard } from "../account/AccountCard.tsx";
 import { digits, type Language } from "../calendar/names.ts";
 import { giveFeedback } from "../feedback/feedback.ts";
+import { REPOSITORY } from "../links.ts";
 import { type Look, type Settings, settings, update } from "../settings.ts";
 import { SkyPicture, type SkyPictureProps } from "../sky/SkyPicture.tsx";
 import {
@@ -19,7 +20,7 @@ import {
 import { sampleId } from "../theme/pictures.ts";
 import { type DrawnTheme, THEMES, type Theme, themeFrom } from "../theme/themes.ts";
 import { FONTS, setLook } from "../ui/look.ts";
-import { ARROW_RIGHT, Icon, Segments, TICK } from "../ui/parts.tsx";
+import { ARROW_RIGHT, GitHubMark, Icon, Segments, TICK } from "../ui/parts.tsx";
 import { todayIn } from "./today.ts";
 import { WeekPreview } from "./WeekPreview.tsx";
 import "./settings.css";
@@ -228,6 +229,21 @@ function LinkRow({ title, detail, icon, onClick }: LinkRowProps) {
   );
 }
 
+function RepositoryRow() {
+  return (
+    <a class="setting-row press" href={REPOSITORY} target="_blank" rel="noreferrer">
+      <span class="setting-icon">
+        <GitHubMark />
+      </span>
+      <span class="setting-words">
+        <span class="setting-title">GitHub</span>
+        <span class="setting-detail">{text("पात्रोको कोड र डाउनलोड", "Patro’s code and downloads")}</span>
+      </span>
+      <Icon path={ARROW_RIGHT} size={18} box={20} />
+    </a>
+  );
+}
+
 interface LinkRowProps {
   title: string;
   detail: string;
@@ -329,6 +345,7 @@ export function SettingsPanel() {
           detail={text("खुला स्रोत। तपाईं पनि बनाउन सक्नुहुन्छ", "Why it matters, and how to help")}
           onClick={() => openOverlay("source")}
         />
+        <RepositoryRow />
         <LinkRow
           icon={INFO}
           title={text("मिति कत्तिको पक्का छ?", "How sure are the dates?")}

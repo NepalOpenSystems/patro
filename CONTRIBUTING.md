@@ -92,6 +92,9 @@ Pushing a tag yourself does the same, for a version you choose:
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
+The [website](https://nepalopensystems.github.io/patro/) needs no release: every merge to `main` that changes the web app
+publishes it.
+
 The tag is the only place a version is kept, so there is no number to raise in the code. A build outside a release shows a
 placeholder version.
 
