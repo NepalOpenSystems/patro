@@ -43,21 +43,14 @@ test("the banner never covers the calendar", async ({ page }) => {
 test.describe("on Android", () => {
   test.use({ userAgent: ANDROID, viewport: { width: 390, height: 844 } });
 
-  test("it leads to the app once there is a release", async ({ page }) => {
-    await open(page, {}, "./", ["Patro-android.apk", "Patro-mac.dmg"]);
-    await expect.poll(() => page.evaluate(() => localStorage.getItem("patro-released"))).toContain("Patro-android.apk");
+  test("it leads to the app, even when the browser could install the page", async ({ page }) => {
+    await open(page);
+    await offer(page);
     await banner(page).getByRole("button", { name: "Install" }).click();
     await expect(devices(page).getByRole("link", { name: "Download" })).toHaveAttribute(
       "href",
       `${REPOSITORY}/releases/latest/download/Patro-android.apk`,
     );
-  });
-
-  test("it offers no download before there is a release", async ({ page }) => {
-    await open(page);
-    await banner(page).getByRole("button", { name: "Install" }).click();
-    await expect(devices(page).getByRole("heading", { name: "Android" })).toBeVisible();
-    await expect(devices(page).getByRole("link", { name: "Download" })).toHaveCount(0);
   });
 });
 
