@@ -83,7 +83,8 @@ Every app must give the same answers as `core/test-vectors`. If a calculation ch
 Admins of the repository: open
 [Start a release](https://github.com/NepalOpenSystems/patro/actions/workflows/start-release.yml), choose Run workflow and
 say whether to raise the patch, minor or major number. It tags the newest commit on `main`, once its checks have passed.
-GitHub then builds every app at that version and makes a draft release with the files, for you to look over and publish.
+GitHub then builds every app at that version and, once all of them are built, publishes the release with the files. The
+download links in the [README](README.md) always lead to the latest release, so they need no change.
 
 Pushing a tag yourself does the same, for a version you choose:
 
@@ -94,17 +95,17 @@ git tag v0.1.0 && git push origin v0.1.0
 The tag is the only place a version is kept, so there is no number to raise in the code. A build outside a release shows a
 placeholder version.
 
-The Android app needs the project's signing key, once. Phones only accept an update signed with the same key, so keep the
-file and its password somewhere safe, outside the repository. `keytool` asks you to choose the password:
+The Android app is signed with the project's key. Phones only accept an update signed with the same key, so never make a new
+one. GitHub keeps it in the `release` environment, open only to version tags, as `ANDROID_KEYSTORE` (the file, in Base64)
+and `ANDROID_KEYSTORE_PASSWORD`. GitHub never shows a secret again, so the maintainer keeps the file and its password too.
+Its certificate has this SHA-256 fingerprint:
 
-```bash
-keytool -genkeypair -keystore patro.jks -alias patro -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Patro"
-base64 -i patro.jks | gh secret set ANDROID_KEYSTORE --env release
-gh secret set ANDROID_KEYSTORE_PASSWORD --env release
+```text
+0B:4B:11:0B:57:42:14:70:84:18:FB:64:CA:9D:D4:0E:2F:AA:44:2E:66:1A:F1:BE:83:6C:93:F0:BC:A8:48:1F
 ```
 
-The Mac app is not notarised, which needs a paid Apple Developer account. Until then macOS blocks it the first time:
-open it once, then choose Open Anyway in System Settings, Privacy & Security.
+The Mac app is not notarised, which needs a paid Apple Developer account. Until then macOS blocks it the first time, and
+the README says how to open it.
 
 ## Reporting a wrong date
 

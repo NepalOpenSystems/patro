@@ -77,4 +77,4 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           gh workflow run release.yml --ref "$TAG"
-          echo "The files will be in a [draft release]($GITHUB_SERVER_URL/$GH_REPO/releases)." >> "$GITHUB_STEP_SUMMARY"
+          echo "The files will be in the [releases]($GITHUB_SERVER_URL/$GH_REPO/releases) once every app is built." >> "$GITHUB_STEP_SUMMARY"
