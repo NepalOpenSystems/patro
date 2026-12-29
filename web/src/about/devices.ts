@@ -2,13 +2,13 @@
 
 type Spot = readonly [x: number, y: number, scale: number];
 
-export type Stage = "ready" | "tested" | "later";
+export type Stage = "ready" | "released" | "later";
 
 export interface Device {
   readonly id: string;
   readonly name: string;
   readonly nameNe?: string;
-  /** Whether people can use it already, whether it is built and on trial, or only drawn. */
+  /** Whether it opens at once, is an app to download, or is only drawn. */
   readonly stage: Stage;
   readonly width: number;
   readonly height: number;
@@ -36,7 +36,7 @@ export const DEVICES: readonly Device[] = [
     ...PHONE,
     id: "android",
     name: "Android",
-    stage: "tested",
+    stage: "released",
     radius: 15,
     among: [291, 267, 0.42],
     icon: "M9 3.5h10A2.5 2.5 0 0 1 21.5 6v16a2.5 2.5 0 0 1-2.5 2.5H9A2.5 2.5 0 0 1 6.5 22V6A2.5 2.5 0 0 1 9 3.5zM14 7.3v.1M11.5 21h5",
@@ -45,7 +45,7 @@ export const DEVICES: readonly Device[] = [
     ...WIDE,
     id: "mac",
     name: "Mac",
-    stage: "tested",
+    stage: "released",
     among: [119, 278, 0.54],
     icon: "M7 6.5h14A1.5 1.5 0 0 1 22.5 8v10h-17V8A1.5 1.5 0 0 1 7 6.5zM2.5 21.5h23",
   },

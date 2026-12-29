@@ -1,11 +1,9 @@
-import { useEffect } from "preact/hooks";
 import { digits } from "../calendar/names.ts";
-import { DOWNLOADS } from "../links.ts";
 import { todayIn } from "../settings/today.ts";
 import { SkyPicture } from "../sky/SkyPicture.tsx";
 import { home, isNepali, now, text, theme } from "../state.ts";
 import { CROSS, Icon } from "../ui/parts.tsx";
-import { dismiss, findDownloads, install, isOffered, thisDevice } from "./install.ts";
+import { dismiss, install, isOffered, thisDevice } from "./install.ts";
 import "./install.css";
 
 const isPhone = thisDevice === "iphone" || thisDevice === "android";
@@ -26,9 +24,6 @@ function LittleDevice() {
 }
 
 function Banner() {
-  useEffect(() => {
-    if (thisDevice in DOWNLOADS) findDownloads();
-  }, []);
   return (
     <aside class="install" aria-label={text("पात्रो राख्नुहोस्", "Install Patro")}>
       <LittleDevice />

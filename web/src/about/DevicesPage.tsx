@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { SignUpBar } from "../account/AccountCard.tsx";
 import { day as dayOf, monthLength, monthStart, type PatroDay } from "../calendar/calendar.ts";
 import { adMonthShort, digits, MONTHS, number } from "../calendar/names.ts";
-import { askToInstall, canAsk, downloadFor, findDownloads, wanted } from "../install/install.ts";
-import { REPOSITORY } from "../links.ts";
+import { askToInstall, canAsk, wanted } from "../install/install.ts";
+import { DOWNLOADS, REPOSITORY } from "../links.ts";
 import { todayIn } from "../settings/today.ts";
 import { update } from "../settings.ts";
 import { DESIGN_WIDTH, skyDay, xAt, yAt } from "../sky/model.ts";
@@ -345,33 +345,22 @@ function OneDevice({ of, step, onStep, onPick }: OneDeviceProps) {
       </div>
     );
   }
-  const download = downloadFor(of.id);
+  const download = DOWNLOADS[of.id];
   if (download) return <Download of={of} address={download} />;
   const web = DEVICES.find((it) => it.stage === "ready");
   return (
     <div class="devices-words rise" key={of.id}>
       <h3>{nameOf(of)}</h3>
       <p>
-        {of.stage === "tested"
-          ? text(
-              "एप बनिसक्यो, अहिले जाँचिँदैछ। पहिलो संस्करण GitHub मा आउँछ। तबसम्म ब्राउजरमा चलाउनुहोस्।",
-              "The app is built and being tested. Its first version will come out on GitHub. Until then, use the browser.",
-            )
-          : text(
-              "डिजाइन तयार छ, बनाउने हात चाहियो। तबसम्म ब्राउजरमा चलाउनुहोस्।",
-              "The design is ready and needs hands to build it. Until then, the browser works well.",
-            )}
+        {text(
+          "डिजाइन तयार छ, बनाउने हात चाहियो। तबसम्म ब्राउजरमा चलाउनुहोस्।",
+          "The design is ready and needs hands to build it. Until then, the browser works well.",
+        )}
       </p>
       <div class="devices-buttons">
-        {of.stage === "tested" ? (
-          <a class="press" href={REPOSITORY} target="_blank" rel="noreferrer">
-            {text("GitHub मा हेर्नुहोस्", "Follow on GitHub")}
-          </a>
-        ) : (
-          <button type="button" class="press" onClick={() => openOverlay("source")}>
-            {text("बनाउन सघाउनुहोस्", "Help build it")}
-          </button>
-        )}
+        <button type="button" class="press" onClick={() => openOverlay("source")}>
+          {text("बनाउन सघाउनुहोस्", "Help build it")}
+        </button>
         <button type="button" class="press" onClick={() => web && onPick(web)}>
           {text("ब्राउजरमा खोल्ने", "Use the browser")}
         </button>
@@ -395,7 +384,6 @@ export function DevicesPage() {
   useDaylight();
   useEffect(() => {
     wanted.value = null; // Only for this once.
-    findDownloads();
   }, []);
 
   function pick(device: Device) {

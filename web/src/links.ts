@@ -9,10 +9,7 @@ export const REPOSITORY = "https://github.com/NepalOpenSystems/patro";
 const LATEST = `${REPOSITORY}/releases/latest/download/`;
 
 /** The native apps. These addresses always lead to the latest release: see .github/workflows/release.yml. */
-export const DOWNLOADS: Readonly<Record<string, { readonly file: string; readonly address: string }>> = {
-  android: { file: "Patro-android.apk", address: `${LATEST}Patro-android.apk` },
-  mac: { file: "Patro-mac.dmg", address: `${LATEST}Patro-mac.dmg` },
+export const DOWNLOADS: Readonly<Record<string, string>> = {
+  android: `${LATEST}Patro-android.apk`,
+  mac: `${LATEST}Patro-mac.dmg`,
 };
-
-/** Says which files the latest release has. */
-export const LATEST_RELEASE = "https://api.github.com/repos/NepalOpenSystems/patro/releases/latest";
