@@ -74,11 +74,17 @@ internal object Widgets {
         if (store.previewVersion() == version) return
         // The system allows only a few of these an hour. A refused one is tried again next time.
         val all = receivers.map { (kind, type) ->
-            manager.setWidgetPreview(
-                ComponentName(context, type),
-                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
-                painter.preview(kind),
-            )
+            val preview = painter.preview(kind)
+            try {
+                manager.setWidgetPreview(
+                    ComponentName(context, type),
+                    AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+                    preview,
+                )
+            } catch (_: IllegalArgumentException) {
+                // A phone that is still starting up does not know the app's widgets yet.
+                false
+            }
         }
         if (all.all { it }) store.savePreviewVersion(version)
     }
