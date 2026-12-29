@@ -1,8 +1,11 @@
 name: Release
 
-# A tag such as v1.2.0 builds every app at that version and puts them in a draft release on GitHub, to look over and
-# publish. "Start a release" makes the tag and runs this on it. A pull request that edits this file only builds them, and
+# A tag such as v1.2.0 builds every app at that version and publishes them as a release on GitHub, once all of them are
+# built. "Start a release" makes the tag and runs this on it. A pull request that edits this file only builds them, and
 # publishes nothing.
+#
+# The files have the same names in every release, because the README links to them in the latest one:
+# https://github.com/NepalOpenSystems/patro/releases/latest/download/<file>
 on:
   push:
     tags: ["v*.*.*"]
@@ -54,7 +57,7 @@ jobs:
       - run: moon run --force android:build -- "-PpatroVersion=${TAG#v}"
         env:
           PATRO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      - run: mv android/app/build/outputs/apk/release/app-release*.apk "Patro-${TAG#v}-android.apk"
+      - run: mv android/app/build/outputs/apk/release/app-release*.apk Patro-android.apk
       - name: Check the signature
         if: github.ref_type == 'tag'
         run: |
@@ -87,12 +90,17 @@ jobs:
             "MARKETING_VERSION=${TAG#v}" "CURRENT_PROJECT_VERSION=${TAG#v}"
       - run: |
           codesign --verify --deep --strict Patro.app
-          ditto -c -k --keepParent Patro.app "$GITHUB_WORKSPACE/Patro-${TAG#v}-mac.zip"
+          # A disk image with the app beside the Applications folder, to drag it across.
+          mkdir "$RUNNER_TEMP/dmg"
+          ditto Patro.app "$RUNNER_TEMP/dmg/Patro.app"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          diskutil image create from --volumeName Patro --format ULFO "$RUNNER_TEMP/dmg" "$GITHUB_WORKSPACE/Patro-mac.dmg"
+          hdiutil verify "$GITHUB_WORKSPACE/Patro-mac.dmg"
         working-directory: macos/build/Build/Products/Release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-mac
-          path: Patro-*.zip
+          path: Patro-*.dmg
           if-no-files-found: error
 
   web:
@@ -112,7 +120,7 @@ jobs:
           cache: false
       - run: moon run --force web:build
       # The files of a static site, to put on any web server.
-      - run: zip -qr "$GITHUB_WORKSPACE/Patro-${TAG#v}-web.zip" .
+      - run: zip -qr "$GITHUB_WORKSPACE/Patro-web.zip" .
         working-directory: web/dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -121,7 +129,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Draft release
+    name: Publish
     if: github.ref_type == 'tag'
     needs: [android, mac, web]
     runs-on: ubuntu-latest
@@ -140,7 +148,7 @@ jobs:
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: files/*
-      - run: gh release create "$TAG" files/* --draft --verify-tag --generate-notes --title "Patro ${TAG#v}"
+      - run: gh release create "$TAG" files/* --verify-tag --generate-notes --title "Patro ${TAG#v}"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

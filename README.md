@@ -2,14 +2,90 @@
 <h1 align="center">Patro · पात्रो</h1>
 <p align="center">A Nepali calendar that shows both dates clearly, the tithi, and where the sun is right now.</p>
 
+## Download
+
+These links always lead to the newest version. [What changed](https://github.com/NepalOpenSystems/patro/releases/latest)
+
+| For             | Download                                                                                                      | Needs                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Android         | [**Patro-android.apk**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-android.apk) | Android 8.0 or newer                      |
+| Mac             | [**Patro-mac.dmg**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-mac.dmg)         | macOS 26 or newer, Apple silicon or Intel |
+| Web             | [**Patro-web.zip**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-web.zip)         | A web server to put it on                 |
+| iPhone and iPad | In progress                                                                                                   |                                           |
+
+### Install on Android
+
+1. Open the link above on your phone and download the file.
+2. Open it from the notification, or from Downloads in the Files app.
+3. The first time, Android asks whether your browser may install apps. Tap **Settings**, turn on **Allow from this source**
+   and go back.
+4. Tap **Install**.
+
+To update, install the newer file over the old one. Your settings stay.
+
+Patro is not on Google Play yet, so your phone may be careful with it:
+
+- **The browser says the file might be harmful.** Browsers say so about any APK. Keep it if it came from the link above.
+- **Play Protect warns about an unknown app.** It has not seen Patro before. Open the details in the warning to install it
+  anyway.
+- **"App not installed", or a conflict with an existing package.** The phone has a copy signed with another key, such as one
+  you built yourself. Uninstall that one first. This removes its settings, unless you have an account.
+- **The phone does not allow it at all.** Some settings block every app from outside a store, such as Auto Blocker on
+  Samsung phones, Advanced Protection, or the rules of a work phone.
+- **Android asks for extra steps for an unverified developer.** Google brought this in on 30 September 2026 in Brazil,
+  Indonesia, Singapore and Thailand, and
+  [plans it for every country in 2027](https://developer.android.com/developer-verification/guides). Follow the steps on the
+  phone, or install from a computer with `adb install Patro-android.apk`.
+
+### Install on a Mac
+
+1. Open `Patro-mac.dmg` and drag Patro onto the Applications folder.
+2. Open Patro from Applications. macOS says it could not check the app. Choose **Done**, not Move to Trash.
+3. Open System Settings, then **Privacy & Security**. Scroll down and click **Open Anyway** next to Patro.
+4. Confirm, with your password if it asks.
+
+You do this once for each version you download. macOS blocks the app because it is not notarised by Apple, which needs a paid
+developer account. Apple [explains the warning](https://support.apple.com/en-au/102445). If you would rather not, build the
+app yourself as [below](#mac).
+
+Patro has no window in the Dock: look for the date in the menu bar. If your Mac is managed by work or school, Open Anyway may
+be missing.
+
+To update, quit Patro and drag the new version onto Applications, replacing the old one.
+
+### iPhone and iPad
+
+The app is in progress and there is nothing to install or build yet. Until it is in the App Store, you will have to build it
+yourself in Xcode. The steps will be here as soon as the code is.
+
+### Web
+
+There is no public address yet. The zip is the whole app as a static site: unpack it onto any web server. To try it on your
+own computer:
+
+```bash
+unzip Patro-web.zip -d patro-web
+python3 -m http.server 8000 --directory patro-web   # then open http://localhost:8000
+```
+
+### Check a download
+
+GitHub signs a record of how each file was built. With the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify Patro-android.apk -R NepalOpenSystems/patro
+```
+
+## What is here
+
 Patro is open source and native on every platform. One repository holds them all.
 
 | Folder                  | What it is                                                   | Status      |
 | ----------------------- | ------------------------------------------------------------ | ----------- |
-| [`android/`](android)   | Android app, Kotlin and Jetpack Compose                      | In progress |
-| `ios/`                  | iPhone and iPad app                                          | Planned     |
-| [`macos/`](macos)       | Mac menu bar app and widgets, Swift and SwiftUI              | In progress |
-| [`web/`](web)           | Web app for phones and desktops, TypeScript and Preact       | In progress |
+| [`android/`](android)   | Android app, Kotlin and Jetpack Compose                      | Released    |
+| `ios/`                  | iPhone and iPad app, not here yet                            | In progress |
+| [`macos/`](macos)       | Mac menu bar app and widgets, Swift and SwiftUI              | Released    |
+| [`web/`](web)           | Web app for phones and desktops, TypeScript and Preact       | Released    |
 | `windows/`, `linux/`    | Tray and top bar apps                                        | Maybe later |
 | [`core/`](core)         | Calendar reference and the test vectors every app must match | Ready       |
 | [`firebase/`](firebase) | Sign-in and sync that all apps share, with its rules         | In progress |
@@ -17,7 +93,9 @@ Patro is open source and native on every platform. One repository holds them all
 | [`design/`](design)     | The design source the apps are built from                    |             |
 | [`brand/`](brand)       | App icon and marks                                           |             |
 
-## Android
+## Build it yourself
+
+### Android
 
 You need Android Studio, or a JDK 21 or newer with the Android 17 SDK (API 37). The app runs on Android 8.0 and up.
 
@@ -29,7 +107,7 @@ cd android
 
 `calendar` is plain Kotlin with no Android in it: Bikram Sambat dates, tithi, sun and moon. `app` is the interface.
 
-## Mac
+### Mac
 
 You need Xcode 27. The app runs on macOS 26 and up.
 
@@ -42,7 +120,7 @@ swift test --package-path PatroKit                # check the calendar and the v
 Or open `macos/Patro.xcodeproj` and press Run. `PatroKit` holds the code: `PatroCalendar` is plain Swift for the
 calendar, `PatroUI` draws the sky and moon, `PatroDesktop` is the menu bar app and `PatroWidgetViews` the widgets.
 
-## Web
+### Web app
 
 You need Node 26. The app runs in current versions of Chrome, Edge, Firefox and Safari, and offline after the first visit.
 
