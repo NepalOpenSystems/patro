@@ -6,12 +6,12 @@
 
 These links always lead to the newest version. [What changed](https://github.com/NepalOpenSystems/patro/releases/latest)
 
-| For             | Download                                                                                                      | Needs                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Android         | [**Patro-android.apk**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-android.apk) | Android 8.0 or newer                      |
-| Mac             | [**Patro-mac.dmg**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-mac.dmg)         | macOS 26 or newer, Apple silicon or Intel |
-| Web             | [**Open Patro**](https://nepalopensystems.github.io/patro/)                                                   | A current browser, on any device          |
-| iPhone and iPad | In progress                                                                                                   |                                           |
+| For             | Download                                                                                                      | Needs                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Android         | [**Patro-android.apk**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-android.apk) | Android 8.0 or newer                                                      |
+| Mac             | [**Patro-mac.dmg**](https://github.com/NepalOpenSystems/patro/releases/latest/download/Patro-mac.dmg)         | macOS 26 or newer. [**Blocked by a warning? Do this**](#install-on-a-mac) |
+| Web             | [**Open Patro**](https://nepalopensystems.github.io/patro/)                                                   | A current browser, on any device                                          |
+| iPhone and iPad | In progress                                                                                                   |                                                                           |
 
 ### Install on Android
 
@@ -39,17 +39,33 @@ Patro is not on Google Play yet, so your phone may be careful with it:
 
 ### Install on a Mac
 
-1. Open `Patro-mac.dmg` and drag Patro onto the Applications folder.
-2. Open Patro from Applications. macOS says it could not check the app. Choose **Done**, not Move to Trash.
-3. Open System Settings, then **Privacy & Security**. Scroll down and click **Open Anyway** next to Patro.
-4. Confirm, with your password if it asks.
+> [!IMPORTANT]
+> The first time, macOS says **"Patro" Not Opened**. That is expected, and Patro is not broken. Click **Done**, not **Move
+> to Bin**, then follow step 3.
 
-You do this once for each version you download. macOS blocks the app because it is not notarised by Apple, which needs a paid
-developer account. Apple [explains the warning](https://support.apple.com/en-au/102445). If you would rather not, build the
-app yourself as [below](#mac).
+1. Open `Patro-mac.dmg` and drag Patro onto the Applications folder. It works on Apple silicon and Intel.
+2. Open Patro from Applications. This warning appears. Click **Done**. (**Move to Bin**, or **Move to Trash**, deletes
+   Patro.)
 
-Patro has no window in the Dock: look for the date in the menu bar. If your Mac is managed by work or school, Open Anyway may
-be missing.
+   <img src=".github/images/mac-warning.png" width="288" alt="A macOS warning titled Patro Not Opened, with the buttons Done and Move to Bin">
+
+3. Open the Apple menu, then **System Settings**, then **Privacy & Security** in the list on the left. Scroll down to
+   **Security**.
+4. Next to _"Patro" was blocked to protect your Mac_, click **Open Anyway**.
+5. macOS asks _Open "Patro"?_ Click **Open Anyway** again, and enter your Mac's password or use Touch ID.
+6. Patro is now in the menu bar at the top of the screen, as the date. It has no icon in the Dock.
+
+You do this once for each version you download.
+
+**No Open Anyway button?**
+
+- It shows up only after macOS has blocked Patro. Open Patro again, click **Done**, and go back to Privacy & Security.
+- A Mac managed by work or school may not allow it. Use the [web app](https://nepalopensystems.github.io/patro/) instead.
+
+**Why the warning?** Apple checks apps only for developers who pay for its developer programme, and Patro does not yet. So
+macOS cannot tell who made it, and says that for every such app. Do this only for a file you downloaded from the link above.
+You can [check the file](#check-a-download) first, [build the app yourself](#mac), or read
+[Apple's explanation](https://support.apple.com/en-au/102445).
 
 To update, quit Patro and drag the new version onto Applications, replacing the old one.
 
@@ -80,6 +96,7 @@ GitHub signs a record of how each file was built. With the [GitHub CLI](https://
 
 ```bash
 gh attestation verify Patro-android.apk -R NepalOpenSystems/patro
+gh attestation verify Patro-mac.dmg -R NepalOpenSystems/patro
 ```
 
 ## What is here
