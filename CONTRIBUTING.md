@@ -107,8 +107,19 @@ Its certificate has this SHA-256 fingerprint:
 0B:4B:11:0B:57:42:14:70:84:18:FB:64:CA:9D:D4:0E:2F:AA:44:2E:66:1A:F1:BE:83:6C:93:F0:BC:A8:48:1F
 ```
 
-The Mac app is not notarised, which needs a paid Apple Developer account. Until then macOS blocks it the first time, and
-the README says how to open it.
+The Mac app is not notarised yet, which needs a paid Apple Developer account. Until then macOS blocks it the first time, and
+the README says how to open it. Once these five secrets are in the `release` environment, each release signs the Mac app and
+has Apple notarise it:
+
+- `APPLE_CERTIFICATE`: a "Developer ID Application" certificate with its private key, exported from Keychain Access as a
+  `.p12` file, in Base64.
+- `APPLE_CERTIFICATE_PASSWORD`: the password chosen for that export.
+- `APPLE_NOTARY_KEY`: the content of the `.p8` file of an App Store Connect API team key.
+- `APPLE_NOTARY_KEY_ID` and `APPLE_NOTARY_ISSUER_ID`: the two ids App Store Connect gives for that key.
+
+With only some of them, the release stops and names the missing one. After the first notarised release, check that a
+downloaded copy opens without a warning. Then remove the steps for getting past it from the README and from
+`web/src/about/DevicesPage.tsx`.
 
 ## Reporting a wrong date
 

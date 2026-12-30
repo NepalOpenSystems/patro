@@ -72,7 +72,9 @@ jobs:
   mac:
     name: Mac app
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 60
+    # The Apple certificate and key are only open to tags.
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,6 +86,50 @@ jobs:
         with:
           auto-install: true
           cache: false
+      # Without Apple's certificate and key the app is signed for this Mac only, and macOS warns whoever downloads it.
+      - name: Get the Apple certificate
+        id: apple
+        if: github.ref_type == 'tag'
+        run: |
+          if [[ -z "$CERTIFICATE$CERTIFICATE_PASSWORD$NOTARY_KEY$NOTARY_KEY_ID$NOTARY_ISSUER_ID" ]]; then
+            echo "::warning::The Mac app is not notarised: there is no Apple certificate yet. See CONTRIBUTING.md."
+            exit 0
+          fi
+          for name in CERTIFICATE CERTIFICATE_PASSWORD NOTARY_KEY NOTARY_KEY_ID NOTARY_ISSUER_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::The secret APPLE_$name is missing. See CONTRIBUTING.md."
+              exit 1
+            fi
+          done
+          keychain="$RUNNER_TEMP/apple.keychain-db"
+          password=$(uuidgen)
+          base64 --decode <<< "$CERTIFICATE" > "$RUNNER_TEMP/apple.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/apple.p12" -k "$keychain" -f pkcs12 -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          rm "$RUNNER_TEMP/apple.p12"
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity=$(security find-identity -v -p codesigning "$keychain" |
+            sed -nE 's/.*"(Developer ID Application: .*)"$/\1/p' | head -1)
+          if [[ -z "$identity" ]]; then
+            echo "::error::APPLE_CERTIFICATE holds no valid Developer ID Application certificate with its private key."
+            exit 1
+          fi
+          # The project reads this file when it is there. Apple only notarises signatures with its timestamp.
+          {
+            echo "CODE_SIGN_IDENTITY = $identity"
+            echo "DEVELOPMENT_TEAM = $(sed -E 's/.*\(([A-Z0-9]+)\)$/\1/' <<< "$identity")"
+            echo "OTHER_CODE_SIGN_FLAGS = --timestamp"
+          } > macos/Config/Local.xcconfig
+          echo "identity=$identity" >> "$GITHUB_OUTPUT"
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
       # Built for Apple silicon and Intel.
       - run: |
           moon run --force macos:build -- -destination generic/platform=macOS \
@@ -97,6 +143,27 @@ jobs:
           diskutil image create from --volumeName Patro --format ULFO "$RUNNER_TEMP/dmg" "$GITHUB_WORKSPACE/Patro-mac.dmg"
           hdiutil verify "$GITHUB_WORKSPACE/Patro-mac.dmg"
         working-directory: macos/build/Build/Products/Release
+      # Apple scans the disk image and the app in it. The ticket it gives is stapled on, so macOS can check it offline.
+      - name: Notarise
+        if: steps.apple.outputs.identity
+        run: |
+          codesign --sign "$IDENTITY" --timestamp Patro-mac.dmg
+          (umask 077 && printf '%s' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8")
+          login=(--key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
+          result=$(xcrun notarytool submit Patro-mac.dmg "${login[@]}" --wait --timeout 30m --output-format json)
+          echo "$result"
+          if [[ $(jq -r .status <<< "$result") != Accepted ]]; then
+            xcrun notarytool log "$(jq -r .id <<< "$result")" "${login[@]}"
+            echo "::error::Apple did not accept the Mac app. Its reasons are above."
+            exit 1
+          fi
+          xcrun stapler staple Patro-mac.dmg
+          spctl --assess --type open --context context:primary-signature --verbose=2 Patro-mac.dmg
+        env:
+          IDENTITY: ${{ steps.apple.outputs.identity }}
+          NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-mac
