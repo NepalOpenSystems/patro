@@ -2,6 +2,41 @@
 <h1 align="center">Patro · पात्रो</h1>
 <p align="center">A Nepali calendar that shows both dates clearly, the tithi, and where the sun is right now.</p>
 
+<p align="center">
+  <a href="#download"><b>Download</b></a> ·
+  <a href="https://nepalopensystems.github.io/patro/"><b>Open it in your browser</b></a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/sky-night.webp">
+  <img
+    src=".github/images/sky-day.webp"
+    alt="Patro in a browser: the sun or moon over the mountains on the left, and the month of Kartik 2083 with every tithi on the right"
+  >
+</picture>
+
+The sky follows the real sun and moon. Drag the sun to see any other time of the day.
+
+### On Android
+
+<img src=".github/images/android.webp" alt="Four phone screens: today in the morning, the month in Nepali, a night with a full moon, and the time in Nepal, Doha, Tokyo and New York">
+
+### On a Mac
+
+Click the date in the menu bar, and the calendar opens under it.
+
+<img src=".github/images/mac.webp" alt="The Mac calendar in the morning, in the evening in Nepali, and at night">
+
+There are widgets too, for the day, week, month, moon, next holiday and other places.
+
+<img src=".github/images/widgets.webp" alt="Mac widgets: today, month, moon, days until Tihar, and clocks for Nepal, London and Tokyo">
+
+### Themes
+
+Himal is the one above. These are Laliguras, Phewa, Sayapatri and Dhaka. You can also make your own from a picture.
+
+<img src=".github/images/themes.webp" alt="Four themes: pink rhododendrons, a boat on Phewa lake, marigolds with oil lamps, and Dhaka cloth at night">
+
 ## Download
 
 These links always lead to the newest version. [What changed](https://github.com/NepalOpenSystems/patro/releases/latest)
